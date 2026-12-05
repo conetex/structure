@@ -934,7 +934,7 @@ public class AvlTreeConcurrencyInsertTest {
 
         System.out.println("keyRange=" + keyRange + " maxParkNanos=" + maxParkNanos);
 
-        final java.util.Set<Integer> inserted =
+        final Set<Integer> inserted =
                 Collections.synchronizedSet(new TreeSet<>());
         final List<Throwable> failures = Collections.synchronizedList(new ArrayList<>());
         final CountDownLatch start = new CountDownLatch(1);
@@ -997,7 +997,7 @@ public class AvlTreeConcurrencyInsertTest {
      */
     static final class RotationInvariantDetector {
 
-        private final java.util.List<String> violations =
+        private final List<String> violations =
                 Collections.synchronizedList(new ArrayList<>());
 
         void install() {

@@ -2,13 +2,28 @@
 
 This is the entry point for `AvlTree`. It states the global model and delegates mechanisms and rationale to specialized documents.
 
-### Three phases
+### Insert lifecycle (three phases)
 
 - **Optimistic descent:** insert and find read volatile topology without structure ownership. Both use the same search phase (`optimisticSearch`), which ends either at the node holding the key or at the validated empty edge where the key would be published. Find stops after the search phase and performs no publication or repair.
 - **Publication commit:** at an empty edge, insert acquires stable, version-silent ownership of the target and revalidates. It creates the value exactly once, marks the target only while writing the child pointer, and publishes one fresh leaf.
 - **Repair convergence:** if the target's height changed, the operation leaves the insert phase. It repairs from the target upward and discharges or transfers repair responsibility.
 
-Active repair generally has priority over optimistic insert: invalidated traversal retries or recovers. Publication is the narrow exception because it creates the fresh node and therefore the repair obligation.
+### Extreme-descendant deletion lifecycle
+
+`AvlTree.Node` also exposes `deleteSmallestDescendant()` and `deleteLargestDescendant()`. These are deliberately narrower than arbitrary-key deletion: each removes one **strict descendant** of the receiver, and the selected extreme has at most one child. They do not implement `Map.remove`, `Map.clear`, or general `delete(key)`; those APIs remain unsupported/incomplete.
+
+A successful operation follows this sequence:
+
+1. Reject a root sentinel or an already detached receiver. If the receiver has no strict descendant, return `null` without mutation or repair.
+2. Acquire stable structure ownership top-down: receiver's parent, receiver, the selected extreme path, and the candidate's optional inward replacement child. Revalidate every parent/child relation after a potentially blocking acquisition. If the sampled receiver-parent relation became stale before the receiver lock is acquired, release and retry rather than acquiring out of order.
+3. Replace the candidate's edge at its former parent with its only possible child (right child for the minimum, left child for the maximum). Do not copy keys or values between nodes.
+4. Mark the former parent only around its child-pointer write (I2); if the candidate's inward child pointer is cleared, mark the candidate around that child-pointer write as well. Update reciprocal parent links while the corresponding stable ownership is held, then set the candidate's `parent` to `null`.
+5. Retain the detached node's key, value, and pre-removal stored height; clear its parent and child links. Release all mutation locks in reverse acquisition order.
+6. Start the shared repair algorithm at the candidate's former parent, after the unlink locks have been released. Repair is invoked even if that parent's stored height is numerically unchanged, because its balance may have become invalid. Return the detached node only after repair completes.
+
+The structural unlink is protected by node-local ownership and I2 marking; there is no per-tree structural-operation gate. The supported overlap target for these two node operations includes ordinary inserts, other extreme-descendant deletions, and optimistic tree-level `findNodeInTree` / `findInTree` lookups. Those lookups are snapshot-based and do not pin a returned node's lifetime. Direct recursive `Node.find` and live `AvlMap` iterators are not safe to use concurrently with structural mutation; see [optimistic-traversal.md](optimistic-traversal.md). This scope does not imply support for arbitrary-key deletion or the map's `remove` / `clear` methods.
+
+Active repair generally has priority over optimistic insert: invalidated traversal retries or recovers. Insert publication is the narrow insert-side exception because it creates a fresh node and therefore a repair obligation. Extreme-descendant deletion is a separate, top-down structural commit protected by node-local ownership; it creates its repair obligation at the candidate's former parent after the unlink locks are released.
 
 ### Shared repair convergence
 
@@ -43,7 +58,8 @@ A deferred obligation (descent to an invalid rotation input, or a retry after a 
 
 - stored and recursively computed heights agree;
 - balance is in `[-1, 1]`;
-- parent/child links are bidirectionally consistent;
+- parent/child links in the live tree are bidirectionally consistent;
+- every successfully removed extreme candidate is detached (`parent`, `left`, and `right` are `null`) while retaining its key, value, and former stored height;
 - structural mutation versions are even.
 
 ### Mechanism boundaries
@@ -56,7 +72,7 @@ A deferred obligation (descent to an invalid rotation input, or a retry after a 
 
 ### Documentation map
 
-- [tree-structure.md](tree-structure.md): root sentinel, stable node identity, parent links, and rotations.
+- [tree-structure.md](tree-structure.md): root sentinel, stable node identity, parent links, rotations, and detached-node lifecycle.
 - [optimistic-traversal.md](optimistic-traversal.md): snapshot validation, recovery anchors, generations, and relation revalidation.
 - [repair-convergence.md](repair-convergence.md): repair start, responsibility transfer, downward repair, and termination.
 - [value-semantics.md](value-semantics.md): replacement, atomic update, value/structure overlap, and mixed ordering.

@@ -8,7 +8,7 @@ This is the central index. Full explanations live in one file per issue.
 | [KI002](KI002-lazy-value-lock-initialization-uses-node-monitor.md) | Accepted design debt. | lazy value-lock initialization uses the node monitor |
 | [KI003](solved/KI003-local-stability-is-not-repair-termination-proof.md) | Solved in 011; guardrail remains. | local stability alone is not a termination proof |
 | [KI004](KI004-parallel-create-benchmark-has-fast-slow-regimes.md) | Open measurement issue. | `parallel-create` benchmark regimes |
-| [KI005](KI005-concurrent-deletion-is-incomplete.md) | Open; outside insert/repair scope. | deletion is incomplete |
+| [KI005](KI005-concurrent-deletion-is-incomplete.md) | Open; general-key/two-child deletion incomplete. | extreme-descendant Node deletion is implemented; general deletion remains incomplete |
 | [KI006](KI006-early-exit-repair-does-not-heal-pre-broken-trees.md) | Accepted constraint (011). | early-exit repair does not heal pre-broken trees |
 | [KI007](KI007-value-factory-runs-under-structure-ownership.md) | Open API contract. | value factory runs under structure ownership of the publication target |
 | [KI008](KI008-iterator-strategies-are-mixed-and-confusing.md) | Open design cleanup. | iterator implementation uses parallel strategies (snapshot vs stack traversal) |

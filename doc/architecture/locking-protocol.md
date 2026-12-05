@@ -15,7 +15,7 @@
   Each node has two independent domains:
   - **Value domain:** nodeValueLock serializes updates of the same node value.
   - **Structure domain:** the node's intrinsic monitor coordinates explicit non-reentrant structure ownership through writeOwnerThread, wait(), and notifyAll().
-  Value update and structural repair/rotation may overlap on the same node. This relies on stable node identity, immutable keys, and the current absence of deletion.
+  Value update and structural repair/rotation may overlap on the same node because they use independent synchronization domains. Extreme-descendant deletion adds structural retirement without changing node keys or moving values between objects: the detached object keeps its identity and payload, but it is no longer a live tree member. The value lock is not a node-lifetime pin. Tree-level optimistic lookups have snapshot semantics; a returned node reference may be detached by the time its caller uses it.
 
   ### Why repair still uses outer `synchronized(node)` blocks
 
@@ -69,11 +69,38 @@
 
   The rejected Stage 3 experiment removed explicit stable ownership while explicit writers could still retain ownership beyond monitor exit. Repair then encountered already-odd nodes, threw `structure mutation is already marked`, and stalled.
 
+  ### Extreme-descendant unlink protocol
+
+  `Node.deleteSmallestDescendant()` and `Node.deleteLargestDescendant()` use the same structural ownership protocol with mirrored path directions. They do not acquire a tree-wide gate.
+
+  ```text
+  observe receiver.parent
+  → lock receiver parent
+  → revalidate receiver/parent edge before locking receiver
+  → lock receiver
+  → follow and lock the selected extreme path top-down
+  → lock the optional inward replacement child
+  → revalidate each reciprocal edge after acquisition
+  → mark former parent → replace its child pointer → update replacement.parent → mark off
+  → if replacement exists: mark candidate → clear candidate's inward child pointer → mark off
+  → candidate.parent = null
+  → unlock every acquired node in reverse order
+  → start shared repair at the candidate's former parent
+  ```
+
+  The receiver's parent is acquired before the receiver because a rotation may move the receiver between the initial parent read and lock acquisition. The relationship is checked while holding the observed parent and before waiting for the receiver. If it changed, the operation releases and retries. The rest of the path is locked top-down, with each relation checked after the potentially blocking child acquisition.
+
+  The former parent is the writer of the live edge that removes the candidate. Its child-pointer replacement is enclosed by that parent's I2 mark window. If an inward replacement exists, changing the candidate's own child pointer is a separate I2-marked write on the candidate. Updating `replacement.parent` accompanies the former parent's marked child-pointer change; setting `candidate.parent = null` does not itself require I2 marking because `parent` is not a child pointer. The candidate's key, value, and stored height are retained; after commit its three topology links are null.
+
+  All unlink locks are released before repair begins. The operation passes the candidate's former parent to `rebalanceRepairWithWriteLocksImpl`, including when the stored height there is unchanged. The local balance may still have become invalid. If an older repair had selected the candidate as its next cursor, the unlinker's repair at the former parent takes over the live-tree obligation; the older cursor observes `parent == null` and terminates. This handoff is scoped to the one-child extreme-removal shape and must not be generalized to arbitrary deletion.
+
+  The supported structural overlap for these operations is with inserts and other extreme-descendant deletions. The tree-level `findNodeInTree` / `findInTree` APIs may overlap as optimistic snapshot lookups, but do not pin node lifetime. Direct `Node.find` and live `AvlMap` iterators still require external synchronization with structural mutation. `AvlMap.remove` and `AvlMap.clear` remain unsupported; these node-level operations do not make the map a fully deletable map.
+
   ### Structural marking
 
-  Rotations and publications use the explicit-owner methods `lockedMarkStructureOn()` and `lockedMarkStructureOff()`.
+  Rotations, publications and extreme-descendant unlinks use the explicit-owner methods `lockedMarkStructureOn()` and `lockedMarkStructureOff()`.
   These require writeOwnerThread == Thread.currentThread() and validate version parity.
-  Invariant I2: a node is marked exactly while its child pointers are written or its downRotationGeneration is raised. Heights and parent fields need no marking. Test nodes verify the marks before every rotation and publication (`isStructureMarkedByCurrentThread()`).
+  Invariant I2: a node is marked exactly while its child pointers are written or its downRotationGeneration is raised. Heights and parent fields need no marking. Test nodes verify the marks before every rotation, publication, and extreme-descendant unlink (`isStructureMarkedByCurrentThread()`).
   The transient monitorMarkStructureOn/Off() experiment has been removed. Monitor ownership alone is not a sufficient structural-ownership contract in the hybrid protocol.
   lockedMarkStructureOff() remains intentional. It ends optimistic-traversal invalidation immediately after topology mutation while stable ownership remains held for post-rebalance continuation analysis.
 

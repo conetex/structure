@@ -50,6 +50,24 @@ Version parity protects **mutation-time stability**. The generation protects the
 
 The generation is raised for every node whose key range shrinks in a rotation: the rotated node, and in a double rotation also the heavy child, which becomes a child of the pivot. Nodes that move up or are transferred keep their range and their generation.
 
+### Optimistic traversal while an extreme descendant is retired
+
+Extreme-descendant deletion does not require a separate traversal generation. Its unlink protocol makes the removal visible through the existing edge-validation protocol:
+
+1. The former parent's child pointer is replaced inside that parent's odd/even `structureVersion` window (I2).
+2. The optional inward replacement child is linked to the former parent while the same parent window is active.
+3. The removed candidate's `parent` is set to `null`; its key, value, and stored height are retained on the detached object.
+
+An optimistic traversal that sampled the candidate before unlink cannot silently accept that stale edge. Before returning a found node or descending from the candidate, `optimisticSearch` rechecks the candidate's version and the expected parent's version. The parent version changes across the unlink. The reciprocal check in `isExpectedChild` also requires both `parent.child == candidate` and `candidate.parent == parent`, so it fails after the candidate has been detached.
+
+Recovery anchors apply the same rule. `tryCreateRecoveryAnchor` rejects a candidate whose parent is no longer an AVL node (including the normal retired state `parent == null`). If a racing read still observes the old parent reference, the former parent's changed version and no-longer-reciprocal child pointer reject that anchor. `findRecoveryAnchor` then tries the next recorded ancestor and restarts at the root if none remains valid. This also covers a chain in which both the current cursor and its immediate parent have been retired: a still-live higher ancestor may be used, otherwise traversal starts again at the sentinel.
+
+A surviving subtree transplanted from an extreme candidate remains in the same child position and within the same BST interval. The minimum candidate has no left child and can only be replaced by its right subtree; the maximum candidate has no right child and can only be replaced by its left subtree. Thus the surviving subtree does not undergo the downward key-range change tracked by `downRotationGeneration`. The replacement root's changed parent relation is validated as an ordinary parent/child edge. Deletion therefore does not increment or repurpose `downRotationGeneration`; that generation remains specific to the ancestry/range change caused by downward rotations.
+
+The tree-level `findNodeInTree` and `findInTree` methods use this optimistic protocol. Their semantics are snapshot-based, not lifetime-pinning: if a lookup validates its result before an overlapping unlink, it may return the old node (or its value) even if that node is detached before the caller uses the result. A lookup that observes the completed unlink rejects the retired node and recovers or restarts. These methods do not promise that a returned `Node` remains attached after return.
+
+This guarantee does **not** extend to direct recursive `Node.find` or to live iterators from `AvlMap.iterator()` / `reverseIterator()`. Those traversals do not validate structural versions and reciprocal parent/child relations on every step; the iterator implementation itself documents that concurrent structural modification is unsupported. Use the tree-level optimistic find methods when lookups may overlap extreme deletion. Snapshot creation/iteration remains subject to its own API contract and is not made live or pinned by this change.
+
 #### Why stable topology does not imply repaired metadata
 
 The following facts are independent:

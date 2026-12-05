@@ -52,3 +52,15 @@ Analysis showed that the failed experiment lost obligations through five leaks (
 - Repair no longer heals trees broken before any publication ([KI006](../KIs/KI006-early-exit-repair-does-not-heal-pre-broken-trees.md)). Such tests use the conservative mode.
 - Every new path that writes heights or child pointers must keep I4.
 - The argument assumes insert-only operation; deletion needs its own ([KI005](../KIs/KI005-concurrent-deletion-is-incomplete.md)).
+
+<!-- BEGIN 015-delete-extreme-descendants annotation — 2026-12-06 01:01 CET -->
+## Follow-up validation from 015-delete-extreme-descendants (2026-12-06 01:01 CET)
+
+This annotation records a later, deliberately bounded extension of applicability. The original ADR above remains the historical decision for insert repair; its benchmark observations and insert-specific tests are not reinterpreted as deletion evidence.
+
+For `Node.deleteSmallestDescendant()` and `Node.deleteLargestDescendant()`, branch 015-delete-extreme-descendants established that the existing repair loop can also process the decreasing-height obligation created by an extreme-descendant unlink. This is possible because the repair predicates do not encode a height-change direction: a changed recomputed height detects both increase and decrease, while a node whose height is unchanged but whose balance is invalid still enters rebalance.
+
+The run-level early exit remains exactly the conditional rule recorded in this ADR: a prior change, an upward arrival at the current node, no deferred obligation, and a `consistentUnchanged` result (equal recomputed/stored height **and** valid balance). There is no unconditional stop after the first rotation. Deletion-shaped tests demonstrate that two rotations at different ancestor levels can occur in one repair invocation.
+
+The deletion-specific I2/I4 mutation and responsibility-transfer requirements are documented in [ADR-004](ADR004-extreme-descendant-deletion-shares-repair.md). The conclusion is restricted to the implemented extreme-descendant splice, whose candidate has at most one inward replacement child. It does not extend this ADR to arbitrary-key or two-child deletion. The project owner reported all existing and new tests green on 2026-12-06; this is validation of the implemented scope and exercised schedules, not an exhaustive concurrency proof.
+<!-- END 015-delete-extreme-descendants annotation -->

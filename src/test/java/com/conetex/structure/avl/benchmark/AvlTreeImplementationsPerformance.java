@@ -111,7 +111,7 @@ public class AvlTreeImplementationsPerformance {
                 // instantiate the maps
                 Map<Integer, String> cslm = new ConcurrentSkipListMap<>();
                 Map<Integer, String> syncTree = Collections.synchronizedMap(new TreeMap<>());
-                Map<Integer, String> jdkChm = new java.util.concurrent.ConcurrentHashMap<>();
+                Map<Integer, String> jdkChm = new ConcurrentHashMap<>();
                 Map<Integer, String> eclipseChm = new org.eclipse.collections.impl.map.mutable.ConcurrentHashMap<>();
                 AvlMap<Integer, String> avlTree = new AvlMap<>();
 
@@ -121,7 +121,7 @@ public class AvlTreeImplementationsPerformance {
                         // fresh, empty maps for this workload (see the warning on Workload)
                         cslm = new ConcurrentSkipListMap<>();
                         syncTree = Collections.synchronizedMap(new TreeMap<>());
-                        jdkChm = new java.util.concurrent.ConcurrentHashMap<>();
+                        jdkChm = new ConcurrentHashMap<>();
                         eclipseChm = new org.eclipse.collections.impl.map.mutable.ConcurrentHashMap<>();
                         avlTree = new AvlMap<>();
                     }

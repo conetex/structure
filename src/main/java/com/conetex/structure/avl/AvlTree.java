@@ -348,7 +348,7 @@ public final class AvlTree {
             this.height = height;
         }
 
-        static <K extends Comparable<K>, V> Node<K, V> create(Node<K, V> parent, K keyToInsert, AvlTree.ValueFactory<V> valueFactory) {
+        static <K extends Comparable<K>, V> Node<K, V> create(Node<K, V> parent, K keyToInsert, ValueFactory<V> valueFactory) {
             return parent.createChildNode(keyToInsert, valueFactory.create());
         }
 
@@ -476,10 +476,19 @@ public final class AvlTree {
         protected LocalRepairResult<K, V> repairLocalIteration(
                 Node<K, V> current) {
             while (true) {
-                if (!(current.parent instanceof Node<K, V> parentNode)) {
-                    System.err.println("this does not happen");
+                AbstractNode<K, V> observedParent = current.parent;
+                if (observedParent == null) {
+                    // A concurrent extreme-descendant deletion may retire this repair cursor
+                    // between iterations. That unlinker starts its own repair at this node's
+                    // former parent, taking over the live subtree's height/balance obligation.
+                    // The retired cursor has no live parent edge to follow, so this run ends here.
                     return new LocalRepairResult<>(null, null, false, false, false);
                 }
+                if (!(observedParent instanceof Node<?, ?>)) {
+                    throw new IllegalStateException("repair cursor has a non-AVL parent: " + current.key);
+                }
+                @SuppressWarnings("unchecked")
+                Node<K, V> parentNode = (Node<K, V>) observedParent;
                 LocalRepairResult<K, V> result = repairLocalIterationWithParentMonitor(current, parentNode);
                 if (result != null) {
                     return result;
@@ -1026,6 +1035,234 @@ Descending for these cases would therefore be unnecessary work.
             return 1;
         }
 
+        /**
+         * Removes and returns the smallest strict descendant of this node, then repairs the AVL
+         * tree before returning.
+         *
+         * <p>The receiver is preserved. The candidate is the leftmost node in the receiver's left
+         * subtree, if present; otherwise it is the leftmost node in the right subtree. Such a node
+         * has no left child and can therefore be removed by transplanting its right child, if any,
+         * into its former position.</p>
+         *
+         * @return the detached node, retaining its key, value and stored height; or {@code null}
+         *         when this node has no strict descendants
+         * @throws IllegalStateException if this node is the root sentinel or is already detached
+         */
+        public Node<K, V> deleteSmallestDescendant() {
+            return deleteExtremeDescendant(true);
+        }
+
+        /**
+         * Removes and returns the largest strict descendant of this node, then repairs the AVL
+         * tree before returning.
+         *
+         * <p>The receiver is preserved. The candidate is the rightmost node in the receiver's
+         * right subtree, if present; otherwise it is the rightmost node in the left subtree. Such
+         * a node has no right child and can therefore be removed by transplanting its left child,
+         * if any, into its former position.</p>
+         *
+         * @return the detached node, retaining its key, value and stored height; or {@code null}
+         *         when this node has no strict descendants
+         * @throws IllegalStateException if this node is the root sentinel or is already detached
+         */
+        public Node<K, V> deleteLargestDescendant() {
+            return deleteExtremeDescendant(false);
+        }
+
+        /**
+         * Shared mutation/repair handoff for both extreme-descendant directions.
+         *
+         * <p>The unlink helper releases every mutation lock before this method starts shared repair
+         * at the candidate's former parent. Repair is invoked even when that parent's stored height
+         * is unchanged, because its balance may have become invalid.</p>
+         */
+        private Node<K, V> deleteExtremeDescendant(boolean smallest) {
+            ExtremeDeletionCommit<K, V> commit = unlinkExtremeDescendant(smallest);
+            if (commit == null) {
+                return null;
+            }
+            Node<K, V> repairStart = commit.formerParent();
+            repairStart.rebalanceRepairWithWriteLocksImpl(repairStart);
+            return commit.removed();
+        }
+
+        /** Carries the former parent forward so shared repair can start there. */
+        private record ExtremeDeletionCommit<K extends Comparable<K>, V>(
+                Node<K, V> removed, Node<K, V> formerParent) {
+        }
+
+        /**
+         * Finds and structurally detaches the selected extreme strict descendant while holding a
+         * top-down, stable structure-lock path from the receiver's parent through the candidate
+         * and its optional replacement child.
+         *
+         * <p>For the smallest direction the walk follows left edges and transplants the candidate's
+         * right child. For the largest direction it follows right edges and transplants the
+         * candidate's left child. All relations are revalidated after each potentially blocking
+         * acquisition. A stale receiver-parent snapshot is released and retried before the
+         * receiver lock is acquired; this avoids acquiring a node below the receiver and then
+         * waiting for the receiver if a rotation moved the receiver in the meantime.</p>
+         */
+        private ExtremeDeletionCommit<K, V> unlinkExtremeDescendant(boolean smallest) {
+            if (this instanceof RootSentinel<?, ?>) {
+                throw new IllegalStateException("root sentinel cannot delete a descendant");
+            }
+
+            int retryCount = 0;
+            retry:
+            while (true) {
+                if (retryCount > 0) {
+                    retryBackoff(retryCount);
+                }
+
+                java.util.ArrayList<Node<K, V>> lockedNodes = new java.util.ArrayList<>();
+                try {
+                    AbstractNode<K, V> observedParent = this.parent;
+                    if (!(observedParent instanceof Node<?, ?>)) {
+                        throw new IllegalStateException("detached node cannot delete a descendant");
+                    }
+                    @SuppressWarnings("unchecked")
+                    Node<K, V> receiverParent = (Node<K, V>) observedParent;
+
+                    lockStableAndRemember(receiverParent, lockedNodes);
+
+                    // Validate before acquiring the receiver: a rotation may have made the
+                    // observed parent a descendant, in which case waiting for this node would
+                    // invert the current top-down lock order.
+                    if (this.parent != receiverParent) {
+                        if (this.parent == null) {
+                            throw new IllegalStateException("detached node cannot delete a descendant");
+                        }
+                        retryCount++;
+                        continue retry;
+                    }
+                    if (!isDirectChild(receiverParent, this)) {
+                        throw new IllegalStateException("receiver/parent links are not reciprocal");
+                    }
+
+                    lockStableAndRemember(this, lockedNodes);
+                    if (this.parent != receiverParent || !isDirectChild(receiverParent, this)) {
+                        if (this.parent == null) {
+                            throw new IllegalStateException("detached node cannot delete a descendant");
+                        }
+                        retryCount++;
+                        continue retry;
+                    }
+
+                    Node<K, V> candidateParent = this;
+                    Node<K, V> candidate = smallest
+                            ? (this.left != null ? this.left : this.right)
+                            : (this.right != null ? this.right : this.left);
+                    if (candidate == null) {
+                        return null;
+                    }
+
+                    // Keep every ancestor locked while acquiring the next node on the selected
+                    // extreme path. This prevents a rotation or unlink from changing the path.
+                    while (true) {
+                        lockStableAndRemember(candidate, lockedNodes);
+                        if (candidate.parent != candidateParent
+                                || !isDirectChild(candidateParent, candidate)) {
+                            throw new IllegalStateException(
+                                    "extreme-descendant path is not reciprocal");
+                        }
+
+                        Node<K, V> next = smallest ? candidate.left : candidate.right;
+                        if (next == null) {
+                            break;
+                        }
+                        candidateParent = candidate;
+                        candidate = next;
+                    }
+
+                    // The selected extreme has no outward child. Its only possible child is the
+                    // replacement on the inward side (right for minimum, left for maximum).
+                    Node<K, V> outwardChild = smallest ? candidate.left : candidate.right;
+                    if (outwardChild != null
+                            || candidate.parent != candidateParent
+                            || !isDirectChild(candidateParent, candidate)) {
+                        throw new IllegalStateException(
+                                "extreme-descendant candidate changed while locked");
+                    }
+                    Node<K, V> replacement = smallest ? candidate.right : candidate.left;
+                    if (replacement != null) {
+                        lockStableAndRemember(replacement, lockedNodes);
+                        Node<K, V> currentReplacement = smallest ? candidate.right : candidate.left;
+                        if (currentReplacement != replacement || replacement.parent != candidate) {
+                            throw new IllegalStateException(
+                                    "extreme-descendant replacement link is not reciprocal");
+                        }
+                    }
+
+                    boolean candidateWasLeft = candidateParent.left == candidate;
+                    if (!candidateWasLeft && candidateParent.right != candidate) {
+                        throw new IllegalStateException(
+                                "candidate is no longer a child of its former parent");
+                    }
+
+                    // I2: mark the former parent only while replacing its child pointer. The
+                    // replacement's parent link is updated under the same ownership window.
+                    candidateParent.lockedMarkStructureOn();
+                    try {
+                        if (candidateWasLeft) {
+                            candidateParent.left = replacement;
+                        } else {
+                            candidateParent.right = replacement;
+                        }
+                        if (replacement != null) {
+                            replacement.parent = candidateParent;
+                        }
+                    } finally {
+                        candidateParent.lockedMarkStructureOff();
+                    }
+
+                    // I2: clearing the candidate's only possible child pointer is a separate
+                    // structural write and receives its own minimal mark window.
+                    if (replacement != null) {
+                        candidate.lockedMarkStructureOn();
+                        try {
+                            if (smallest) {
+                                candidate.right = null;
+                            } else {
+                                candidate.left = null;
+                            }
+                        } finally {
+                            candidate.lockedMarkStructureOff();
+                        }
+                    }
+                    candidate.parent = null;
+
+                    // Deliberately retain candidate.height and its key/value. The former parent
+                    // is returned internally for the shared repair phase.
+                    return new ExtremeDeletionCommit<>(candidate, candidateParent);
+                } finally {
+                    for (int i = lockedNodes.size() - 1; i >= 0; i--) {
+                        Node<K, V> lockedNode = lockedNodes.get(i);
+                        if (lockedNode.isStructureLockedByCurrentThread()) {
+                            lockedNode.unlockStructure();
+                        }
+                    }
+                }
+            }
+        }
+
+        private static <K extends Comparable<K>, V> void lockStableAndRemember(
+                Node<K, V> node, java.util.ArrayList<Node<K, V>> lockedNodes) {
+            if (node.isStructureLockedByCurrentThread()) {
+                throw new IllegalStateException("delete cannot acquire a structure lock it already owns");
+            }
+            node.lockStructureStable();
+            lockedNodes.add(node);
+        }
+
+        /**
+         * Legacy recursive lookup from this node.
+         *
+         * <p>This method does not validate structural versions or reciprocal parent/child links
+         * across recursive steps. Do not use it concurrently with structural mutation; use the
+         * tree-level {@link AbstractTree#findNodeInTree(Comparable)} or
+         * {@link AbstractTree#findInTree(Comparable)} methods for optimistic concurrent lookup.</p>
+         */
         @Override
         public Node<K, V> find(K keyToFind) {
             int cmp = keyToFind.compareTo(this.key);
@@ -1459,9 +1696,14 @@ Descending for these cases would therefore be unnecessary work.
 
         private static <K extends Comparable<K>, V> OptimisticTraversalAnchor<K, V> tryCreateRecoveryAnchor(
                 Node<K, V> candidate, int expectedDownRotationGeneration) {
-            if (candidate == null || candidate instanceof AvlTree.RootSentinel<?, ?>) {
+            if (candidate == null || candidate instanceof RootSentinel<?, ?>) {
                 return null;
             }
+
+            // A retired extreme-delete candidate has parent == null and cannot be a recovery root.
+            // If this read races with unlink and still observes the former parent, the marked
+            // former-parent child-pointer write is detected by the version and reciprocal-edge
+            // checks below.
 
             long candidateVersion = candidate.structureVersion;
             if ((candidateVersion & 1L) != 0L
@@ -1818,6 +2060,15 @@ Descending for these cases would therefore be unnecessary work.
             return 0;
         }
 
+        /**
+         * Returns the value for {@code keyToFind}, or {@code null} when the key is absent.
+         *
+         * <p>This uses the optimistic tree-level traversal. If an extreme-descendant unlink
+         * overlaps the lookup, the result is based on a validated snapshot: a lookup that observes
+         * the completed unlink will not return the retired node, while a lookup whose final
+         * validation precedes the unlink may still return that node's value. The lookup does not
+         * pin a node or guarantee that a returned node remains attached after the call.</p>
+         */
         public V findInTree(K keyToFind) {
             Node<K, V> node = findNodeInTree(keyToFind);
             return node == null ? null : node.value;
@@ -1826,6 +2077,13 @@ Descending for these cases would therefore be unnecessary work.
         /**
          * Returns the node holding {@code keyToFind}, or {@code null}. Distinguishes an absent key
          * from a present key with a {@code null} value.
+         *
+         * <p>This uses optimistic snapshot semantics. A concurrent extreme-descendant unlink is
+         * detected through the former parent's structural version and the reciprocal
+         * parent/child relation. Recovery rejects a detached anchor and tries the next validated
+         * ancestor, restarting from the root if no anchor remains usable. A node returned from a
+         * snapshot validated before an overlapping unlink may be detached by the time the caller
+         * uses it; this method does not pin node lifetime.</p>
          */
         public Node<K, V> findNodeInTree(K keyToFind) {
             OptimisticInsertTraversalState<K, V> state = new OptimisticInsertTraversalState<>();

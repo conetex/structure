@@ -55,6 +55,12 @@ public class AvlMap<K extends Comparable<K>, V> extends AvlTraversal.TreeSnapsho
         this.insertOrUpdate(keyToInsert, valueFactory, valueUpdate);
     }
 
+    /**
+     * Returns a live in-order iterator over the current root.
+     *
+     * <p>The iterator does not pin nodes or validate concurrent structural changes. External
+     * synchronization is required when iterating while the tree is structurally modified.</p>
+     */
     @Override
     public Iterator<AvlTree.Entry<K, V>> iterator() {
         //return super.inOrderSnapshot().iterator();
@@ -62,7 +68,9 @@ public class AvlMap<K extends Comparable<K>, V> extends AvlTraversal.TreeSnapsho
     }
 
     /**
-     * Returns an iterable that iterates over the map entries in descending (reverse in-order) key order.
+     * Returns an iterable that creates live reverse in-order iterators over the current root.
+     * The iterators do not validate concurrent structural changes; external synchronization is
+     * required while the tree is structurally modified.
      *
      * @return an iterable for reverse-order traversal of entries
      */
@@ -71,9 +79,10 @@ public class AvlMap<K extends Comparable<K>, V> extends AvlTraversal.TreeSnapsho
     }
 
     /**
-     * Returns an iterator that iterates over the map entries in descending (reverse in-order) key order.
+     * Returns a live reverse in-order iterator over the current root.
      *
-     * @return an iterator for reverse-order traversal of entries
+     * <p>The iterator does not pin nodes or validate concurrent structural changes. External
+     * synchronization is required when iterating while the tree is structurally modified.</p>
      */
     public Iterator<AvlTree.Entry<K, V>> reverseIterator() {
         return new AvlTraversal.ReverseMapIterator<>(this.getRoot());
@@ -155,7 +164,7 @@ public class AvlMap<K extends Comparable<K>, V> extends AvlTraversal.TreeSnapsho
 
     @Override
     public void putAll(Map<? extends K, ? extends V> map) {
-        for (Map.Entry<? extends K, ? extends V> e : map.entrySet()) {
+        for (Entry<? extends K, ? extends V> e : map.entrySet()) {
             this.put(e.getKey(), e.getValue());
         }
     }
@@ -191,10 +200,10 @@ public class AvlMap<K extends Comparable<K>, V> extends AvlTraversal.TreeSnapsho
 
     /**
      * Immutable map entry that is ordered by its key, so entries can be stored in an {@link AvlSet}.
-     * Equality follows the {@link Map.Entry} contract (key and value), ordering uses the key only.
+     * Equality follows the {@link Entry} contract (key and value), ordering uses the key only.
      */
     private static final class ComparableEntry<K extends Comparable<K>, V>
-            implements Map.Entry<K, V>, Comparable<ComparableEntry<K, V>> {
+            implements Entry<K, V>, Comparable<ComparableEntry<K, V>> {
 
         private final K key;
         private final V value;
@@ -244,10 +253,10 @@ public class AvlMap<K extends Comparable<K>, V> extends AvlTraversal.TreeSnapsho
 
     /**
      * Unmodifiable snapshot of the entries in ascending key order. {@code contains(Object)} on the
-     * result only recognizes entries of this snapshot type; foreign {@link Map.Entry} instances yield false.
+     * result only recognizes entries of this snapshot type; foreign {@link Entry} instances yield false.
      */
     @Override
-    public Set<Map.Entry<K, V>> entrySet() {
+    public Set<Entry<K, V>> entrySet() {
         AvlSet<ComparableEntry<K, V>> entries = new AvlSet<>();
         for (AvlTree.Entry<K, V> entry : this) {
             entries.add(new ComparableEntry<>(entry.key(), entry.value()));

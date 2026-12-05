@@ -33,7 +33,7 @@ Stable identity is required because:
 - the node-local value-update monitor must stay attached to the same logical entry;
 - optimistic recovery anchors refer to nodes that may move without ceasing to exist;
 - parent references can describe the node's new live ancestry;
-- value updates may overlap structural repair because rotation changes topology, not entry identity.
+- value updates may overlap structural repair because rotation changes topology, not entry identity; extreme deletion also preserves the detached object identity and payload, while ending its membership in the live tree.
 
 ```text
 before rotation                 after rotation
@@ -49,7 +49,7 @@ A still represents A; B still represents B; m stays the same subtree object.
 
 ### Why nodes keep a parent reference
 
-Repair starts at the newly published leaf and must move through the **current** topology. An insertion-time path stack is insufficient because concurrent rotations can change ancestry after optimistic descent or while repair is running. `current.parent` lets each iteration rediscover the live predecessor instead of trusting a stale historical path.
+Repair must move through the **current** topology rather than an operation's historical search path. For insertion, repair starts at the publication target (not the fresh leaf); for extreme-descendant deletion, repair starts at the removed candidate's former parent. In both cases `current.parent` lets each iteration rediscover the live predecessor after concurrent rotations or other structural changes.
 
 The reverse link is also part of validation. An edge is accepted only when the parent points to the child and the child points back to the same parent. Rotations update both directions inside one protected structural mutation.
 
@@ -61,6 +61,27 @@ flowchart LR
 ```
 
 Without the parent field, the implementation would need a different algorithm for stable ancestry discovery, repair continuation, reconnecting rotated subtrees, and detecting stale relationships. Removing the field is therefore an algorithm redesign, not a local memory optimization.
+
+
+### Extreme-descendant removal and detached node identity
+
+The node-level `deleteSmallestDescendant()` and `deleteLargestDescendant()` operations remove only a strict extreme descendant of their receiver. They do not replace the receiver and do not copy a successor/predecessor key or value into another node.
+
+The selected minimum has no left child and at most one right child. The selected maximum has no right child and at most one left child. The optional inward child is transplanted into the selected node's former parent edge. This preserves the identity of every surviving node and leaves the transplanted subtree in the same child position and key interval.
+
+After a successful unlink, the removed object is deliberately retained as a detached node:
+
+```text
+removed.parent == null
+removed.left   == null
+removed.right  == null
+```
+
+Its key, value, and stored height are retained. The height is historical metadata on the detached object; it is not part of the live tree's post-delete height invariant. No live parent edge may continue to point to the removed object.
+
+The receiver remains live and keeps its identity. Passing the root sentinel or an already detached node as receiver is rejected with `IllegalStateException`; a live receiver with no strict descendants returns `null` without mutation. The operation returns the detached node after repair completes.
+
+The former parent is the lowest still-live node whose child edge changed. It therefore becomes the repair seed. This also explains the limited cursor-retirement handoff: if a concurrent extreme deletion removes a node already selected as another repair's cursor, the deleting operation clears that node's parent while holding its lock and starts a new repair at the node's former parent. The old repair sees a retired cursor (`parent == null`) and stops; the newer operation owns the live-tree repair obligation. This handoff is specific to one-child extreme removal and is not a general protocol for arbitrary two-child deletion.
 
 ### Why every sampled relation is revalidated after blocking
 
