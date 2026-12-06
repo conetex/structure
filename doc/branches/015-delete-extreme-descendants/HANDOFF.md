@@ -1,6 +1,6 @@
 # Handoff: Merge `015-delete-extreme-descendants` into `main`
 
-> Branch work plan and post-merge follow-up: [`FOLLOWUP.md`](FOLLOWUP.md). The decision to reuse the existing repair algorithm is recorded in [ADR-004](../../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md). General deletion remains open under [KI005](../../KIs/KI005-concurrent-deletion-is-incomplete.md).
+> Branch work plan and post-merge follow-up: [`FOLLOWUP.md`](FOLLOWUP.md). The decision to reuse the existing repair algorithm is recorded in [ADR-004](../../ADRs/ADR-004-extreme-descendant-deletion-shares-repair.md). General deletion remains open under [KI005](../../KIs/KI005-concurrent-deletion-is-incomplete.md).
 
 ## 1. Merge identity and repository checks
 
@@ -135,7 +135,7 @@ During implementation, production sources were compiled with `javac --release 18
 ## 8. Review references
 
 - [FOLLOWUP.md](FOLLOWUP.md)
-- [ADR-004](../../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md)
+- [ADR-004](../../ADRs/ADR-004-extreme-descendant-deletion-shares-repair.md)
 - [KI005](../../KIs/KI005-concurrent-deletion-is-incomplete.md)
 - [Architecture overview](../../architecture/architecture.md)
 - [Locking protocol](../../architecture/locking-protocol.md)

@@ -53,5 +53,5 @@ KI005 remains **Open** for general deletion. The following are not established b
 - a generic node-retirement/redirect protocol beyond the restricted extreme-descendant cursor handoff;
 - concurrent safety of direct recursive `Node.find()` or live `AvlMap` iterators (these require external synchronization with structural mutation).
 
-See [ADR-004](../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md), [ADR003](../ADRs/ADR003-early-repair-termination.md), and the current [repair convergence](../architecture/repair-convergence.md) and [optimistic traversal](../architecture/optimistic-traversal.md) documentation.
+See [ADR-004](../ADRs/ADR-004-extreme-descendant-deletion-shares-repair.md), [ADR003](../ADRs/ADR003-early-repair-termination.md), and the current [repair convergence](../architecture/repair-convergence.md) and [optimistic traversal](../architecture/optimistic-traversal.md) documentation.
 <!-- END 015-delete-extreme-descendants annotation -->
