@@ -1,0 +1,1 @@
+once iterator is done. we should benchmark sorting and iterating

@@ -1,0 +1,124 @@
+@startuml structure_state
+!theme plain
+title Explicit non-reentrant structure ownership
+hide empty description
+state "Unowned\nversion even" as U
+state "Stable exclusive\nexplicit owner\nversion even" as S
+state "Structural mutation\nexplicit owner\nversion odd" as M
+U --> S : lockStructureStable()
+U --> M : lockStructureWrite() / version++ (test support only)
+S --> M : lockedMarkStructureOn() / version++
+M --> S : lockedMarkStructureOff() / version++
+S --> U : unlockStructure() / clear owner, notifyAll
+M --> U : unlockStructure() / version++, clear owner, notifyAll
+S --> S : nested acquire / exception
+M --> M : nested acquire / exception
+note bottom of M
+Invariant I2: odd only while child pointers are written
+(publication, rotation) or rangeShrinkGeneration is raised.
+end note
+@enduml
+
+@startuml repair_layers
+!theme plain
+title Repair uses monitors and explicit ownership
+actor Repair
+actor ExplicitWriter
+participant Parent
+participant Current
+participant Descendants
+
+Repair -> Parent : synchronized(parent) (performance workaround)
+Repair -> Parent : lockStructureStable()
+alt explicit owner already active
+  Repair -> Parent : wait() until writeOwnerThread clears
+  ExplicitWriter -> Parent : unlockStructure() / notifyAll()
+end
+Repair -> Current : synchronized(current)
+Repair -> Current : lockStructureStable()
+Repair -> Parent : validate relation
+alt fast path
+  Repair -> Current : correct height (no marking)
+else rebalance needed
+  Repair -> Descendants : synchronized + lockStructureStable()
+  Repair -> Repair : validate rotation inputs
+  alt input invalid
+    Repair -> Repair : descend (no marking, obligation deferred)
+  else rotation
+    Repair -> Parent : lockedMarkStructureOn()
+    Repair -> Current : lockedMarkStructureOn()
+    Repair -> Descendants : lockedMarkStructureOn() heavy child (+pivot)
+    Repair -> Repair : rotate
+    Repair -> Descendants : lockedMarkStructureOff()
+    Repair -> Current : lockedMarkStructureOff()
+    Repair -> Parent : lockedMarkStructureOff()
+  else height only
+    Repair -> Current : correct height (no marking)
+  end
+  Repair -> Descendants : unlockStructure()
+end
+Repair -> Repair : continuation analysis (early stop) under stable ownership
+Repair -> Current : unlockStructure(), exit monitor
+Repair -> Parent : unlockStructure(), exit monitor
+@enduml
+
+@startuml rejected_stage3
+!theme plain
+title Why lexical monitor ownership alone failed
+actor Writer
+actor Repair
+participant Node
+Writer -> Node : synchronized(node)
+Writer -> Node : set writeOwnerThread, version odd
+Writer -> Node : exit monitor; explicit ownership remains
+Repair -> Node : enter synchronized(node) successfully
+Repair -> Node : monitor mark-on
+Node --> Repair : exception: version already odd
+note over Writer,Repair
+Monitor availability does not imply logical structure availability.
+lockStructureStable() is the required handoff bridge.
+end note
+@enduml
+
+@startuml value_structure_overlap
+!theme plain
+title Value update may overlap structural mutation
+actor Updater
+actor Writer
+participant Node
+Updater -> Node : synchronized(nodeValueLock)
+Updater -> Node : valueUpdate(existingValue)
+Writer -> Node : lockStructureStable()
+Writer -> Node : lockedMarkStructureOn()
+Writer -> Node : publish/rotate links
+Writer -> Node : lockedMarkStructureOff(), unlockStructure()
+Updater -> Node : volatile value assignment
+Updater -> Node : exit nodeValueLock
+@enduml
+
+@startuml insert_commit
+!theme plain
+title Optimistic insert commit
+actor Inserter
+participant Parent
+participant Current
+Inserter -> Parent : sample even version and relation
+Inserter -> Current : sample even version and empty edge
+Inserter -> Current : lockStructureStable() / version stays even
+Inserter -> Current : validate observedVersion (unchanged)
+Inserter -> Parent : validate parent version/relation
+alt invalid
+  Inserter -> Current : unlockStructure() / version unchanged
+  Inserter -> Inserter : recover or restart
+else valid
+  Inserter -> Inserter : ValueFactory.create() (exactly once)
+  Inserter -> Current : lockedMarkStructureOn() / version odd
+  Inserter -> Current : publish child
+  Inserter -> Current : lockedMarkStructureOff() / version even
+  alt target height changed
+    Inserter -> Current : unlockStructure(), repair from Current
+  else unchanged
+    Inserter -> Current : unlockStructure()
+  end
+end
+@enduml
