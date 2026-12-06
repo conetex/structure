@@ -100,7 +100,7 @@
 
   Rotations, publications and extreme-descendant unlinks use the explicit-owner methods `lockedMarkStructureOn()` and `lockedMarkStructureOff()`.
   These require writeOwnerThread == Thread.currentThread() and validate version parity.
-  Invariant I2: a node is marked exactly while its child pointers are written or its downRotationGeneration is raised. Heights and parent fields need no marking. Test nodes verify the marks before every rotation, publication, and extreme-descendant unlink (`isStructureMarkedByCurrentThread()`).
+  Invariant I2: a node is marked exactly while its child pointers are written or its rangeShrinkGeneration is raised. Heights and parent fields need no marking. Test nodes verify the marks before every rotation, publication, and extreme-descendant unlink (`isStructureMarkedByCurrentThread()`).
   The transient monitorMarkStructureOn/Off() experiment has been removed. Monitor ownership alone is not a sufficient structural-ownership contract in the hybrid protocol.
   lockedMarkStructureOff() remains intentional. It ends optimistic-traversal invalidation immediately after topology mutation while stable ownership remains held for post-rebalance continuation analysis.
 
@@ -109,7 +109,7 @@
   Insertion traverses without locks and validates:
   - even and unchanged structureVersion;
   - parent-child direction and reverse parent relation;
-  - downRotationGeneration for recovery anchors.
+  - rangeShrinkGeneration for recovery anchors.
   Before child publication it acquires lockStructureStable(). It repeats target-version (unchanged), parent, relation, and empty-edge validation, and runs the value factory once. Only the child-pointer write is marked.
 
   ### Value update
@@ -133,7 +133,7 @@
   - `lockStructureWrite()` (test support only since branch 011);
   - `unlockStructure()`;
   - `writeOwnerThread`;
-  - `structureVersion` and `downRotationGeneration`;
+  - `structureVersion` and `rangeShrinkGeneration`;
   - `notifyAll()`;
   - explicit descendant structure locks.
 

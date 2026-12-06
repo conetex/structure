@@ -15,7 +15,7 @@ S --> S : nested acquire / exception
 M --> M : nested acquire / exception
 note bottom of M
 Invariant I2: odd only while child pointers are written
-(publication, rotation) or downRotationGeneration is raised.
+(publication, rotation) or rangeShrinkGeneration is raised.
 end note
 @enduml
 

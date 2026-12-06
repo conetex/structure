@@ -28,7 +28,7 @@ Failure causes local recovery from a validated anchor or restart at the root. Me
 
 `structureVersion` answers whether topology changed during a sampled mutation interval. After mutation finishes, parity becomes even again. A node can therefore be stable now but occupy a different ancestry position than when an insert retained it.
 
-#### Why optimistic recovery needs downRotationGeneration
+#### Why optimistic recovery needs rangeShrinkGeneration
 
 A downward rotation can invalidate the positional meaning of a retained node even after structural versions are even again.
 
@@ -40,7 +40,7 @@ sequenceDiagram
 
     I->>N: record recovery anchor and generation g
     R->>N: rotate N downward
-    R->>N: increment downRotationGeneration to g+1
+    R->>N: increment rangeShrinkGeneration to g+1
     R-->>I: mutation completes, versions are even again
     I->>N: validate generation
     N-->>I: g+1 != g, anchor rejected
@@ -62,7 +62,7 @@ An optimistic traversal that sampled the candidate before unlink cannot silently
 
 Recovery anchors apply the same rule. `tryCreateRecoveryAnchor` rejects a candidate whose parent is no longer an AVL node (including the normal retired state `parent == null`). If a racing read still observes the old parent reference, the former parent's changed version and no-longer-reciprocal child pointer reject that anchor. `findRecoveryAnchor` then tries the next recorded ancestor and restarts at the root if none remains valid. This also covers a chain in which both the current cursor and its immediate parent have been retired: a still-live higher ancestor may be used, otherwise traversal starts again at the sentinel.
 
-A surviving subtree transplanted from an extreme candidate remains in the same child position and within the same BST interval. The minimum candidate has no left child and can only be replaced by its right subtree; the maximum candidate has no right child and can only be replaced by its left subtree. Thus the surviving subtree does not undergo the downward key-range change tracked by `downRotationGeneration`. The replacement root's changed parent relation is validated as an ordinary parent/child edge. Deletion therefore does not increment or repurpose `downRotationGeneration`; that generation remains specific to the ancestry/range change caused by downward rotations.
+A surviving subtree transplanted from an extreme candidate remains in the same child position and within the same BST interval. The minimum candidate has no left child and can only be replaced by its right subtree; the maximum candidate has no right child and can only be replaced by its left subtree. Thus the surviving subtree does not undergo a range shrink tracked by `rangeShrinkGeneration`. The replacement root's changed parent relation is validated as an ordinary parent/child edge. Extreme-descendant deletion therefore does not increment `rangeShrinkGeneration`: a future in-order successor transplant will add narrowly scoped increments along the affected old left spine, but that implementation is outside the current metadata refactoring.
 
 The tree-level `findNodeInTree` and `findInTree` methods use this optimistic protocol. Their semantics are snapshot-based, not lifetime-pinning: if a lookup validates its result before an overlapping unlink, it may return the old node (or its value) even if that node is detached before the caller uses the result. A lookup that observes the completed unlink rejects the retired node and recovers or restarts. These methods do not promise that a returned `Node` remains attached after return.
 
@@ -97,7 +97,7 @@ A failed validation therefore releases ownership without changing the version, a
 
 ### What an odd version means (invariant I2)
 
-Since branch 011, a node's `structureVersion` is odd exactly while its child pointers are written (publication, rotation) or its `downRotationGeneration` is raised. Plain stable ownership never changes the version: repair inspection, height correction, descent, rotation-input validation, and the value factory.
+Since branch 011, a node's `structureVersion` is odd exactly while its child pointers are written (publication, rotation) or its `rangeShrinkGeneration` is raised. Plain stable ownership never changes the version: repair inspection, height correction, descent, rotation-input validation, and the value factory.
 
 Heights and `parent` fields need no marking:
 

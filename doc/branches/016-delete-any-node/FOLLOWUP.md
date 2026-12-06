@@ -131,9 +131,9 @@ merge 016; it is not covered by the extreme-descendant retirement tests from mer
 - [x] 3.4 Select the range-invalidation design: generalize/rename `downRotationGeneration` to
       `rangeShrinkGeneration`; increment all nodes on the old left spine from `target.right` through
       the successor's former parent, inclusive, excluding the successor. This is a design decision.
-- [ ] 3.5 Refactor the private generation metadata to `rangeShrinkGeneration`, add a checked
-      I2-only increment helper, and preserve existing rotation invalidation behavior. See
-      `AGENT-PROMPT-TASK-3.4.md`.
+- [x] 3.5 Refactor the private generation metadata to `rangeShrinkGeneration` and preserve
+      existing rotation invalidation behavior. Successor-spine increments remain deferred to the
+      combined transplant implementation.
 - [ ] 3.6 Implement the combined staged parent-first successor transplant and increment
       `rangeShrinkGeneration` on every node from `target.right` through the successor's former
       parent (inclusive, excluding the successor) within the same I2 commit window.

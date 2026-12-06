@@ -145,8 +145,8 @@ Required response:
 - require the insert to restart/recover to the root and publish into the correct side of S;
 - validate the complete BST/AVL structure afterward.
 
-The current `downRotationGeneration` already participates in I2 marking when it is raised and
-invalidates retained anchors after a key-range shrink. Its current documentation ties the shrink
+The private metadata has been generalized to `rangeShrinkGeneration`. It participates in I2
+marking when raised and invalidates retained anchors after a key-range shrink.Its current documentation ties the shrink
 to downward rotations. The successor transplant creates the same kind of **range shrink** for
 nodes along `R`'s left spine, even though no rotation occurs. The implementation must therefore
 make an explicit design decision: either generalize/rename this metadata to a range-shrink or

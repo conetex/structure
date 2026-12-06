@@ -43,7 +43,7 @@ A deferred obligation (descent to an invalid rotation input, or a retry after a 
 
 - ownership is released by its owner;
 - completed mutation windows leave `structureVersion` even;
-- **I2:** `structureVersion` is odd exactly while the node's child pointers are written or its `downRotationGeneration` is raised;
+- **I2:** `structureVersion` is odd exactly while the node's child pointers are written or its `rangeShrinkGeneration` is raised;
 - **I4:** whoever writes a node's height or child pointers checks that node's parent under lock or continues there;
 - every repair obligation is completed or explicitly transferred.
 
@@ -65,7 +65,7 @@ A deferred obligation (descent to an invalid rotation input, or a retry after a 
 ### Mechanism boundaries
 
 - `structureVersion` validates topology snapshots; it does not prove balance or repair completion. Stable ownership never changes it (I2).
-- `downRotationGeneration` invalidates optimistic recovery anchors whose key range shrank in a rotation; it is not repair state.
+- `rangeShrinkGeneration` invalidates optimistic recovery anchors whose accepted key range shrank; rotations are the current source, and a future successor transplant will increment it along its old left spine. It is not repair state.
 - intrinsic node monitors make ownership transitions atomic and host the waiters; the outer `synchronized` blocks in repair are a measured performance workaround.
 - `writeOwnerThread` is explicit non-reentrant structure ownership.
 - `nodeValueLock` serializes atomic value updates.
