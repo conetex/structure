@@ -101,14 +101,14 @@ Folgerungen:
 
 ### 2.3 Was in den ungeraden Fenstern steckt [Code]
 
-- **Publikation:** Das Fenster reicht von `lockStructureWrite` (1636) über die Validierung, die **benutzerdefinierte ValueFactory** (`Node.create`, 1681) und die Publikation bis zum Unlock (`rebalanceRepairWithWriteLocksParentUnlock`, 360, bzw. `finally`).
+- **Publikation:** Das Fenster reicht von `tLockStructureWrite` (1636) über die Validierung, die **benutzerdefinierte ValueFactory** (`Node.create`, 1681) und die Publikation bis zum Unlock (`rebalanceRepairWithWriteLocksParentUnlock`, 360, bzw. `finally`).
   - Benutzercode läuft also im Schreibfenster.
   - Die Interleaving-Tests bauen darauf auf: „A blocking ValueFactory pauses an insert after the insertion target has been write-locked“ (Klassen-Javadoc).
-- **Markierte Repair-Iteration:** P und C werden markiert (490/491), **bevor** `lockChildrenAndRebalance` per `lockStructureWrite` sperrt:
+- **Markierte Repair-Iteration:** P und C werden markiert (490/491), **bevor** `lockChildrenAndRebalance` per `tLockStructureWrite` sperrt:
   - Kinder (539–560),
   - Kinder des schweren Kindes (667–686, 793–810),
   - Pivot-Kinder (725–744, 846–865).
-  
+
   Jede dieser Akquisitionen kann blockieren (`wait()`), etwa auf einen Insert in seiner ValueFactory. P und C bleiben bis 493/494 ungerade.
 - **Folge:** Schreibfenster enthalten blockierendes Warten und Benutzercode.
   - Traversierungen spinnen dort (`retryBackoff`: `onSpinWait`, alle 64 Versuche `yield`).
@@ -137,7 +137,7 @@ Folgerungen:
 
 | Stelle | Zeilen | aufgerufen für | Topologie ändert sich? |
 |---|---|---|---|
-| `lockStructureWrite` (`waitForWriteLock(true)`) | 138–170, 185 | Publikationsziel (1636), `rootSentinel` beim ersten Insert (1513), Kinder L/R (539–560), Kinder des schweren Kindes (667–686, 793–810), Pivot-Kinder (725–744, 846–865) | nur: Ziel bei erfolgreicher Publikation, H bei Rotation, Pivot bei Doppelrotation |
+| `tLockStructureWrite` (`waitForWriteLock(true)`) | 138–170, 185 | Publikationsziel (1636), `rootSentinel` beim ersten Insert (1513), Kinder L/R (539–560), Kinder des schweren Kindes (667–686, 793–810), Pivot-Kinder (725–744, 846–865) | nur: Ziel bei erfolgreicher Publikation, H bei Rotation, Pivot bei Doppelrotation |
 | `lockedMarkStructureOn` | 207; 490/491 | P und C in jeder markierten Iteration | nur bei tatsächlich ausgeführter Rotation |
 | `lockedMarkStructureOff` | 226; 493/494 | P und C | – |
 | `unlockStructure`, falls ungerade | 246 | jedes Freigeben einer markierten Ownership | – |
@@ -158,7 +158,7 @@ Bilanz pro markierter Iteration:
 - Bis zu acht Knoten werden gebumpt (P, C, L, R, LL, LR, zwei Pivot-Kinder).
 - Nötig sind bei Einfachrotation P und C (H konservativ), bei Doppelrotation P, C, H und Pivot.
 
-Herkunft [Doku]: Die versionsstille Stable-Ownership wurde für Repair-Parent und -Current eingeführt (`..`). Kinder und Enkel behielten `lockStructureWrite` aus dem früheren Write-Lock-Design.
+Herkunft [Doku]: Die versionsstille Stable-Ownership wurde für Repair-Parent und -Current eingeführt (`..`). Kinder und Enkel behielten `tLockStructureWrite` aus dem früheren Write-Lock-Design.
 
 ### 3.3 Früherer Versuch „nur echte Zeigeränderungen versionieren“
 
@@ -297,7 +297,7 @@ Wann passiert das schon sequentiell? Genau dann, wenn der absorbierende Knoten U
 
 | # | Abweichung | Ziel | Wirkung | Ursache | Code |
 |---|---|---|---|---|---|
-| A1 | Version-Bump ohne Änderung | 2, 3 | unnötige Traversierungs- und Publikations-Retries, Root-Neustarts | Kinder/Enkel per `lockStructureWrite`; P/C vor der Entscheidung markiert; fehlgeschlagene Publikation unter Write-Lock | 490, 539–865, 1636 |
+| A1 | Version-Bump ohne Änderung | 2, 3 | unnötige Traversierungs- und Publikations-Retries, Root-Neustarts | Kinder/Enkel per `tLockStructureWrite`; P/C vor der Entscheidung markiert; fehlgeschlagene Publikation unter Write-Lock | 490, 539–865, 1636 |
 | A2 | Schreibfenster enthalten Warten und Benutzercode | 1, 3 | lange Spins, verworfene Anker | Markierung vor Lock-Akquisition; ValueFactory unter Write-Lock | 490, 1681 |
 | A3 | Parent-Version und Kante als Stellvertreter für den Range | 5 | Retries bei irrelevanten Änderungen | Traversierungsdesign | 1544, 1559, 1599, 1658 |
 | A4 | Publikation verlangt unveränderte Version | 3, 5 | Retries bei Änderungen an der anderen Kante | Validierung über Version statt Generation + Kante | 1639 |

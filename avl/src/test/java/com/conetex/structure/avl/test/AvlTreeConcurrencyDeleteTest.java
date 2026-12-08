@@ -27,7 +27,7 @@ public class AvlTreeConcurrencyDeleteTest {
         concurrentStress(numThreads, operationsPerThread, numOfValues, 45, 45, 10);
     }
 
-    //@Test
+    @Test
     void concurrentStressBalanced() throws Exception {
         int numThreads = 128;
         int operationsPerThread = 100_000;
@@ -35,7 +35,7 @@ public class AvlTreeConcurrencyDeleteTest {
         concurrentStress(numThreads, operationsPerThread, numOfValues, 40, 40, 20);
     }
 
-    //@Test
+    @Test
     void concurrentStressInsertHeavy() throws Exception {
         int numThreads = 128;
         int operationsPerThread = 100_000;
@@ -43,7 +43,7 @@ public class AvlTreeConcurrencyDeleteTest {
         concurrentStress(numThreads, operationsPerThread, numOfValues, 70, 20, 10);
     }
 
-    //@Test
+    @Test
     void concurrentStressDeleteHeavy() throws Exception {
         int numThreads = 128;
         int operationsPerThread = 100_000;
@@ -51,7 +51,7 @@ public class AvlTreeConcurrencyDeleteTest {
         concurrentStress(numThreads, operationsPerThread, numOfValues, 20, 70, 10);
     }
 
-    //@Test
+    @Test
     void concurrentStressLongRun() throws Exception {
         int numThreads = 64;
         int operationsPerThread = 1_000_000;

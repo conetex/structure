@@ -12,7 +12,7 @@
     </parent>
 
     <artifactId>avl</artifactId>
-    <name>AVL data structures</name>
+    <name>avl</name>
     <description>Thread-safe AVL data structures</description>
 
     <dependencies>

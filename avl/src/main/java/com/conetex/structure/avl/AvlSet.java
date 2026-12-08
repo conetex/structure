@@ -85,11 +85,7 @@ public class AvlSet<K extends Comparable<K>> extends AvlTraversal.TreeSnapshotab
     }
 
     private List<K> toList() {
-        List<K> keys = new ArrayList<>();
-        for (K key : this) {
-            keys.add(key);
-        }
-        return keys;
+        return new ArrayList<>(this);
     }
 
     @Override

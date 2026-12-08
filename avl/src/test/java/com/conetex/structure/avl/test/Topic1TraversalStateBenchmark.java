@@ -169,7 +169,7 @@ public class Topic1TraversalStateBenchmark {
         }
     }
 
-    @Test
+    // @Test TODO why does this still exist?
     void runTopic1TraversalStateBenchmark() throws Exception {
         BenchmarkConfig config = BenchmarkConfig.fromSystemProperties();
 

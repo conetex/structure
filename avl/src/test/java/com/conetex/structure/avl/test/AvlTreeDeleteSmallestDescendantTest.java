@@ -11,6 +11,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
+import static com.conetex.structure.avl.AvlTreePrinter.printNodes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -194,6 +195,10 @@ class AvlTreeDeleteSmallestDescendantTest {
         InstrumentedAvlTreeSupport.TestNode<Integer, String> receiver =
                 root(map, ten, 20, thirty, 4);
 
+        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> String.valueOf(n.key) + "|" + n.height) );
+        System.out.println( "----------------------------------" );
+
+
         assertTreeConsistent(map, null);
         List<String> rotations = new ArrayList<>();
         List<Long> repairIds = new ArrayList<>();
@@ -208,6 +213,10 @@ class AvlTreeDeleteSmallestDescendantTest {
 
         assertSame(five, removed);
         assertDetached(removed, 5, 1);
+
+
+        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> String.valueOf(n.key) + "|" + n.height) );
+
         assertEquals(List.of("LEFT:10"), rotations);
         assertEquals(1, repairIds.size());
         assertEquals(1, InstrumentedAvlTreeSupport.getRotateLeftLockedCount());

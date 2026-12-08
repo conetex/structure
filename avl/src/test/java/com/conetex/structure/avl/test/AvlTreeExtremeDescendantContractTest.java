@@ -4,6 +4,7 @@ import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
 
+import static com.conetex.structure.avl.AvlTreePrinter.printNodes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -86,20 +87,24 @@ class AvlTreeExtremeDescendantContractTest {
     }
 
     @Test
-    void smallestFallsBackToOnlyRightSubtreeAndFindsItsLeftmostNode() {
+    void smallestIsReplacedByRightSubtree() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         InstrumentedAvlTreeSupport.TestNode<Integer, String> onlyChild = leaf(30);
-        InstrumentedAvlTreeSupport.TestNode<Integer, String> receiver =
+        InstrumentedAvlTreeSupport.TestNode<Integer, String> toDelete =
                 root(map, null, 20, onlyChild, 2);
 
-        AvlTree.Node<Integer, String> removed = receiver.deleteSmallestDescendant();
+        System.out.println( "----------------------------------" );
+        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> String.valueOf(n.key) + "|" + n.height) );
+        System.out.println( "----------------------------------" );
+        AvlTree.Node<Integer, String> removed = map.rootSentinel.deleteSmallestDescendant();
+        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> String.valueOf(n.key) + "|" + n.height) );
 
-        assertSame(onlyChild, removed);
-        assertDetached(onlyChild, 30);
-        assertNull(receiver.right);
-        assertSame(receiver, map.findNodeInTree(20));
-        assertNull(map.findNodeInTree(30));
+        assertSame(toDelete, removed);
+        assertDetached(toDelete, 20);
+        assertNull(toDelete.right);
+        assertSame(onlyChild, map.findNodeInTree(30));
+        assertNull(map.findNodeInTree(20));
         AvlTreeValidator.validateTree(map);
     }
 
@@ -211,15 +216,12 @@ class AvlTreeExtremeDescendantContractTest {
 
 
     @Test
-    void rootSentinelAndDetachedReceiversAreRejected() {
+    void detachedReceiversAreRejected() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         InstrumentedAvlTreeSupport.TestNode<Integer, String> candidate = leaf(10);
         InstrumentedAvlTreeSupport.TestNode<Integer, String> receiver =
                 root(map, candidate, 20, null, 2);
-
-        assertThrows(IllegalStateException.class, map.rootSentinel::deleteSmallestDescendant);
-        assertThrows(IllegalStateException.class, map.rootSentinel::deleteLargestDescendant);
 
         AvlTree.Node<Integer, String> detached = receiver.deleteSmallestDescendant();
         assertSame(candidate, detached);
@@ -229,6 +231,52 @@ class AvlTreeExtremeDescendantContractTest {
 
         assertSame(receiver, map.getInternalRootForTest());
         AvlTreeValidator.validateTree(map);
+    }
+
+    @Test
+    void rootSentinelOnEmptyTreeReturnsNull() {
+        InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
+                new InstrumentedAvlTreeSupport.TestMap<>();
+
+        assertNull(map.rootSentinel.deleteSmallestDescendant());
+        assertNull(map.rootSentinel.deleteLargestDescendant());
+        assertNull(map.getInternalRootForTest());
+    }
+
+    @Test
+    void rootSentinelRemovesGlobalExtremesLikeADeque() {
+        DeepFixture fixture = deepFixture();
+
+        AvlTree.Node<Integer, String> first = fixture.map.rootSentinel.deleteSmallestDescendant();
+        AvlTree.Node<Integer, String> last = fixture.map.rootSentinel.deleteLargestDescendant();
+
+        assertSame(fixture.smallest, first);
+        assertSame(fixture.largest, last);
+        assertDetached(fixture.smallest, 10);
+        assertDetached(fixture.largest, 90);
+        assertSame(fixture.receiver, fixture.map.getInternalRootForTest());
+        AvlTreeValidator.validateTree(fixture.map);
+    }
+
+    @Test
+    void rootSentinelRemovesTheRootWhenItIsTheExtreme() {
+        InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
+                new InstrumentedAvlTreeSupport.TestMap<>();
+        InstrumentedAvlTreeSupport.TestNode<Integer, String> onlyChild = leaf(10);
+        InstrumentedAvlTreeSupport.TestNode<Integer, String> toDelete =
+                root(map, onlyChild, 20, null, 2);
+
+        AvlTree.Node<Integer, String> removed = map.rootSentinel.deleteLargestDescendant();
+
+        assertSame(toDelete, removed);
+        assertDetached(toDelete, 20);
+        assertSame(onlyChild, map.getInternalRootForTest());
+        assertSame(map.rootSentinel, onlyChild.parent);
+        AvlTreeValidator.validateTree(map);
+
+        assertSame(onlyChild, map.rootSentinel.deleteSmallestDescendant());
+        assertDetached(onlyChild, 10);
+        assertNull(map.getInternalRootForTest());
     }
 
     @Test

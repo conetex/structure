@@ -346,7 +346,7 @@ class AvlTreeDeleteAnyNodeContractTest {
         AtomicReference<AvlTree.Node<Integer, String>> second = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
 
-        twenty.lockStructureWrite();
+        twenty.tLockStructureWrite();
         Thread a = new Thread(() -> {
             ready.countDown();
             try {

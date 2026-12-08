@@ -66,7 +66,7 @@ class AvlTreePhase4ConcurrencyInterleavingsTest {
         AtomicReference<AvlTree.Node<Integer, String>> removedTwenty = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
 
-        twenty.lockStructureWrite();
+        twenty.tLockStructureWrite();
         Thread deleteTen = new Thread(() -> {
             ready.countDown();
             try { start.await(); removedTen.set(map.delete(10)); }
@@ -121,7 +121,7 @@ class AvlTreePhase4ConcurrencyInterleavingsTest {
         AtomicReference<AvlTree.Node<Integer, String>> removed70 = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
 
-        seventy.lockStructureWrite();
+        seventy.tLockStructureWrite();
         Thread delete50 = new Thread(() -> {
             ready.countDown();
             try { start.await(); removed50.set(map.delete(50)); }
@@ -291,9 +291,9 @@ class AvlTreePhase4ConcurrencyInterleavingsTest {
 
         Thread insert = new Thread(() -> {
             try {
-                thirty.lockStructureWrite();
-                twenty.lockStructureWrite();
-                ten.lockStructureWrite();
+                thirty.tLockStructureWrite();
+                twenty.tLockStructureWrite();
+                ten.tLockStructureWrite();
                 try {
                     twenty.rotateRightLocked(thirty, twenty, ten);
                 } finally {

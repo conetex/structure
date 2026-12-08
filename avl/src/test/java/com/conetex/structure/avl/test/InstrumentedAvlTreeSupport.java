@@ -164,7 +164,7 @@ public final class InstrumentedAvlTreeSupport {
 
         private static void assertStructureMarkedI2(AvlTree.Node<?, ?>... nodes) {
             for (AvlTree.Node<?, ?> node : nodes) {
-                if (!node.isStructureMarkedByCurrentThread()) {
+                if (node.structureIsNotMarkedByCurrentThread()) {
                     throw new AssertionError("I2 violated: child pointers of node " + node.key
                             + " rewritten without structural mark");
                 }
@@ -303,7 +303,7 @@ public final class InstrumentedAvlTreeSupport {
 
         private static void assertStructureMarkedI2(AvlTree.Node<?, ?>... nodes) {
             for (AvlTree.Node<?, ?> node : nodes) {
-                if (!node.isStructureMarkedByCurrentThread()) {
+                if (node.structureIsNotMarkedByCurrentThread()) {
                     throw new AssertionError("I2 violated: child pointers of node " + node.key
                             + " rewritten without structural mark");
                 }

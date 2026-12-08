@@ -87,8 +87,9 @@ class AvlTreeExtremeDeleteCursorHandoffTest {
             awaitLatch(deleteStarted, "largest deletion starts");
             awaitStructureLockWait(deleteThread);
 
-            // The delete has reached its stable-lock wait while the repair still owns the cursor
-            // neighborhood. Releasing the repair lets it finish the local rotation first.
+            // The delete is held back (optimistic spin on the marked rotation nodes or stable-lock
+            // wait) while the repair still owns the cursor neighborhood. Releasing the repair lets
+            // it finish the local rotation first.
             releaseRepair.countDown();
             joinOrFail(repairThread);
             joinOrFail(deleteThread);
@@ -248,30 +249,28 @@ class AvlTreeExtremeDeleteCursorHandoffTest {
     }
 
     /**
-     * Wait until the worker is blocked while acquiring a stable structure lock, without sleeps.
+     * Wait until the worker is held back by the structure owner, without sleeps.
      *
-     * <p>The acquisition has two observable JVM states. It can be {@code BLOCKED} while trying to
-     * enter the node's intrinsic monitor at the beginning of {@code waitForWriteLock()}, because
-     * repair holds that monitor for the duration of its local iteration. Once the monitor becomes
-     * available, the worker may instead reach {@code Object.wait()} while the logical structure
-     * owner is still present, which is reported as {@code WAITING}. Both states prove that the
-     * delete worker has reached the intended structure-lock acquisition point.</p>
+     * <p>The optimistic extreme deletion has two observable contention points. While the owner
+     * keeps a node structurally marked (odd version, e.g. inside a rotation), the delete's
+     * optimistic search spins in {@code retryBackoff()} (RUNNABLE, periodically yielding). Once it
+     * has reached its commit, it may instead block in {@code waitForWriteLock()} ({@code BLOCKED}
+     * on the node monitor or {@code WAITING} in {@code Object.wait()}). Either frame proves that
+     * the delete worker has reached the contended structure.</p>
      */
     private static void awaitStructureLockWait(Thread thread) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
         while (System.nanoTime() < deadline) {
-            Thread.State state = thread.getState();
-            if (state == Thread.State.BLOCKED || state == Thread.State.WAITING) {
-                for (StackTraceElement frame : thread.getStackTrace()) {
-                    if (frame.getClassName().equals("com.conetex.structure.avl.AvlTree$Node")
-                            && frame.getMethodName().equals("waitForWriteLock")) {
-                        return;
-                    }
+            for (StackTraceElement frame : thread.getStackTrace()) {
+                if (frame.getClassName().equals("com.conetex.structure.avl.AvlTree$Node")
+                        && (frame.getMethodName().equals("waitForWriteLock")
+                        || frame.getMethodName().equals("retryBackoff"))) {
+                    return;
                 }
             }
             Thread.onSpinWait();
         }
-        throw new AssertionError("delete worker did not block in structure-lock acquisition; state="
+        throw new AssertionError("delete worker did not wait for the structure owner; state="
                 + thread.getState() + ", stack=" + java.util.Arrays.toString(thread.getStackTrace()));
     }
 

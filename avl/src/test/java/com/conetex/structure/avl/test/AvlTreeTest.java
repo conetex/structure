@@ -610,7 +610,7 @@ class AvlTreeTest {
         rootField.set(map, root);
 
         // Aktion: delete(50) auf root ausführen
-        map.deleteRecursiveNEW(50);
+        map.delete(50);
 
         // delete() kann:
         // - null liefern, falls nichts zu tun war (soll hier nicht passieren),

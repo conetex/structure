@@ -41,17 +41,17 @@ public final class RotationStressTreeSupport {
                     if(! parent.isStructureLockedByCurrentThread() //! subclassIsWriteLocked(parent)
                     ){
                         //subclassLockWrite(parent);
-                        parent.lockStructureWrite();
+                        parent.tLockStructureWrite();
                     }
                     try {
                         if (current.parent != parent ||
-                                !isDirectChild(parent, current)
+                                isNoDirectChild(parent, current)
                                 //!subclassIsDirectChild(parent, current)
                         ) {
                             continue loopRetryBalanceCurrent;
                         }
                         //subclassLockWrite(current);
-                        current.lockStructureWrite();
+                        current.tLockStructureWrite();
 
                         try {
 
@@ -91,12 +91,12 @@ public final class RotationStressTreeSupport {
 
             if (left != null) {
                 //subclassLockWrite(left);
-                left.lockStructureWrite();
+                left.tLockStructureWrite();
                 leftLocked = true;
             }
             if (right != null) {
                 //subclassLockWrite(right);
-                right.lockStructureWrite();
+                right.tLockStructureWrite();
                 rightLocked = true;
             }
 
@@ -161,12 +161,12 @@ public final class RotationStressTreeSupport {
             boolean leftRightLocked = false;
             if (leftLeft != null) {
                 //subclassLockWrite(leftLeft);
-                leftLeft.lockStructureWrite();
+                leftLeft.tLockStructureWrite();
                 leftLeftLocked = true;
             }
             if (leftRight != null) {
                 //subclassLockWrite(leftRight);
-                leftRight.lockStructureWrite();
+                leftRight.tLockStructureWrite();
                 leftRightLocked = true;
             }
 
@@ -194,12 +194,12 @@ public final class RotationStressTreeSupport {
                     boolean innerRightLocked = false;
                     if (innerLeft != null) {
                         //subclassLockWrite(innerLeft);
-                        innerLeft.lockStructureWrite();
+                        innerLeft.tLockStructureWrite();
                         innerLeftLocked = true;
                     }
                     if (innerRight != null) {
                         //subclassLockWrite(innerRight);
-                        innerRight.lockStructureWrite();
+                        innerRight.tLockStructureWrite();
                         innerRightLocked = true;
                     }
 
@@ -255,12 +255,12 @@ public final class RotationStressTreeSupport {
             boolean rightRightLocked = false;
             if (rightLeft != null) {
                 //subclassLockWrite(rightLeft);
-                rightLeft.lockStructureWrite();
+                rightLeft.tLockStructureWrite();
                 rightLeftLocked = true;
             }
             if (rightRight != null) {
                 //subclassLockWrite(rightRight);
-                rightRight.lockStructureWrite();
+                rightRight.tLockStructureWrite();
                 rightRightLocked = true;
             }
 
@@ -287,12 +287,12 @@ public final class RotationStressTreeSupport {
                     boolean innerRightLocked = false;
                     if (innerLeft != null) {
                         //subclassLockWrite(innerLeft);
-                        innerLeft.lockStructureWrite();
+                        innerLeft.tLockStructureWrite();
                         innerLeftLocked = true;
                     }
                     if (innerRight != null) {
                         //subclassLockWrite(innerRight);
-                        innerRight.lockStructureWrite();
+                        innerRight.tLockStructureWrite();
                         innerRightLocked = true;
                     }
 

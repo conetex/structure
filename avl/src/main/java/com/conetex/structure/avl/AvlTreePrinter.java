@@ -3,7 +3,7 @@ package com.conetex.structure.avl;
 import java.util.*;
 
 /**
- * Correct boxed ASCII visualization for AVL trees.
+ * Correct boxed ASCII visualization for AVL tree.
  * 
  * This uses a cleaner layout algorithm where:
  * - Nodes are vertically positioned by depth
@@ -18,8 +18,9 @@ public class AvlTreePrinter {
     }
 
     /**
-     * Visualizes a subtree as an ASCII art representation usando un algoritmo basado en canvas.
-     * Las líneas de subrayados (_) indican la amplitud de cada nodo.
+     * Visualizes a subtree as an ASCII art representation
+     * using a canvas-based algorithm.
+     * Underscore lines (_) indicate the amplitude of each node.
      * Shows complete AVL subtrees up to maxDepth, with deeper nodes shown as "...".
      */
     public static <K extends Comparable<K>, V> String printNodes(AvlTree.AbstractNode<K, V> root, int maxDepth, String leafRepresentation , String hiddenSubTreeRepresentation, KeyStringProvider<K, V> keyStringProvider) {
@@ -33,8 +34,6 @@ public class AvlTreePrinter {
         NodeLayout layout = layoutNode((AvlTree.Node<K, V>)root, 1, maxDepth, leaf, invisibleSubtree, keyStringProvider);
         return layout.toString();
     }
-
-
 
     /**
      * Internal class to hold layout information for a subtree.
@@ -199,12 +198,12 @@ public class AvlTreePrinter {
         }
         connBuilder.append("\\");
 
-        String connLine = connBuilder.toString();
-
         // Pad connector line to match key line length for consistent processing
-        while (connLine.length() < keyLine.length()) {
-            connLine += " ";
+        StringBuilder connLineBuilder = new StringBuilder(connBuilder.toString());
+        while (connLineBuilder.length() < keyLine.length()) {
+            connLineBuilder.append(" ");
         }
+        String connLine = connLineBuilder.toString();
 
         // Clean up underscores: replace underscore DIRECTLY UNDER "/" and "\" with spaces
         char[] keyChars = keyLine.toCharArray();
@@ -256,28 +255,31 @@ public class AvlTreePrinter {
 
             if (!childLine.isEmpty()) {
                 int mergeLineIdx = rowOffset + childLineIdx;  // Adjust to absolute position in parent
-                String parentLine = parent.getLine(mergeLineIdx);
 
                 // Extend parent line to accommodate child line
-                while (parentLine.length() < startCol + childLine.length()) {
-                    parentLine += " ";
+                StringBuilder parentLineBuilder1 = Optional.ofNullable(parent.getLine(mergeLineIdx)).map(StringBuilder::new).orElse(null);
+                while (parentLineBuilder1.length() < startCol + childLine.length()) {
+                    parentLineBuilder1.append(" ");
                 }
+                String parentLine = String.valueOf(parentLineBuilder1);
 
                 // Merge child content
+                StringBuilder parentLineBuilder = new StringBuilder(parentLine);
                 for (int i = 0; i < childLine.length(); i++) {
                     char ch = childLine.charAt(i);
                     if (ch != ' ') {  // only overwrite non-space characters
                         int col = startCol + i;
-                        if (col >= parentLine.length()) {
-                            while (parentLine.length() < col) {
-                                parentLine += " ";
+                        if (col >= parentLineBuilder.length()) {
+                            while (parentLineBuilder.length() < col) {
+                                parentLineBuilder.append(" ");
                             }
-                            parentLine += ch;
+                            parentLineBuilder.append(ch);
                         } else {
-                            parentLine = parentLine.substring(0, col) + ch + parentLine.substring(col + 1);
+                            parentLineBuilder = new StringBuilder(parentLineBuilder.substring(0, col) + ch + parentLineBuilder.substring(col + 1));
                         }
                     }
                 }
+                parentLine = String.valueOf(parentLineBuilder);
 
                 parent.setLine(mergeLineIdx, parentLine);
             }

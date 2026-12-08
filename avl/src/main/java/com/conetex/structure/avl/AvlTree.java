@@ -28,8 +28,6 @@ public final class AvlTree {
         V update(V existingValue);
     }
 
-
-
     public interface Entry<K extends Comparable<K>, V> {
         K key();
 
@@ -49,6 +47,7 @@ public final class AvlTree {
         public MapLeafNode(Node<K, V> parent, K key, V value) {
             super(parent, null, key, value, null, 1);
         }
+
     }
 
     public static class Node<K extends Comparable<K>, V> extends AbstractNode<K, V> {
@@ -79,12 +78,15 @@ public final class AvlTree {
          * written (publication, rotation) or its {@link #rangeShrinkGeneration} is raised.
          * Height and parent writes need no marking. Plain stable ownership never changes it.</p>
          */
-        private volatile long structureVersion;
+        public volatile long structureVersion;
 
         public volatile int height;
         public volatile Node<K, V> left;
         public volatile Node<K, V> right;
         public volatile AbstractNode<K, V> parent;
+
+        public volatile Node<K, V> removedLeft;
+        public volatile Node<K, V> removedRight;
 
         /**
          * Changes whenever a completed structural operation shrinks this node's accepted key range,
@@ -92,7 +94,169 @@ public final class AvlTree {
          * increment source and is also incremented for nodes on a successor transplant's old left
          * spine. This is traversal recovery metadata, not repair state.
          */
-        private volatile int rangeShrinkGeneration = Integer.MIN_VALUE;
+        public volatile int rangeShrinkGeneration = Integer.MIN_VALUE;
+
+        boolean optimisticSearch(int firstCmp, K keyToFind, int cmp, AbstractTree.OptimisticInsertTraversalState<K, V> state) {
+            int insertRetryCount = 0;
+
+            retryInsertAtRoot:
+            while (true) {
+                // The start node itself is never a search result: traversal always begins at one of
+                // its children. A recovered anchor equal to the start node therefore restarts here.
+                if (!state.resume || state.current == this) {
+                    if (this.parent == null) {
+                        // A detached start node has no live subtree; retrying would never converge.
+                        throw new IllegalStateException("detached node cannot be a search start");
+                    }
+                    long rootVersion = AbstractTree.structureVersionOf(this);
+                    if ((rootVersion & 1L) != 0L) {
+                        AbstractTree.retryRootBusy(++insertRetryCount);
+                        continue;
+                    }
+
+                    // The root sentinel stores the tree root as its right child, independent of
+                    // firstCmp. An extreme-descendant search (keyToFind == null) from a regular node
+                    // prefers the firstCmp side and falls back to the opposite child if that side is empty.
+                    boolean startIsSentinel = this instanceof AvlTree.RootSentinel<K, V>;
+                    boolean firstLeft = !startIsSentinel && firstCmp < 0;
+                    Node<K, V> first = firstLeft ? this.left : this.right;
+                    if (first == null && keyToFind == null && !startIsSentinel) {
+                        firstLeft = !firstLeft;
+                        first = firstLeft ? this.left : this.right;
+                    }
+                    int startRangeShrinkGeneration = this.rangeShrinkGeneration;
+                    state.current = first;
+                    state.expectedCurrentRangeShrinkGeneration =
+                            first == null ? 0 : first.rangeShrinkGeneration;
+                    if (AbstractTree.structureVersionOf(this) != rootVersion) {
+                        AbstractTree.retryEdgeChanged(++insertRetryCount);
+                        continue;
+                    }
+
+                    if (state.current == null) {
+                        state.rootVersion = rootVersion;
+                        return false;
+                    }
+
+                    state.expectedParent = this;
+                    state.expectedParentVersion = rootVersion;
+                    state.expectedParentRangeShrinkGeneration = startRangeShrinkGeneration;
+                    state.expectedLeft = firstLeft;
+                    state.expectedGrandParent = null;
+                    state.expectedGrandParentRangeShrinkGeneration = 0;
+                    state.expectedGreatGrandParent = null;
+                    state.expectedGreatGrandParentRangeShrinkGeneration = 0;
+                }
+                state.resume = false;
+                while (true) {
+                    if (state.current == this) {
+                        // A recovery anchor reached the start node; restart from its children.
+                        continue retryInsertAtRoot;
+                    }
+                    long currentVersion = state.current.structureVersion;
+                    if ((currentVersion & 1L) != 0L) {
+                        AbstractTree.retryNodeBusy(++insertRetryCount);
+                        continue;
+                    }
+
+                    int currentRangeShrinkGeneration = state.current.rangeShrinkGeneration;
+
+                    if (AbstractTree.structureVersionOf(state.expectedParent) != state.expectedParentVersion) {
+                        AbstractTree.retryEdgeChanged(++insertRetryCount);
+                        AbstractTree.OptimisticTraversalAnchor<K, V> anchor = AbstractTree.findRecoveryAnchor(
+                                state.current, state.expectedCurrentRangeShrinkGeneration,
+                                state.expectedParent, state.expectedParentRangeShrinkGeneration,
+                                state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
+                                state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration);
+                        if (anchor == null) {
+                            continue retryInsertAtRoot;
+                        }
+                        state.current = anchor.current;
+                        state.applyRecoveredAnchor(anchor);
+                        continue;
+                    }
+
+                    if (AbstractTree.isNotExpectedChild(state.expectedParent, state.current, state.expectedLeft)) {
+                        AbstractTree.retryEdgeChanged(++insertRetryCount);
+                        AbstractTree.OptimisticTraversalAnchor<K, V> anchor = AbstractTree.findRecoveryAnchor(
+                                state.current, state.expectedCurrentRangeShrinkGeneration,
+                                state.expectedParent, state.expectedParentRangeShrinkGeneration,
+                                state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
+                                state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration);
+                        if (anchor == null) {
+                            continue retryInsertAtRoot;
+                        }
+                        state.current = anchor.current;
+                        state.applyRecoveredAnchor(anchor);
+                        continue;
+                    }
+
+                    if (keyToFind != null) {
+                        cmp = keyToFind.compareTo(state.current.key);
+                    }
+                    Node<K, V> selectedChild = cmp < 0 ? state.current.left : cmp > 0 ? state.current.right : null;
+                    int childRangeShrinkGeneration =
+                            selectedChild == null ? 0 : selectedChild.rangeShrinkGeneration;
+
+                    // cmp and selectedChild came from an optimistic snapshot of state.current;
+                    // this version recheck closes the race before acting on that snapshot.
+                    if (state.current.structureVersion != currentVersion) {
+                        AbstractTree.retryEdgeChanged(++insertRetryCount);
+                        if (state.current.rangeShrinkGeneration == state.expectedCurrentRangeShrinkGeneration) {
+                            continue;
+                        }
+                        AbstractTree.OptimisticTraversalAnchor<K, V> anchor = AbstractTree.findRecoveryAnchor(
+                                state.expectedParent, state.expectedParentRangeShrinkGeneration,
+                                state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
+                                state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration,
+                                null, 0);
+                        if (anchor == null) {
+                            continue retryInsertAtRoot;
+                        }
+                        state.current = anchor.current;
+                        state.applyRecoveredAnchor(anchor);
+                        continue;
+                    }
+
+                    if (AbstractTree.structureVersionOf(state.expectedParent) != state.expectedParentVersion) {
+                        AbstractTree.retryEdgeChanged(++insertRetryCount);
+                        AbstractTree.OptimisticTraversalAnchor<K, V> anchor = AbstractTree.findRecoveryAnchor(
+                                state.current, state.expectedCurrentRangeShrinkGeneration,
+                                state.expectedParent, state.expectedParentRangeShrinkGeneration,
+                                state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
+                                state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration);
+                        if (anchor == null) {
+                            continue retryInsertAtRoot;
+                        }
+                        state.current = anchor.current;
+                        state.applyRecoveredAnchor(anchor);
+                        continue;
+                    }
+
+                    if (
+                            cmp == 0 // found key
+                                    || (keyToFind == null && selectedChild == null) // found smallest/largest
+                    ) {
+                        state.currentVersion = currentVersion;
+                        return true;
+                    }
+
+                    if (selectedChild != null) {
+                        state.descendToChild(
+                                selectedChild,
+                                currentVersion,
+                                currentRangeShrinkGeneration,
+                                cmp < 0,
+                                childRangeShrinkGeneration);
+                        continue;
+                    }
+
+                    state.currentVersion = currentVersion;
+                    state.cmp = cmp;
+                    return false;
+                }
+            }
+        }
 
         /**
          * Publishes an already constructed leaf on the selected empty child edge.
@@ -104,6 +268,100 @@ public final class AvlTree {
                 this.left = inserted;
             } else {
                 this.right = inserted;
+            }
+        }
+
+        /**
+         * Cuts {@code childToExtract} (a direct child of this node with at most one child) out of
+         * its position by transplanting its only child, if any.
+         *
+         * <p>Caller holds marked structure ownership of this node and of {@code childToExtract}.
+         * If {@code nodeToBeReplacedByExtracted} is non-null (replace mode), the caller
+         * additionally holds stable ownership of that node and of its parent; both are marked here
+         * while the extracted node takes over the replaced node's position, subtrees and stored
+         * height. The replaced node is fully detached afterward. The direct-neighbor case (the
+         * extracted node is a direct child of the replaced node) is handled by the caller, so this
+         * node is never {@code nodeToBeReplacedByExtracted}.</p>
+         */
+        protected void extractExtremeChildLocked(Node<K, V> nodeToBeReplacedByExtracted, Node<K, V> childToExtract) {
+            boolean extractLeft = childToExtract == this.left;
+            Node<K, V> replacingChild;
+            if (childToExtract.left == null) {
+                replacingChild = childToExtract.right;
+            } else {
+                if (childToExtract.right != null) {
+                    throw new IllegalStateException("left and right are BOTH not null");
+                }
+                replacingChild = childToExtract.left;
+            }
+
+            // Cut childToExtract from this node; its only child takes over the edge.
+            if (replacingChild == null) {
+                if (extractLeft) {
+                    this.removedLeft = this.left;
+                    this.left = null;
+                } else {
+                    this.removedRight = this.right;
+                    this.right = null;
+                }
+            } else {
+                replacingChild.lockStructureStable();
+                try {
+                    replacingChild.lockedMarkStructureOn();
+                    if (extractLeft) {
+                        this.removedLeft = this.left;
+                        this.left = replacingChild;
+                    } else {
+                        this.removedRight = this.right;
+                        this.right = replacingChild;
+                    }
+                    replacingChild.parent = this;
+                    replacingChild.lockedMarkStructureOff();
+                } finally {
+                    replacingChild.unlockStructure();
+                }
+            }
+            childToExtract.left = null;
+            childToExtract.right = null;
+
+            if (nodeToBeReplacedByExtracted == null) {
+                childToExtract.parent = null;
+                return;
+            }
+
+            // Replace mode: childToExtract takes over the position of nodeToBeReplacedByExtracted.
+            Node<K, V> targetParent = (Node<K, V>) nodeToBeReplacedByExtracted.parent;
+            targetParent.lockedMarkStructureOn();
+            nodeToBeReplacedByExtracted.lockedMarkStructureOn();
+            try {
+                Node<K, V> targetLeft = nodeToBeReplacedByExtracted.left;
+                Node<K, V> targetRight = nodeToBeReplacedByExtracted.right;
+                childToExtract.left = targetLeft;
+                if (targetLeft != null) {
+                    targetLeft.parent = childToExtract;
+                }
+                childToExtract.right = targetRight;
+                if (targetRight != null) {
+                    targetRight.parent = childToExtract;
+                }
+                if (targetParent.left == nodeToBeReplacedByExtracted) {
+                    targetParent.left = childToExtract;
+                } else {
+                    targetParent.right = childToExtract;
+                }
+                childToExtract.parent = targetParent;
+                childToExtract.height = nodeToBeReplacedByExtracted.height;
+
+                nodeToBeReplacedByExtracted.left = null;
+                nodeToBeReplacedByExtracted.right = null;
+                nodeToBeReplacedByExtracted.parent = null;
+
+                // The bound of this node's accepted range moved from the target key to the
+                // extracted key.
+                this.lockedIncrementRangeShrinkGeneration();
+            } finally {
+                nodeToBeReplacedByExtracted.lockedMarkStructureOff();
+                targetParent.lockedMarkStructureOff();
             }
         }
 
@@ -122,13 +380,13 @@ public final class AvlTree {
         }
 
         public int recursiveSize() {
-            if(this.left == null){
-                if(this.right == null){
+            if (this.left == null) {
+                if (this.right == null) {
                     return 1;
                 }
                 return this.right.recursiveSize() + 1;
             }
-            if(this.right == null){
+            if (this.right == null) {
                 return this.left.recursiveSize() + 1;
             }
             return this.left.recursiveSize() + this.right.recursiveSize() + 1;
@@ -139,7 +397,7 @@ public final class AvlTree {
          *
          * <p>Acquisition waits for any current structure owner. If {@code markStructure} is true,
          * acquisition immediately starts a structural mutation window by incrementing
-         * {@link #structureVersion} from even to odd. Otherwise the ownership stabilizes the node
+         * {@link #structureVersion} from even to odd. Otherwise, the ownership stabilizes the node
          * for inspection and height repair without invalidating optimistic traversal.</p>
          *
          * <p>Interruption does not abort acquisition. Interrupt status is restored after ownership
@@ -191,9 +449,9 @@ public final class AvlTree {
          * Tests whether the current thread owns this node's structure lock and has an active
          * structural mutation mark (odd {@link #structureVersion}). Used to verify invariant I2.
          */
-        public boolean isStructureMarkedByCurrentThread() {
-            return this.writeOwnerThread == Thread.currentThread()
-                    && (this.structureVersion & 1L) != 0L;
+        public boolean structureIsNotMarkedByCurrentThread() {
+            return this.writeOwnerThread != Thread.currentThread()
+                    || (this.structureVersion & 1L) == 0L;
         }
 
         /**
@@ -204,7 +462,7 @@ public final class AvlTree {
          * {@link #nodeValueLock} may overlap this ownership. Interruption does not cancel
          * acquisition.</p>
          */
-        public void lockStructureWrite() {
+        public void tLockStructureWrite() {
             this.waitForWriteLock(true);
         }
 
@@ -257,7 +515,9 @@ public final class AvlTree {
             this.structureVersion++;
         }
 
-        /** Invalidates optimistic traversal anchors whose accepted key range shrinks. */
+        /**
+         * Invalidates optimistic traversal anchors whose accepted key range shrinks.
+         */
         private void lockedIncrementRangeShrinkGeneration() {
             if (this.writeOwnerThread != Thread.currentThread()) {
                 throw new IllegalMonitorStateException(
@@ -344,8 +604,7 @@ public final class AvlTree {
         }
 
         public void recalculateHeightLocked() {
-            this.height =
-                    Math.max(heightOf(this.left), heightOf(this.right)) + 1;
+            this.height = Math.max(heightOf(this.left), heightOf(this.right)) + 1;
         }
 
         protected Node(Node<K, V> parent, Node<K, V> left, K key, V value, Node<K, V> right, int height) {
@@ -501,7 +760,6 @@ public final class AvlTree {
                 if (!(observedParent instanceof Node<?, ?>)) {
                     throw new IllegalStateException("repair cursor has a non-AVL parent: " + current.key);
                 }
-                @SuppressWarnings("unchecked")
                 Node<K, V> parentNode = (Node<K, V>) observedParent;
                 LocalRepairResult<K, V> result = repairLocalIterationWithParentMonitor(current, parentNode);
                 if (result != null) {
@@ -524,7 +782,7 @@ public final class AvlTree {
                     parent.lockStructureStable();
                 }
                 try {
-                    if (current.parent != parent || !isDirectChild(parent, current)) {
+                    if (current.parent != parent || isNoDirectChild(parent, current)) {
                         return null;
                     }
                     return repairLocalIterationWithParentAndCurrentMonitors(current, parent);
@@ -549,7 +807,7 @@ public final class AvlTree {
                 assert Thread.holdsLock(current);
                 current.lockStructureStable();
                 try {
-                    if (current.parent != parent || !isDirectChild(parent, current)) {
+                    if (current.parent != parent || isNoDirectChild(parent, current)) {
                         System.err.println("this can not happen since parent is locked - but looks like it can");
                         return null;
                     }
@@ -619,7 +877,7 @@ public final class AvlTree {
                     synchronized (right) {
                         right.lockStructureStable();
                         try {
-                            return rebalanceWithLockedChildren(parent, current, left, right);
+                            return rebalanceWithLockedChildren(parent, current, null, right);
                         } finally {
                             right.unlockStructure();
                         }
@@ -630,7 +888,7 @@ public final class AvlTree {
                     left.lockStructureStable();
                     if (right == null) {
                         try {
-                            return rebalanceWithLockedChildren(parent, current, left, right);
+                            return rebalanceWithLockedChildren(parent, current, left, null);
                         } finally {
                             left.unlockStructure();
                         }
@@ -674,21 +932,7 @@ public final class AvlTree {
                     // through it is undefined; transfer repair responsibility downward first.
                     return left;
                 }
-                // not needed. helps it for performance?
-                /*if (lr > ll) {
-                    Node<K, V> innerGrandchild = left.right;
-                    int gl = heightOf(innerGrandchild.left);
-                    int gr = heightOf(innerGrandchild.right);
-                    if (gl - gr > 1 || gl - gr < -1
-                            || Math.max(gl, gr) + 1 != innerGrandchild.height) {
-                        return innerGrandchild;
-                    },
-                }*/
-                Node<K, V> invalidRotationInput = rebalanceLeftHeavyLocked(parent, current, left);
-                if (invalidRotationInput != null) {
-                    return invalidRotationInput;
-                }
-                return null;
+                return rebalanceLeftHeavyLocked(parent, current, left);
             } else if (balance < -1) {
                 int rl = heightOf(right.left);
                 int rr = heightOf(right.right);
@@ -699,21 +943,7 @@ public final class AvlTree {
                     // through it is undefined; transfer repair responsibility downward first.
                     return right;
                 }
-                // not needed. helps it for performance?
-                /*if (rl > rr) {
-                    Node<K, V> innerGrandchild = right.left;
-                    int gl = heightOf(innerGrandchild.left);
-                    int gr = heightOf(innerGrandchild.right);
-                    if (gl - gr > 1 || gl - gr < -1
-                            || Math.max(gl, gr) + 1 != innerGrandchild.height) {
-                        return innerGrandchild;
-                    }
-                }*/
-                Node<K, V> invalidRotationInput = rebalanceRightHeavyLocked(parent, current, right);
-                if (invalidRotationInput != null) {
-                    return invalidRotationInput;
-                }
-                return null;
+                return rebalanceRightHeavyLocked(parent, current, right);
             }
             // Only the no-rotation outcome writes the height here. Rotations recalculate the nodes
             // they move. A descent must leave this height stale: writing it would make current look
@@ -722,11 +952,11 @@ public final class AvlTree {
             return null;
         }
 
-        protected static <K extends Comparable<K>, V> boolean isDirectChild(Node<K, V> parent, Node<K, V> child) {
+        protected static <K extends Comparable<K>, V> boolean isNoDirectChild(Node<K, V> parent, Node<K, V> child) {
             if (!parent.isStructureLockedByCurrentThread()) {
                 System.err.println("not locked");
             }
-            return parent.left == child || parent.right == child;
+            return parent.left != child && parent.right != child;
         }
 
         /**
@@ -745,12 +975,12 @@ public final class AvlTree {
 
             if (leftLeft == null) {
                 if (leftRight == null) {
-                    return rebalanceLeftHeavyLockedImpl1(parent, current, left, leftLeft, leftRight);
+                    return rebalanceLeftHeavyLockedImpl1(parent, current, left, null, null);
                 } else {
                     synchronized (leftRight) {
                         leftRight.lockStructureStable();
                         try {
-                            return rebalanceLeftHeavyLockedImpl1(parent, current, left, leftLeft, leftRight);
+                            return rebalanceLeftHeavyLockedImpl1(parent, current, left, null, leftRight);
                         } finally {
                             leftRight.unlockStructure();
                         }
@@ -761,7 +991,7 @@ public final class AvlTree {
                     leftLeft.lockStructureStable();
                     if (leftRight == null) {
                         try {
-                            return rebalanceLeftHeavyLockedImpl1(parent, current, left, leftLeft, leftRight);
+                            return rebalanceLeftHeavyLockedImpl1(parent, current, left, leftLeft, null);
                         } finally {
                             leftLeft.unlockStructure();
                         }
@@ -791,11 +1021,7 @@ After the rotation, rotateLeftLocked calls right.recalculateHeightLocked() anywa
 A too small height makes the balance in rebalanceWithLockedChildren look less extreme. At worst, a necessary rotation is skipped - conservative, not dangerous.
 Descending for these cases would therefore be unnecessary work.
                 */
-            if (ll2 - lr2 > 1 || ll2 - lr2 < -1
-                // do not check height:        || Math.max(ll2, lr2) + 1 != left.height
-            ) {
-                //System.err.println("HEAVY-RECHECK-L left=" + left.key
-                //        + " ll=" + ll2 + " lr=" + lr2 + " h=" + left.height);
+            if (ll2 - lr2 > 1 || ll2 - lr2 < -1) {
                 return left;
             }
             if (lr2 > ll2) {
@@ -855,8 +1081,6 @@ Descending for these cases would therefore be unnecessary work.
             int gl = heightOf(leftRight.left);
             int gr = heightOf(leftRight.right);
             if (gl - gr > 1 || gl - gr < -1 || Math.max(gl, gr) + 1 != leftRight.height) {
-                //System.err.println("RECHECK-WOULD-DESCEND-L leftRight=" + leftRight.key
-                //        + " gl=" + gl + " gr=" + gr + " h=" + leftRight.height);
                 return leftRight;
             }
 
@@ -885,34 +1109,38 @@ Descending for these cases would therefore be unnecessary work.
             Node<K, V> rightRight = right.right;
             if (rightLeft == null) {
                 if (rightRight == null) {
-                    return rebalanceRightHeavyLockedImp1(parent, current, right, rightLeft, rightRight);
+                    return rebalanceRightHeavyLockedImp1(parent, current, right, null, null);
                 } else {
-                    synchronized (rightRight){
-                    rightRight.lockStructureStable();
-                    try {
-                        return rebalanceRightHeavyLockedImp1(parent, current, right, rightLeft, rightRight);
-                    } finally {
-                        rightRight.unlockStructure();
-                    }}
+                    synchronized (rightRight) {
+                        rightRight.lockStructureStable();
+                        try {
+                            return rebalanceRightHeavyLockedImp1(parent, current, right, null, rightRight);
+                        } finally {
+                            rightRight.unlockStructure();
+                        }
+                    }
                 }
             } else {
-                synchronized (rightLeft){
-                rightLeft.lockStructureStable();
-                if (rightRight == null) {
-                    try {
-                        return rebalanceRightHeavyLockedImp1(parent, current, right, rightLeft, rightRight);
-                    } finally {
-                        rightLeft.unlockStructure();
+                synchronized (rightLeft) {
+                    rightLeft.lockStructureStable();
+                    if (rightRight == null) {
+                        try {
+                            return rebalanceRightHeavyLockedImp1(parent, current, right, rightLeft, null);
+                        } finally {
+                            rightLeft.unlockStructure();
+                        }
+                    } else {
+                        synchronized (rightRight) {
+                            rightRight.lockStructureStable();
+                            try {
+                                return rebalanceRightHeavyLockedImp1(parent, current, right, rightLeft, rightRight);
+                            } finally {
+                                rightRight.unlockStructure();
+                                rightLeft.unlockStructure();
+                            }
+                        }
                     }
-                } else {synchronized (rightRight){
-                    rightRight.lockStructureStable();
-                    try {
-                        return rebalanceRightHeavyLockedImp1(parent, current, right, rightLeft, rightRight);
-                    } finally {
-                        rightRight.unlockStructure();
-                        rightLeft.unlockStructure();
-                    }
-                }}}
+                }
             }
         }
 
@@ -924,11 +1152,7 @@ Descending for these cases would therefore be unnecessary work.
             // rotation undefined.
             int rl2 = heightOf(rightLeft);
             int rr2 = heightOf(rightRight);
-            if (rl2 - rr2 > 1 || rl2 - rr2 < -1
-                // do not check height:        || Math.max(rl2, rr2) + 1 != right.height
-            ) {
-                //System.err.println("HEAVY-RECHECK-R right=" + right.key
-                //        + " rl=" + rl2 + " rr=" + rr2 + " h=" + right.height);
+            if (rl2 - rr2 > 1 || rl2 - rr2 < -1) {
                 return right;
             }
             if (rl2 > rr2) {
@@ -990,8 +1214,6 @@ Descending for these cases would therefore be unnecessary work.
             int gl = heightOf(rightLeft.left);
             int gr = heightOf(rightLeft.right);
             if (gl - gr > 1 || gl - gr < -1 || Math.max(gl, gr) + 1 != rightLeft.height) {
-//                            System.err.println("RECHECK-WOULD-DESCEND-R rightLeft=" + rightLeft.key
-//                                    + " gl=" + gl + " gr=" + gr + " h=" + rightLeft.height);
                 return rightLeft;
             }
 
@@ -1031,22 +1253,20 @@ Descending for these cases would therefore be unnecessary work.
             newChild.parent = parent;
         }
 
-
-        /// /////////////////////////////////////////////////
-
         @Override
         public boolean isOverRoot() {
             return this.parent == this;
         }
 
+        public boolean isDirectChild(Node<?, ?> parent) {
+            return this.parent == parent
+                    && (parent.left == this || parent.right == this)
+                    ;
+        }
+
         @Override
         public int compareThisKeyTo(K keyToInsert) {
             return keyToInsert.compareTo(this.key);
-        }
-
-
-        public int deleteRecursiveNEW(Assigment<K, V> unblockParent, K keyToDelete) {
-            return 1;
         }
 
         /**
@@ -1058,12 +1278,15 @@ Descending for these cases would therefore be unnecessary work.
          * has no left child and can therefore be removed by transplanting its right child, if any,
          * into its former position.</p>
          *
+         * <p>On the root sentinel this removes the smallest node of the whole tree (deque
+         * {@code pollFirst} semantics).</p>
+         *
          * @return the detached node, retaining its key, value and stored height; or {@code null}
-         *         when this node has no strict descendants
-         * @throws IllegalStateException if this node is the root sentinel or is already detached
+         * when this node has no strict descendants
+         * @throws IllegalStateException if this node is already detached
          */
         public Node<K, V> deleteSmallestDescendant() {
-            return deleteExtremeDescendant(true);
+            return deleteExtremeDescendantImp(true);
         }
 
         /**
@@ -1075,315 +1298,167 @@ Descending for these cases would therefore be unnecessary work.
          * a node has no right child and can therefore be removed by transplanting its left child,
          * if any, into its former position.</p>
          *
+         * <p>On the root sentinel this removes the largest node of the whole tree (deque
+         * {@code pollLast} semantics).</p>
+         *
          * @return the detached node, retaining its key, value and stored height; or {@code null}
-         *         when this node has no strict descendants
-         * @throws IllegalStateException if this node is the root sentinel or is already detached
+         * when this node has no strict descendants
+         * @throws IllegalStateException if this node is already detached
          */
         public Node<K, V> deleteLargestDescendant() {
-            return deleteExtremeDescendant(false);
+            return deleteExtremeDescendantImp(false);
         }
 
-        /**
-         * Shared mutation/repair handoff for both extreme-descendant directions.
-         *
-         * <p>The unlink helper releases every mutation lock before this method starts shared repair
-         * at the candidate's former parent. Repair is invoked even when that parent's stored height
-         * is unchanged, because its balance may have become invalid.</p>
-         */
-        private Node<K, V> deleteExtremeDescendant(boolean smallest) {
-            ExtremeDeletionCommit<K, V> commit =
-                    replaceNodeToDeleteByExtremeDescendant(smallest, null);
+        public Node<K, V> deleteExtremeDescendantImp(boolean smallest) {
+            this.lockStructureStable();
+            ExtremeDeletionCommit<K, V> commit;
+            try {
+                commit = deleteExtremeDescendantLocked(null, smallest);
+            } finally {
+                this.unlockStructure();
+            }
             if (commit == null) {
                 return null;
             }
-            Node<K, V> repairStart = commit.formerParent();
-            repairStart.rebalanceRepairWithWriteLocksImpl(repairStart);
-            return commit.removed();
-        }
-
-        /** Carries the former parent forward so shared repair can start there. */
-        private record ExtremeDeletionCommit<K extends Comparable<K>, V>(
-                Node<K, V> removed, Node<K, V> formerParent) {
+            // Committed. Repair always starts at the former parent: even an unchanged stored
+            // height may hide a new balance violation.
+            commit.formerParent.rebalanceRepairWithWriteLocksImpl(commit.formerParent);
+            return commit.removed;
         }
 
         /**
-         * Performs an extreme-descendant deletion using the existing top-down locking protocol.
-         *
-         * <p>When {@code nodeToDelete} is {@code null}, this preserves the original 015 behavior:
-         * it detaches the selected strict extreme descendant and returns that node with its former
-         * parent as the repair start. When non-null, the receiver must be {@code nodeToDelete};
-         * the smallest node in its right subtree (including the immediate right child) replaces it.
-         * The successor is never detached: its target subtrees are installed first, it is pasted
-         * at the target's former position, and only then is it cut from its old parent.</p>
-         *
-         * <p>All path and replacement nodes are acquired top-down and their reciprocal relations
-         * are revalidated after potentially blocking acquisitions. Mutation locks are released
-         * before the caller starts shared repair.</p>
+         * Upper bound for the unlocked ancestry hint walk; far above any reachable AVL height.
          */
-        private ExtremeDeletionCommit<K, V> replaceNodeToDeleteByExtremeDescendant(
-                boolean smallest, Node<K, V> nodeToDelete) {
-            if (this instanceof RootSentinel<?, ?>) {
-                throw new IllegalStateException("root sentinel cannot delete a descendant");
-            }
+        private static final int MAX_ANCESTRY_STEPS = 128;
 
+        /**
+         * Optimistic extreme-descendant deletion.
+         *
+         * <p>Search: {@link #optimisticSearch} starts at the preferred child of this receiver
+         * (left for smallest, right for largest; the opposite child if that side is empty) and never
+         * returns the receiver itself. A detached receiver is rejected instead of retried.</p>
+         *
+         * <p>Commit, strictly top-down: lock the observed parent, confirm the reciprocal edge under
+         * that lock, only then lock the candidate. Any mismatch releases all locks and retries;
+         * waiting for the candidate before the edge is confirmed could invert the lock order
+         * against a concurrent repair. The candidate's only possible child (inward side) is locked
+         * by {@link #extractExtremeChildLocked}. All locks are released before shared repair starts
+         * at the former parent.</p>
+         *
+         * <p>The root sentinel is a valid receiver: its only child is the tree root, so the
+         * operation removes the global minimum or maximum (deque head/tail). When the removed node
+         * was the root itself, its replacement becomes the new root and the repair loop ends
+         * immediately at the sentinel.</p>
+         */
+        private ExtremeDeletionCommit<K, V> deleteExtremeDescendantLocked(Node<K, V> nodeToBeReplacedByExtracted, boolean smallest) {
             int retryCount = 0;
-            retry:
+            int dir = smallest ? -1 : 1;
+            AbstractTree.OptimisticInsertTraversalState<K, V> state = new AbstractTree.OptimisticInsertTraversalState<>();
+
             while (true) {
-                if (retryCount > 0) {
-                    retryBackoff(retryCount);
+                if (!this.optimisticSearch(dir, null, dir, state)) {
+                    // The receiver has no strict descendants.
+                    return null;
                 }
+                Node<K, V> candidate = state.current;
 
-                java.util.ArrayList<Node<K, V>> lockedNodes = new java.util.ArrayList<>();
+                AbstractNode<K, V> observedParent = candidate.parent;
+                if (!(observedParent instanceof Node<?, ?>)) {
+                    // Candidate retired concurrently.
+                    AbstractTree.retryAfterPublicationValidation(++retryCount);
+                    state.resume = false;
+                    continue;
+                }
+                Node<K, V> candidateParent = (Node<K, V>) observedParent;
+
+                if (this != candidateParent) {
+                    candidateParent.lockStructureStable();
+                }
                 try {
-                    AbstractNode<K, V> observedParent = this.parent;
-                    if (!(observedParent instanceof Node<?, ?>)) {
-                        if (nodeToDelete != null) {
-                            return null;
-                        }
-                        throw new IllegalStateException("detached node cannot delete a descendant");
+                    // A changed candidate.parent requires the old parent's lock, so this check is
+                    // stable while candidateParent is owned.
+                    if (candidate.parent != candidateParent || isNoDirectChild(candidateParent, candidate)) {
+                        AbstractTree.retryAfterPublicationValidation(++retryCount);
+                        // Resume at the candidate: the optimistic search revalidates its edge and
+                        // recovers through the captured anchors.
+                        state.resume = true;
+                        continue;
                     }
-                    @SuppressWarnings("unchecked")
-                    Node<K, V> receiverParent = (Node<K, V>) observedParent;
-
-                    lockStableAndRemember(receiverParent, lockedNodes);
-
-                    // Validate before acquiring the receiver: a rotation may have made the
-                    // observed parent a descendant, in which case waiting for this node would
-                    // invert the current top-down lock order.
-                    if (this.parent != receiverParent) {
-                        if (this.parent == null && nodeToDelete != null) {
-                            return null;
-                        }
-                        if (this.parent == null) {
-                            throw new IllegalStateException("detached node cannot delete a descendant");
-                        }
-                        retryCount++;
-                        continue retry;
+                    if (!this.isAncestorOrSelfOf(candidateParent)) {
+                        // A rotation at or above the receiver moved the candidate out of its subtree.
+                        AbstractTree.retryAfterPublicationValidation(++retryCount);
+                        state.resume = false;
+                        continue;
                     }
-                    if (!isDirectChild(receiverParent, this)) {
-                        throw new IllegalStateException("receiver/parent links are not reciprocal");
-                    }
-
-                    lockStableAndRemember(this, lockedNodes);
-                    if (this.parent != receiverParent || !isDirectChild(receiverParent, this)) {
-                        if (this.parent == null && nodeToDelete != null) {
-                            return null;
-                        }
-                        if (this.parent == null) {
-                            throw new IllegalStateException("detached node cannot delete a descendant");
-                        }
-                        retryCount++;
-                        continue retry;
-                    }
-
-                    Node<K, V> candidateParent = this;
-                    if (nodeToDelete != null) {
-                        if (nodeToDelete != this || this.left == null || this.right == null) {
-                            return null;
-                        }
-                        // Lock the target's left subtree as well as the successor path.
-                        lockStableAndRemember(this.left, lockedNodes);
-                        if (this.left.parent != this || this.left != nodeToDelete.left) {
-                            retryCount++;
-                            continue retry;
-                        }
-                    }
-                    Node<K, V> candidate = nodeToDelete != null
-                            ? this.right
-                            : (smallest
-                                    ? (this.left != null ? this.left : this.right)
-                                    : (this.right != null ? this.right : this.left));
-                    if (candidate == null) {
+                    if (nodeToBeReplacedByExtracted != null
+                            && (candidate.key.compareTo(this.key) < 0) != smallest) {
+                        // Replace mode needs the extreme of the preferred side. That side emptied
+                        // concurrently and the search fell back to the opposite side. The caller
+                        // re-evaluates: the receiver itself may now be the direct neighbor.
                         return null;
                     }
 
-                    // Keep every ancestor locked while acquiring the next node on the selected
-                    // extreme path. This prevents a rotation or unlink from changing the path.
-                    while (true) {
-                        lockStableAndRemember(candidate, lockedNodes);
-                        if (candidate.parent != candidateParent
-                                || !isDirectChild(candidateParent, candidate)) {
-                            throw new IllegalStateException(
-                                    "extreme-descendant path is not reciprocal");
-                        }
-
-                        Node<K, V> next = nodeToDelete != null
-                                ? candidate.left
-                                : (smallest ? candidate.left : candidate.right);
-                        if (next == null) {
-                            break;
-                        }
-                        candidateParent = candidate;
-                        candidate = next;
-                    }
-
-                    // The selected extreme has no outward child. Its only possible child is the
-                    // replacement on the inward side (right for minimum, left for maximum).
-                    Node<K, V> outwardChild = smallest ? candidate.left : candidate.right;
-                    if (outwardChild != null
-                            || candidate.parent != candidateParent
-                            || !isDirectChild(candidateParent, candidate)) {
-                        throw new IllegalStateException(
-                                "extreme-descendant candidate changed while locked");
-                    }
-                    Node<K, V> replacement = smallest ? candidate.right : candidate.left;
-                    if (replacement != null) {
-                        lockStableAndRemember(replacement, lockedNodes);
-                        Node<K, V> currentReplacement = smallest ? candidate.right : candidate.left;
-                        if (currentReplacement != replacement || replacement.parent != candidate) {
-                            throw new IllegalStateException(
-                                    "extreme-descendant replacement link is not reciprocal");
-                        }
-                    }
-
-                    boolean candidateWasLeft = candidateParent.left == candidate;
-                    if (!candidateWasLeft && candidateParent.right != candidate) {
-                        throw new IllegalStateException(
-                                "candidate is no longer a child of its former parent");
-                    }
-
-                    if (nodeToDelete != null) {
-                        Node<K, V> successor = candidate;
-                        Node<K, V> successorParent = candidateParent;
-                        Node<K, V> target = nodeToDelete;
-                        Node<K, V> targetParent = receiverParent;
-                        boolean directSuccessor = successorParent == target;
-
-                        // Snapshot the old successor left spine before rewiring. After the cut,
-                        // following left links from target.right no longer reaches successor:
-                        // the final link has been replaced by successor's optional right child.
-                        java.util.ArrayList<Node<K, V>> oldSuccessorLeftSpine = new java.util.ArrayList<>();
-                        if (!directSuccessor) {
-                            Node<K, V> spineNode = target.right;
-                            while (spineNode != successor) {
-                                if (spineNode == null) {
-                                    throw new IllegalStateException(
-                                            "successor is not reachable on the old right-subtree left spine");
-                                }
-                                oldSuccessorLeftSpine.add(spineNode);
-                                spineNode = spineNode.left;
-                            }
-                        }
-
-                        java.util.ArrayList<Node<K, V>> markedOwners = new java.util.ArrayList<>();
-                        markDeleteOwner(targetParent, markedOwners);
-                        markDeleteOwner(target, markedOwners);
-                        markDeleteOwner(successor, markedOwners);
-                        if (!directSuccessor) {
-                            markDeleteOwner(successorParent, markedOwners);
-                        }
-                        // Every node whose accepted key range shrinks must be I2-marked
-                        // before the transplant commit starts.
-                        for (Node<K, V> spineNode : oldSuccessorLeftSpine) {
-                            markDeleteOwner(spineNode, markedOwners);
-                        }
-                        try {
-                            successor.left = target.left;
-                            target.left.parent = successor;
-                            if (!directSuccessor) {
-                                successor.right = target.right;
-                                target.right.parent = successor;
-                            }
-
-                            if (targetParent.left == target) {
-                                targetParent.left = successor;
-                            } else if (targetParent.right == target) {
-                                targetParent.right = successor;
-                            } else {
-                                throw new IllegalStateException("target/parent edge changed while locked");
-                            }
-                            successor.parent = targetParent;
-
-                            if (!directSuccessor) {
-                                if (successorParent.left != successor) {
-                                    throw new IllegalStateException(
-                                            "successor is not a left child of its former parent");
-                                }
-                                successorParent.left = replacement;
-                                if (replacement != null) {
-                                    replacement.parent = successorParent;
-                                }
-                            }
-
-                            // Invalidate the captured old left spine while every node is
-                            // still locked and structurally marked (I2).
-                            for (Node<K, V> spineNode : oldSuccessorLeftSpine) {
-                                spineNode.lockedIncrementRangeShrinkGeneration();
-                            }
-                            successor.height = target.height;
-                            target.parent = null;
-                            target.left = null;
-                            target.right = null;
-                            Node<K, V> repairStart = directSuccessor ? successor : successorParent;
-                            return new ExtremeDeletionCommit<>(target, repairStart);
-                        } finally {
-                            for (int i = markedOwners.size() - 1; i >= 0; i--) {
-                                markedOwners.get(i).lockedMarkStructureOff();
-                            }
-                        }
-                    }
-
-                    // I2: mark the former parent only while replacing its child pointer. The
-                    // replacement's parent link is updated under the same ownership window.
-                    candidateParent.lockedMarkStructureOn();
+                    candidate.lockStructureStable();
                     try {
-                        if (candidateWasLeft) {
-                            candidateParent.left = replacement;
-                        } else {
-                            candidateParent.right = replacement;
+                        Node<K, V> outwardChild = smallest ? candidate.left : candidate.right;
+                        if (outwardChild != null) {
+                            // A publication added an outward child after the search: descend further.
+                            AbstractTree.retryAfterPublicationValidation(++retryCount);
+                            state.resume = true;
+                            continue;
                         }
-                        if (replacement != null) {
-                            replacement.parent = candidateParent;
-                        }
-                    } finally {
-                        candidateParent.lockedMarkStructureOff();
-                    }
 
-                    // I2: clearing the candidate's only possible child pointer is a separate
-                    // structural write and receives its own minimal mark window.
-                    if (replacement != null) {
+                        // I2: both child-pointer owners are marked during the unlinking.
+                        candidateParent.lockedMarkStructureOn();
                         candidate.lockedMarkStructureOn();
                         try {
-                            if (smallest) {
-                                candidate.right = null;
-                            } else {
-                                candidate.left = null;
-                            }
+                            candidateParent.extractExtremeChildLocked(nodeToBeReplacedByExtracted, candidate);
                         } finally {
                             candidate.lockedMarkStructureOff();
+                            candidateParent.lockedMarkStructureOff();
                         }
+                    } finally {
+                        candidate.unlockStructure();
                     }
-                    candidate.parent = null;
-
-                    // Deliberately retain candidate.height and its key/value. The former parent
-                    // is returned internally for the shared repair phase.
-                    return new ExtremeDeletionCommit<>(candidate, candidateParent);
                 } finally {
-                    for (int i = lockedNodes.size() - 1; i >= 0; i--) {
-                        Node<K, V> lockedNode = lockedNodes.get(i);
-                        if (lockedNode.isStructureLockedByCurrentThread()) {
-                            lockedNode.unlockStructure();
-                        }
+                    if (this != candidateParent) {
+                        candidateParent.unlockStructure();
                     }
                 }
+
+                return new ExtremeDeletionCommit<>(candidate, candidateParent);
             }
         }
 
-        private static <K extends Comparable<K>, V> void lockStableAndRemember(
-                Node<K, V> node, java.util.ArrayList<Node<K, V>> lockedNodes) {
-            if (node.isStructureLockedByCurrentThread()) {
-                throw new IllegalStateException("delete cannot acquire a structure lock it already owns");
+        /**
+         * Unlocked, bounded parent-pointer walk from {@code node} towards the root. Returns
+         * {@code true} if this node is reached. Used as a commit guard while {@code node} is
+         * structure-locked; a transient rotation cycle or a too long walk yields {@code false}
+         * and thereby a retry, never a wrong positive.
+         */
+        private boolean isAncestorOrSelfOf(Node<K, V> node) {
+            AbstractNode<K, V> cursor = node;
+            for (int i = 0; i < MAX_ANCESTRY_STEPS; i++) {
+                if (cursor == this) {
+                    return true;
+                }
+                if (!(cursor instanceof Node<?, ?>) || cursor instanceof RootSentinel<?, ?>) {
+                    return false;
+                }
+                AbstractNode<K, V> next = ((Node<K, V>) cursor).parent;
+                if (next == cursor) {
+                    return false;
+                }
+                cursor = next;
             }
-            node.lockStructureStable();
-            lockedNodes.add(node);
+            return false;
         }
 
-        private static <K extends Comparable<K>, V> void markDeleteOwner(
-                Node<K, V> node, java.util.ArrayList<Node<K, V>> markedOwners) {
-            if (!markedOwners.contains(node)) {
-                node.lockedMarkStructureOn();
-                markedOwners.add(node);
-            }
+        /**
+         * Carries the former parent forward so shared repair can start there.
+         */
+        private record ExtremeDeletionCommit<K extends Comparable<K>, V>(
+                Node<K, V> removed, Node<K, V> formerParent) {
         }
 
         /**
@@ -1399,7 +1474,7 @@ Descending for these cases would therefore be unnecessary work.
             int cmp = keyToFind.compareTo(this.key);
             if (cmp < 0) {
                 // go left
-                Node<K, V> oldLeft = null;
+                Node<K, V> oldLeft;
                 synchronized (this) {
                     if (this.left == null) {
                         return null;
@@ -1414,7 +1489,7 @@ Descending for these cases would therefore be unnecessary work.
             }
             if (cmp > 0) {
                 // go right
-                Node<K, V> oldRight = null;
+                Node<K, V> oldRight;
                 synchronized (this) {
                     if (this.right == null) {
                         return null;
@@ -1635,7 +1710,6 @@ Descending for these cases would therefore be unnecessary work.
             return rightLeft;
         }
 
-////////////////////////////////////////////////////
     }
 
     public static abstract class AbstractNode<K extends Comparable<K>, V> implements Entry<K, V> {
@@ -1650,7 +1724,6 @@ Descending for these cases would therefore be unnecessary work.
         private AbstractNode(K key, V value) {
             this.key = key;
             this.value = value;
-
         }
 
         public abstract int height();
@@ -1673,21 +1746,11 @@ Descending for these cases would therefore be unnecessary work.
 
     }
 
-    @FunctionalInterface
-    interface Assigment<K extends Comparable<K>, V> {
-        void assign(Node<K, V> newNode);
-    }
-
     public static class RootSentinel<K extends Comparable<K>, V> extends Node<K, V> {
 
         protected RootSentinel(Node<K, V> parent, Node<K, V> left, K key, V value, Node<K, V> right, int height) {
             super(parent, left, key, value, right, height);
         }
-
-        //public int insertRecursiveNEW2(String path, NodeBlocker<K, V> blocker, OperationInt makeThisParentsChild, K keyToInsert, ValueFactory<V> valueFactory, ValueUpdate<V> valueUpdate) {
-
-        //    return 0;
-        //}
 
         @Override
         public int compareThisKeyTo(K keyToInsert) {
@@ -1695,7 +1758,7 @@ Descending for these cases would therefore be unnecessary work.
         }
 
         public int recursiveSize() { // TODO use TreeIterable.size() instead of this
-            if(this.right == null){
+            if (this.right == null) {
                 return 0;
             }
             return this.right.recursiveSize();
@@ -1729,6 +1792,14 @@ Descending for these cases would therefore be unnecessary work.
             return this.rootSentinel.right;
         }
 
+        /**
+         * @deprecated use {@link #insertOrUpdate(Comparable, ValueFactory, ValueUpdate)}
+         */
+        @Deprecated
+        public void insert(K keyToInsert, ValueFactory<V> valueFactory, ValueUpdate<V> valueUpdate) {
+            this.insertOrUpdate(keyToInsert, valueFactory, valueUpdate);
+        }
+
         public void insertOrReplace(K keyToInsert, ValueFactory<V> valueFactory) {
             insertOptimistically(keyToInsert, valueFactory, null);
         }
@@ -1740,198 +1811,172 @@ Descending for these cases would therefore be unnecessary work.
             insertOptimistically(keyToInsert, valueFactory, valueUpdate);
         }
 
-        /**
-         * Deletes and returns the node holding {@code keyToDelete}, or {@code null} if absent.
-         * The returned node is detached and retains its key, value and pre-delete stored height.
-         */
-        public Node<K, V> delete(K keyToDelete) {
-            if (keyToDelete == null) {
-                return null;
-            }
+        private void insertOptimistically(K keyToInsert, ValueFactory<V> valueFactory, ValueUpdate<V> valueUpdate) {
+            /*
+             * Search phase: see optimisticSearch. Publication commit: at an empty edge, insert briefly
+             * acquires marked ownership, revalidates, and publishes the fresh node. This is the only
+             * insert-side structural commit and the narrow exception to repair priority; it ends the
+             * insert phase and creates the repair obligation. Existing-key replacement is
+             * last-write-wins and lock-free with respect to value state; atomic update is serialized
+             * by the lazy node value lock.
+             */
+            int insertRetryCount = 0;
+            OptimisticInsertTraversalState<K, V> state = new OptimisticInsertTraversalState<>();
 
-            int retryCount = 0;
             while (true) {
-                if (retryCount > 0) {
-                    Node.retryBackoff(retryCount);
-                }
-                OptimisticInsertTraversalState<K, V> state =
-                        new OptimisticInsertTraversalState<>();
-                if (!optimisticSearch(keyToDelete, state)) {
-                    return null;
-                }
-
-                Node<K, V> target = state.current;
-                if (target.left != null && target.right != null) {
-                    Node.ExtremeDeletionCommit<K, V> commit =
-                            target.replaceNodeToDeleteByExtremeDescendant(true, target);
-                    if (commit == null) {
-                        retryCount++;
-                        continue;
-                    }
-                    Node<K, V> repairStart = commit.formerParent();
-                    repairStart.rebalanceRepairWithWriteLocksImpl(repairStart);
-                    return commit.removed();
-                }
-
-                Node<K, V> observedParent = state.expectedParent;
-                boolean expectedLeft = state.expectedLeft;
-
-                java.util.ArrayList<Node<K, V>> lockedNodes = new java.util.ArrayList<>();
-                Node<K, V> repairStart = null;
-                Node<K, V> removed = null;
-                boolean commitCompleted = false;
-                try {
-                    if (!(observedParent instanceof Node<?, ?>)) {
-                        retryCount++;
-                        continue;
-                    }
-
-                    lockStableAndRememberDelete(observedParent, lockedNodes);
-                    if (target.parent != observedParent
-                            || !isExpectedChild(observedParent, target, expectedLeft)) {
-                        retryCount++;
-                        continue;
-                    }
-
-                    lockStableAndRememberDelete(target, lockedNodes);
-                    if (target.parent != observedParent
-                            || !isExpectedChild(observedParent, target, expectedLeft)
-                            || target.parent == null) {
-                        retryCount++;
-                        continue;
-                    }
-
-                    if (target.left != null) {
-                        Node<K, V> left = target.left;
-                        lockStableAndRememberDelete(left, lockedNodes);
-                        if (left.parent != target || target.left != left) {
-                            retryCount++;
-                            continue;
-                        }
-                    }
-                    if (target.right != null) {
-                        Node<K, V> right = target.right;
-                        lockStableAndRememberDelete(right, lockedNodes);
-                        if (right.parent != target || target.right != right) {
-                            retryCount++;
-                            continue;
-                        }
-                    }
-
-                    if (target.left != null && target.right != null) {
-                        // The optimistic snapshot saw at most one child, but the topology changed
-                        // before locking. Release this lock set and retry through the shared
-                        // extreme-replacement operation; never fall back to a second transplant.
-                        retryCount++;
-                        continue;
-                    }
-                    Node<K, V> survivingChild = target.left != null
-                            ? target.left : target.right;
-                    repairStart = observedParent;
-                    commitAtMostOneChildDelete(target, observedParent, survivingChild,
-                            expectedLeft);
-                    removed = target;
-                    commitCompleted = true;
-                    return removed;
-                } finally {
-                    for (int i = lockedNodes.size() - 1; i >= 0; i--) {
-                        Node<K, V> lockedNode = lockedNodes.get(i);
-                        if (lockedNode.isStructureLockedByCurrentThread()) {
-                            lockedNode.unlockStructure();
-                        }
-                    }
-                    if (commitCompleted) {
-                        repairStart.rebalanceRepairWithWriteLocksImpl(repairStart);
-                    }
-                }
-            }
-        }
-
-        private static <K extends Comparable<K>, V> void lockStableAndRememberDelete(
-                Node<K, V> node, java.util.ArrayList<Node<K, V>> lockedNodes) {
-            if (node.isStructureLockedByCurrentThread()) {
-                throw new IllegalStateException("delete cannot acquire a structure lock it already owns");
-            }
-            node.lockStructureStable();
-            lockedNodes.add(node);
-        }
-
-        private void commitAtMostOneChildDelete(
-                Node<K, V> target, Node<K, V> formerParent,
-                Node<K, V> survivingChild, boolean targetWasLeft) {
-            java.util.ArrayList<Node<K, V>> markedOwners = new java.util.ArrayList<>();
-            markDeleteOwner(formerParent, markedOwners);
-            if (survivingChild != null) {
-                markDeleteOwner(target, markedOwners);
-            }
-            try {
-                if (targetWasLeft) {
-                    formerParent.left = survivingChild;
-                } else {
-                    formerParent.right = survivingChild;
-                }
-                if (survivingChild != null) {
-                    survivingChild.parent = formerParent;
-                    if (target.left == survivingChild) {
-                        target.left = null;
+                if (optimisticSearch(keyToInsert, state)) {
+                    // key found
+                    if (valueUpdate == null) {
+                        state.current.value = valueFactory.create();
                     } else {
-                        target.right = null;
+                        state.current.updateValue(valueUpdate);
+                    }
+                    return;
+                }
+                long currentVersion = state.currentVersion;
+                int cmp = state.cmp;
+
+                if (state.current == null) {
+                    // subtree is empty
+                    synchronized (this.rootSentinel) {
+                        ((Node<K, V>) this.rootSentinel).lockStructureStable();
+                        try {
+                            if (structureVersionOf(this.rootSentinel) != state.rootVersion || this.rootSentinel.right != null) {
+                                retryAfterPublicationValidation(++insertRetryCount);
+                                continue;
+                            }
+                            Node<K, V> first = Node.create(this.rootSentinel, keyToInsert, valueFactory);
+                            ((Node<K, V>) this.rootSentinel).lockedMarkStructureOn();
+                            this.rootSentinel.right = first;
+                            this.rootSentinel.recalculateHeightLocked();
+                            return;
+                        } finally {
+                            this.rootSentinel.unlockStructure();
+                        }
                     }
                 }
-                target.parent = null;
-            } finally {
-                for (int i = markedOwners.size() - 1; i >= 0; i--) {
-                    markedOwners.get(i).lockedMarkStructureOff();
+
+                // Publication retries resume the descent at the (recovered) state unless a restart at the root is needed.
+                state.resume = true;
+                {
+                    Node<K, V> recoveredTraversalTarget;
+                    state.current.lockStructureStable();
+                    recoveredTraversalTarget = state.current;
+                    try {
+                        if (state.current.structureVersion != currentVersion) {
+                            retryAfterPublicationValidation(++insertRetryCount);
+                            if (state.current.rangeShrinkGeneration == state.expectedCurrentRangeShrinkGeneration) {
+                                continue;
+                            }
+                            OptimisticTraversalAnchor<K, V> anchor = findRecoveryAnchor(
+                                    state.expectedParent, state.expectedParentRangeShrinkGeneration,
+                                    state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
+                                    state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration,
+                                    null, 0);
+                            if (anchor == null) {
+                                state.resume = false;
+                                continue;
+                            }
+                            // In both recovery branches below, state.current is still the structure-owned node.
+                            // recoveredTraversalTarget carries the next traversal cursor; finally unlocks state.current first, then applies that handoff.
+                            recoveredTraversalTarget = anchor.current;
+                            state.applyRecoveredAnchor(anchor);
+                            continue;
+                        }
+                        if (structureVersionOf(state.expectedParent) != state.expectedParentVersion
+                                || isNotExpectedChild(state.expectedParent, state.current, state.expectedLeft)) {
+                            retryAfterPublicationValidation(++insertRetryCount);
+                            OptimisticTraversalAnchor<K, V> anchor = findRecoveryAnchor(
+                                    state.expectedParent, state.expectedParentRangeShrinkGeneration,
+                                    state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
+                                    state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration,
+                                    null, 0);
+                            if (anchor == null) {
+                                state.resume = false;
+                                continue;
+                            }
+                            recoveredTraversalTarget = anchor.current;
+                            state.applyRecoveredAnchor(anchor);
+                            continue;
+                        }
+
+                        Node<K, V> actualChild = cmp < 0 ? state.current.left : state.current.right;
+                        if (actualChild != null) {
+                            retryAfterPublicationValidation(++insertRetryCount);
+                            continue;
+                        }
+
+
+                        if (cmp < 0) {
+                            if (state.current.removedLeft != null && state.current.removedLeft.parent != null) {
+                                int cmpWithRemoved = keyToInsert.compareTo(state.current.removedLeft.key);
+                                if (cmpWithRemoved <= 0) {
+                                    state.resume = false;
+                                    continue;
+                                }
+                            }
+                        } else {
+                            if (state.current.removedRight != null && state.current.removedRight.parent != null) {
+                                int cmpWithRemoved = keyToInsert.compareTo(state.current.removedRight.key);
+                                if (cmpWithRemoved >= 0) {
+                                    state.resume = false;
+                                    continue;
+                                }
+                            }
+                        }
+
+                        Node<K, V> inserted = Node.create(state.current, keyToInsert, valueFactory);
+                        state.current.lockedMarkStructureOn();
+                        if (cmp < 0) {
+                            state.current.publishChildLocked(inserted, true);
+                            state.current.removedLeft = null;
+                        } else {
+                            state.current.publishChildLocked(inserted, false);
+                            state.current.removedRight = null;
+                        }
+                        state.current.lockedMarkStructureOff();
+
+                        // Phase boundary: the fresh node is now reachable and the insert phase
+                        // becomes repair. No other insert could have reached this node before publication.
+                        // Repair starts whenever the target's height changes: always for a first child,
+                        // and for a second child when an in-flight repair already raised the other
+                        // child's stored height. Updating the height here without repair would drop
+                        // the obligation towards the target's parent.
+                        boolean targetHeightChanges =
+                                Math.max(Node.heightOf(state.current.left), Node.heightOf(state.current.right)) + 1
+                                        != state.current.height;
+                        if (targetHeightChanges) {
+                            state.current.rebalanceRepairWithWriteLocks(inserted);
+                        }
+                        return;
+                        // Ownership contract: unlock the originally locked state.current, then hand traversal
+                        // over via recoveredTraversalTarget (either that original node or a recovered node).
+                    } finally {
+                        if (state.current.isStructureLockedByCurrentThread()) {
+                            state.current.unlockStructure();
+                        }
+                        state.current = recoveredTraversalTarget;
+                    }
                 }
             }
-        }
-
-        private static <K extends Comparable<K>, V> void markDeleteOwner(
-                Node<K, V> node, java.util.ArrayList<Node<K, V>> markedOwners) {
-            if (!markedOwners.contains(node)) {
-                node.lockedMarkStructureOn();
-                markedOwners.add(node);
-            }
-        }
-
-        private static boolean isDirectChild(Node<?, ?> parent, Node<?, ?> child) {
-            return child.parent == parent
-                    && (parent.left == child || parent.right == child);
         }
 
         /**
-         * @deprecated use {@link #insertOrUpdate(Comparable, ValueFactory, ValueUpdate)}
+         * Shared optimistic search phase of insert and find: optimistic descent from the root
+         * sentinel (or from the recovered anchor in {@code state}) without structure ownership.
+         *
+         * <p>Active marked repair takes precedence during descent: the search owns no structure lock
+         * and retries or recovers when versions, relations, or range-shrink generations invalidate its
+         * snapshot.</p>
+         *
+         * <p>Result: {@code true} if the key was found; {@code state.current} is then the node
+         * holding the key. {@code false} if the key is absent; {@code state} then describes the
+         * validated empty edge (current node, its version, comparison result) so that insert can
+         * publish there, and {@code state.current == null} means the tree is empty. The search never
+         * publishes, updates values, or repairs; those are the caller's responsibility.</p>
          */
-        @Deprecated
-        public void insert(K keyToInsert, ValueFactory<V> valueFactory, ValueUpdate<V> valueUpdate) {
-            this.insertOrUpdate(keyToInsert, valueFactory, valueUpdate);
-        }
-
-        private static boolean isExpectedChild(Node<?, ?> parent, Node<?, ?> child, boolean expectedLeft) {
-            return child.parent == parent && (expectedLeft ? parent.left == child : parent.right == child);
-        }
-
-        private static long structureVersionOf(Node<?, ?> node) {
-            return node.structureVersion;
-        }
-
-        private static final class OptimisticTraversalAnchor<K extends Comparable<K>, V> {
-            private final Node<K, V> current;
-            private final Node<K, V> parent;
-            private final long parentVersion;
-            private final int currentRangeShrinkGeneration;
-            private final int parentRangeShrinkGeneration;
-            private final boolean currentIsLeft;
-
-            private OptimisticTraversalAnchor(Node<K, V> current, Node<K, V> parent, long parentVersion,
-                                              int currentRangeShrinkGeneration, int parentRangeShrinkGeneration, boolean currentIsLeft) {
-                this.current = current;
-                this.parent = parent;
-                this.parentVersion = parentVersion;
-                this.currentRangeShrinkGeneration = currentRangeShrinkGeneration;
-                this.parentRangeShrinkGeneration = parentRangeShrinkGeneration;
-                this.currentIsLeft = currentIsLeft;
-            }
+        private boolean optimisticSearch(K keyToFind, OptimisticInsertTraversalState<K, V> state) {
+            return this.rootSentinel.optimisticSearch(1, keyToFind, 0, state);
         }
 
         private static final class OptimisticInsertTraversalState<K extends Comparable<K>, V> {
@@ -1982,6 +2027,158 @@ Descending for these cases would therefore be unnecessary work.
                 expectedGrandParent = null;
                 expectedGreatGrandParent = null;
             }
+        }
+
+        /**
+         * Deletes and returns the node holding {@code keyToDelete}, or {@code null} if absent.
+         * The returned node is detached and retains its key, value and pre-delete stored height.
+         */
+        public Node<K, V> delete(K keyToDelete) {
+            if (keyToDelete == null) {
+                return null;
+            }
+
+            OptimisticInsertTraversalState<K, V> state =
+                    new OptimisticInsertTraversalState<>();
+            if (!optimisticSearch(keyToDelete, state)) {
+                return null;
+            }
+            int retryCount = 0;
+            while (true) {
+                if (retryCount > 0) {
+                    Node.retryBackoff(retryCount);
+                }
+
+                Node<K, V> candidate = state.current;
+                AbstractNode<K, V> observedParent = candidate.parent;
+                if (!(observedParent instanceof Node<?, ?>)) {
+                    // The found node was detached concurrently. The key is final, so only a fresh
+                    // search can reveal a node that holds it now.
+                    state.resume = false;
+                    if (!optimisticSearch(keyToDelete, state)) {
+                        return null;
+                    }
+                    retryCount++;
+                    continue;
+                }
+                Node<K, V> candidateParent = (Node<K, V>) observedParent;
+                Node<K, V> repairStartPoint;
+                candidateParent.lockStructureStable();
+                try {
+                    // A changed candidate.parent requires the old parent's lock, so this check is
+                    // stable while candidateParent is owned.
+                    if (candidate.parent != candidateParent || !candidate.isDirectChild(candidateParent)) {
+                        AbstractTree.retryAfterPublicationValidation(++retryCount);
+                        continue;
+                    }
+
+                    candidate.lockStructureStable();
+                    try {
+                        if (candidate.left == null || candidate.right == null) {
+                            // 0/1 child: the only child (if any) takes over the edge. Its parent
+                            // write is covered by the candidate's lock (old parent).
+                            Node<K, V> child = candidate.left != null ? candidate.left : candidate.right;
+                            candidateParent.lockedMarkStructureOn();
+                            candidate.lockedMarkStructureOn();
+                            try {
+                                if (candidateParent.left == candidate) {
+                                    candidateParent.left = child;
+                                } else {
+                                    candidateParent.right = child;
+                                }
+                                if (child != null) {
+                                    child.parent = candidateParent;
+                                }
+                                candidate.left = null;
+                                candidate.right = null;
+                                candidate.parent = null;
+                            } finally {
+                                candidate.lockedMarkStructureOff();
+                                candidateParent.lockedMarkStructureOff();
+                            }
+                            repairStartPoint = candidateParent;
+                        } else {
+                            // 2 children: replaced by the successor, or by the predecessor if the
+                            // left subtree is strictly higher. Both children are stable while the
+                            // candidate is owned.
+                            boolean smallest = !(candidate.left.height > candidate.right.height);
+                            Node<K, V> sideRoot = smallest ? candidate.right : candidate.left;
+                            sideRoot.lockStructureStable();
+                            try {
+                                Node<K, V> inner = smallest ? sideRoot.left : sideRoot.right;
+                                if (inner == null) {
+                                    // Direct neighbor: sideRoot itself replaces the candidate.
+                                    Node<K, V> other = smallest ? candidate.left : candidate.right;
+                                    candidateParent.lockedMarkStructureOn();
+                                    candidate.lockedMarkStructureOn();
+                                    sideRoot.lockedMarkStructureOn();
+                                    try {
+                                        if (smallest) {
+                                            sideRoot.left = other;
+                                        } else {
+                                            sideRoot.right = other;
+                                        }
+                                        other.parent = sideRoot;
+                                        if (candidateParent.left == candidate) {
+                                            candidateParent.left = sideRoot;
+                                        } else {
+                                            candidateParent.right = sideRoot;
+                                        }
+                                        sideRoot.parent = candidateParent;
+                                        sideRoot.height = candidate.height;
+                                        candidate.left = null;
+                                        candidate.right = null;
+                                        candidate.parent = null;
+                                    } finally {
+                                        sideRoot.lockedMarkStructureOff();
+                                        candidate.lockedMarkStructureOff();
+                                        candidateParent.lockedMarkStructureOff();
+                                    }
+                                    repairStartPoint = sideRoot;
+                                } else {
+                                    // Deeper neighbor: sideRoot must be unlocked here, it may become
+                                    // the extracted node's parent and is locked again by the search path.
+                                    Node.ExtremeDeletionCommit<K, V> commit =
+                                            sideRoot.deleteExtremeDescendantLocked(candidate, smallest);
+                                    if (commit == null) {
+                                        // The inner side of sideRoot emptied concurrently; re-evaluate
+                                        // while candidate and its parent are still owned.
+                                        AbstractTree.retryAfterPublicationValidation(++retryCount);
+                                        continue;
+                                    }
+                                    repairStartPoint = commit.formerParent;
+                                }
+                            } finally {
+                                sideRoot.unlockStructure();
+                            }
+                        }
+                    } finally {
+                        candidate.unlockStructure();
+                    }
+
+                } finally {
+                    candidateParent.unlockStructure();
+                }
+                // All locks are released before shared repair starts.
+                repairStartPoint.rebalanceRepairWithWriteLocksImpl(repairStartPoint);
+                return candidate;
+            }
+
+        }
+
+        private static boolean isNotExpectedChild(Node<?, ?> parent, Node<?, ?> child, boolean expectedLeft) {
+            return child.parent != parent || (expectedLeft ? parent.left != child : parent.right != child);
+        }
+
+        private static long structureVersionOf(Node<?, ?> node) {
+            return node.structureVersion;
+        }
+
+        private record OptimisticTraversalAnchor<K extends Comparable<K>, V>(Node<K, V> current, Node<K, V> parent,
+                                                                             long parentVersion,
+                                                                             int currentRangeShrinkGeneration,
+                                                                             int parentRangeShrinkGeneration,
+                                                                             boolean currentIsLeft) {
         }
 
         private static <K extends Comparable<K>, V> OptimisticTraversalAnchor<K, V> tryCreateRecoveryAnchor(
@@ -2056,299 +2253,6 @@ Descending for these cases would therefore be unnecessary work.
 
         private static void retryAfterPublicationValidation(int insertRetryCount) {
             Node.retryBackoff(insertRetryCount);
-        }
-
-        /**
-         * Shared optimistic search phase of insert and find: optimistic descent from the root
-         * sentinel (or from the recovered anchor in {@code state}) without structure ownership.
-         *
-         * <p>Active marked repair takes precedence during descent: the search owns no structure lock
-         * and retries or recovers when versions, relations, or range-shrink generations invalidate its
-         * snapshot.</p>
-         *
-         * <p>Result: {@code true} if the key was found; {@code state.current} is then the node
-         * holding the key. {@code false} if the key is absent; {@code state} then describes the
-         * validated empty edge (current node, its version, comparison result) so that insert can
-         * publish there, and {@code state.current == null} means the tree is empty. The search never
-         * publishes, updates values, or repairs; those are the caller's responsibility.</p>
-         */
-        private boolean optimisticSearch(K keyToFind, OptimisticInsertTraversalState<K, V> state) {
-            int insertRetryCount = 0;
-
-            retryInsertAtRoot:
-            while (true) {
-                if (!state.resume) {
-                long rootVersion = structureVersionOf(this.rootSentinel);
-                if ((rootVersion & 1L) != 0L) {
-                    retryRootBusy(++insertRetryCount);
-                    continue;
-                }
-
-                state.current = this.rootSentinel.right;
-                state.expectedCurrentRangeShrinkGeneration =
-                        state.current == null ? 0 : state.current.rangeShrinkGeneration;
-                if (structureVersionOf(this.rootSentinel) != rootVersion) {
-                    retryEdgeChanged(++insertRetryCount);
-                    continue;
-                }
-
-                if (state.current == null) {
-                    state.rootVersion = rootVersion;
-                    return false;
-                }
-
-                state.expectedParent = this.rootSentinel;
-                state.expectedParentVersion = rootVersion;
-                state.expectedParentRangeShrinkGeneration = 0;
-                state.expectedLeft = false;
-                state.expectedGrandParent = null;
-                state.expectedGrandParentRangeShrinkGeneration = 0;
-                state.expectedGreatGrandParent = null;
-                state.expectedGreatGrandParentRangeShrinkGeneration = 0;
-                }
-                state.resume = false;
-                while (true) {
-                    long currentVersion = state.current.structureVersion;
-                    if ((currentVersion & 1L) != 0L) {
-                        retryNodeBusy(++insertRetryCount);
-                        continue;
-                    }
-
-                    int currentRangeShrinkGeneration = state.current.rangeShrinkGeneration;
-
-                    if (structureVersionOf(state.expectedParent) != state.expectedParentVersion) {
-                        retryEdgeChanged(++insertRetryCount);
-                        OptimisticTraversalAnchor<K, V> anchor = findRecoveryAnchor(
-                                state.current, state.expectedCurrentRangeShrinkGeneration,
-                                state.expectedParent, state.expectedParentRangeShrinkGeneration,
-                                state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
-                                state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration);
-                        if (anchor == null) {
-                            continue retryInsertAtRoot;
-                        }
-                        state.current = anchor.current;
-                        state.applyRecoveredAnchor(anchor);
-                        continue;
-                    }
-
-                    if (!isExpectedChild(state.expectedParent, state.current, state.expectedLeft)) {
-                        retryEdgeChanged(++insertRetryCount);
-                        OptimisticTraversalAnchor<K, V> anchor = findRecoveryAnchor(
-                                state.current, state.expectedCurrentRangeShrinkGeneration,
-                                state.expectedParent, state.expectedParentRangeShrinkGeneration,
-                                state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
-                                state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration);
-                        if (anchor == null) {
-                            continue retryInsertAtRoot;
-                        }
-                        state.current = anchor.current;
-                        state.applyRecoveredAnchor(anchor);
-                        continue;
-                    }
-
-                    int cmp = keyToFind.compareTo(state.current.key);
-                    Node<K, V> selectedChild = cmp < 0 ? state.current.left : cmp > 0 ? state.current.right : null;
-                    int childRangeShrinkGeneration =
-                            selectedChild == null ? 0 : selectedChild.rangeShrinkGeneration;
-
-                    // cmp and selectedChild came from an optimistic snapshot of state.current;
-                    // this version recheck closes the race before acting on that snapshot.
-                    if (state.current.structureVersion != currentVersion) {
-                        retryEdgeChanged(++insertRetryCount);
-                        if (state.current.rangeShrinkGeneration == state.expectedCurrentRangeShrinkGeneration) {
-                            continue;
-                        }
-                        OptimisticTraversalAnchor<K, V> anchor = findRecoveryAnchor(
-                                state.expectedParent, state.expectedParentRangeShrinkGeneration,
-                                state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
-                                state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration,
-                                null, 0);
-                        if (anchor == null) {
-                            continue retryInsertAtRoot;
-                        }
-                        state.current = anchor.current;
-                        state.applyRecoveredAnchor(anchor);
-                        continue;
-                    }
-
-                    if (structureVersionOf(state.expectedParent) != state.expectedParentVersion) {
-                        retryEdgeChanged(++insertRetryCount);
-                        OptimisticTraversalAnchor<K, V> anchor = findRecoveryAnchor(
-                                state.current, state.expectedCurrentRangeShrinkGeneration,
-                                state.expectedParent, state.expectedParentRangeShrinkGeneration,
-                                state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
-                                state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration);
-                        if (anchor == null) {
-                            continue retryInsertAtRoot;
-                        }
-                        state.current = anchor.current;
-                        state.applyRecoveredAnchor(anchor);
-                        continue;
-                    }
-
-                    if (cmp == 0) {
-                        state.currentVersion = currentVersion;
-                        return true;
-                    }
-
-                    if (selectedChild != null) {
-                        state.descendToChild(
-                                selectedChild,
-                                currentVersion,
-                                currentRangeShrinkGeneration,
-                                cmp < 0,
-                                childRangeShrinkGeneration);
-                        continue;
-                    }
-
-                    state.currentVersion = currentVersion;
-                    state.cmp = cmp;
-                    return false;
-                }
-            }
-        }
-
-        private void insertOptimistically(K keyToInsert, ValueFactory<V> valueFactory, ValueUpdate<V> valueUpdate) {
-            /*
-             * Search phase: see optimisticSearch. Publication commit: at an empty edge, insert briefly
-             * acquires marked ownership, revalidates, and publishes the fresh node. This is the only
-             * insert-side structural commit and the narrow exception to repair priority; it ends the
-             * insert phase and creates the repair obligation. Existing-key replacement is
-             * last-write-wins and lock-free with respect to value state; atomic update is serialized
-             * by the lazy node value lock.
-             */
-            int insertRetryCount = 0;
-            OptimisticInsertTraversalState<K, V> state = new OptimisticInsertTraversalState<>();
-
-            retryInsertAtRoot:
-            while (true) {
-                if (optimisticSearch(keyToInsert, state)) {
-                    if (valueUpdate == null) {
-                        state.current.value = valueFactory.create();
-                    } else {
-                        state.current.updateValue(valueUpdate);
-                    }
-                    return;
-                }
-                long currentVersion = state.currentVersion;
-                int cmp = state.cmp;
-
-                if (state.current == null) {
-                    synchronized (this.rootSentinel){
-                    ((Node<K, V>) this.rootSentinel).lockStructureStable();
-                    try {
-                        if (structureVersionOf(this.rootSentinel) != state.rootVersion || this.rootSentinel.right != null) {
-                            retryAfterPublicationValidation(++insertRetryCount);
-                            continue;
-                        }
-                        Node<K, V> first = Node.create(this.rootSentinel, keyToInsert, valueFactory);
-                        ((Node<K, V>) this.rootSentinel).lockedMarkStructureOn();
-                        this.rootSentinel.right = first;
-                        this.rootSentinel.recalculateHeightLocked();
-                        return;
-                    } finally {
-                        this.rootSentinel.unlockStructure();
-                    }}
-                }
-
-                // Publication retries resume the descent at the (recovered) state unless a restart at the root is needed.
-                state.resume = true;
-                {
-                    Node<K, V> recoveredTraversalTarget = null;
-                    //try {
-                        //synchronized (state.current) {
-                        state.current.lockStructureStable();
-                        recoveredTraversalTarget = state.current;
-                        try {
-                            if (state.current.structureVersion != currentVersion) {
-                                retryAfterPublicationValidation(++insertRetryCount);
-                                if (state.current.rangeShrinkGeneration == state.expectedCurrentRangeShrinkGeneration) {
-                                    continue;
-                                }
-                                OptimisticTraversalAnchor<K, V> anchor = findRecoveryAnchor(
-                                        state.expectedParent, state.expectedParentRangeShrinkGeneration,
-                                        state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
-                                        state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration,
-                                        null, 0);
-                                if (anchor == null) {
-                                    state.resume = false;
-                                    continue retryInsertAtRoot;
-                                }
-                                // In both recovery branches below, state.current is still the structure-owned node.
-                                // recoveredTraversalTarget carries the next traversal cursor; finally unlocks state.current first, then applies that handoff.
-                                recoveredTraversalTarget = anchor.current;
-                                state.applyRecoveredAnchor(anchor);
-                                continue;
-                            }
-                            if (structureVersionOf(state.expectedParent) != state.expectedParentVersion
-                                    || !isExpectedChild(state.expectedParent, state.current, state.expectedLeft)) {
-                                retryAfterPublicationValidation(++insertRetryCount);
-                                OptimisticTraversalAnchor<K, V> anchor = findRecoveryAnchor(
-                                        state.expectedParent, state.expectedParentRangeShrinkGeneration,
-                                        state.expectedGrandParent, state.expectedGrandParentRangeShrinkGeneration,
-                                        state.expectedGreatGrandParent, state.expectedGreatGrandParentRangeShrinkGeneration,
-                                        null, 0);
-                                if (anchor == null) {
-                                    state.resume = false;
-                                    continue retryInsertAtRoot;
-                                }
-                                recoveredTraversalTarget = anchor.current;
-                                state.applyRecoveredAnchor(anchor);
-                                continue;
-                            }
-
-                            Node<K, V> actualChild = cmp < 0 ? state.current.left : state.current.right;
-                            if (actualChild != null) {
-                                retryAfterPublicationValidation(++insertRetryCount);
-                                continue;
-                            }
-
-                            Node<K, V> inserted = Node.create(state.current, keyToInsert, valueFactory);
-                            state.current.lockedMarkStructureOn();
-                            if (cmp < 0) {
-                                state.current.publishChildLocked(inserted, true);
-                            } else {
-                                state.current.publishChildLocked(inserted, false);
-                            }
-                            state.current.lockedMarkStructureOff();
-
-                            // Phase boundary: the fresh node is now reachable and the insert phase
-                            // becomes repair. No other insert could have reached this node before publication.
-                            // Repair starts whenever the target's height changes: always for a first child,
-                            // and for a second child when an in-flight repair already raised the other
-                            // child's stored height. Updating the height here without repair would drop
-                            // the obligation towards the target's parent.
-                            boolean targetHeightChanges =
-                                    Math.max(Node.heightOf(state.current.left), Node.heightOf(state.current.right)) + 1
-                                            != state.current.height;
-                            if (targetHeightChanges) {
-                                state.current.rebalanceRepairWithWriteLocks(inserted);
-                            }
-                            return;
-                            // Ownership contract: unlock the originally locked state.current, then hand traversal
-                            // over via recoveredTraversalTarget (either that original node or a recovered node).
-                        } finally {
-                            if (state.current.isStructureLockedByCurrentThread()) {
-                                state.current.unlockStructure();
-                            }
-                            state.current = recoveredTraversalTarget;
-                        }
-                        //}
-                    //}finally {
-
-                    //}
-                }
-            }
-        }
-
-        // hand over hand
-
-        public int deleteRecursiveNEW(K keyToDelete) {
-            this.rootSentinel.deleteRecursiveNEW((theSuccessor) -> {
-                synchronized (this) {
-                }
-            }, keyToDelete);
-            return 0;
         }
 
         /**
