@@ -19,7 +19,7 @@ git rev-parse HEAD
 
 Work only on `feature/016-delete-any-node`. Confirm that the local branch contains the latest remote changes. If the worktree is dirty, stale, or based on another branch/commit, stop and report; do not reset, checkout, rebase, or discard changes without owner authorization.
 
-Read and follow `../../../../AGENTS.md` and `CONTRIBUTING.md`. Inspect the current implementation and tests before deciding what needs changing. Treat current tracked source as authoritative; do not restore files from ZIP archives or older commits.
+Read and follow `../../../../../../AGENTS.md` and `CONTRIBUTING.md`. Inspect the current implementation and tests before deciding what needs changing. Treat current tracked source as authoritative; do not restore files from ZIP archives or older commits.
 
 ## 2. Scope boundaries
 
@@ -28,7 +28,7 @@ This is a validation and documentation task, not a second implementation pass.
 - Preserve the existing `AbstractTree.delete(K)` implementation unless a concrete defect is demonstrated by source inspection or a failing focused test.
 - Do not refactor unrelated AVL insertion, rotation, repair, traversal, or extreme-descendant deletion code.
 - Do not wire `AvlMap.remove/clear`, `AvlSet.remove`, `removeAll`, `retainAll`, or other bulk-removal APIs.
-- Do not change historical `ADR*`, `KI*`, or `HANDOFF*` log entries. `../../../../CONTRIBUTING.md` reserves deletion of log-entry files to the project owner. Do not delete or rename documentation files.
+- Do not change historical `ADR*`, `KI*`, or `HANDOFF*` log entries. `../../../../../../CONTRIBUTING.md` reserves deletion of log-entry files to the project owner. Do not delete or rename documentation files.
 - Keep changes narrowly scoped to structural validation, tests, and current-state documentation. If a production-code change appears necessary, explain the defect and smallest proposed fix before making a broad change.
 
 ## 3. Full quiescent structural validator
@@ -129,10 +129,10 @@ Report exact commands, test counts, elapsed time if available, and complete fail
 
 Update only current-state sections in:
 
-- `FOLLOWUP.md`
+- `../FOLLOWUP.md`
 - `DESIGN-REVIEW.md`
 
-The current `FOLLOWUP.md` still contains stale statements that the delete implementation is absent, that the range-shrink regression is only test-first, and that no production source changed. Correct these against the actual code and tests.
+The current `../FOLLOWUP.md` still contains stale statements that the delete implementation is absent, that the range-shrink regression is only test-first, and that no production source changed. Correct these against the actual code and tests.
 
 Record accurately:
 
@@ -150,7 +150,7 @@ Record accurately:
 
 Do not mark all concurrency phases complete merely because the approved focused tests pass. Leave untested delete-vs-insert, delete-vs-rotation, optimistic-read interleavings, or stress scenarios open as applicable. Preserve the historical notes and chronology; annotate/correct only the current status narrative where appropriate.
 
-The documentation is written in English per `../../../../CONTRIBUTING.md`.
+The documentation is written in English per `../../../../../../CONTRIBUTING.md`.
 
 ## 7. Final review and report
 

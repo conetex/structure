@@ -146,7 +146,7 @@ public final class AvlTree {
                     state.expectedGrandParentRangeShrinkGeneration = 0;
                     state.expectedGreatGrandParent = null;
                     state.expectedGreatGrandParentRangeShrinkGeneration = 0;
-                }
+                  }
                 state.resume = false;
                 while (true) {
                     if (state.current == this) {

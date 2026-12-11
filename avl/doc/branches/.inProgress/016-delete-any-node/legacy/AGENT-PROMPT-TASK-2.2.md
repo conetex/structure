@@ -12,7 +12,7 @@ git rev-parse HEAD
 ```
 Confirm the checked-out branch. Compare the local source with the current tracked branch. If the worktree is based on Merge 015 or otherwise stale, stop and report; do not reset, checkout, or discard changes without authorization.
 
-Read `../../../../AGENTS.md`, `CONTRIBUTING.md`, `../..`, and `DESIGN-REVIEW.md`.
+Read `../../../../../../AGENTS.md`, `CONTRIBUTING.md`, `../..`, and `DESIGN-REVIEW.md`.
 
 ## A. Selective ZIP integration
 
@@ -108,7 +108,7 @@ Keep CI-suitable bounded stress. If randomized, use fixed seeds and report seeds
 
 ## E. Documentation
 
-Update `FOLLOWUP.md` and `DESIGN-REVIEW.md` to match actual tracked code/tests, not the original test-first state. Record exact API/return contract; direct/deep transplant and paste-before-cut ordering; lock/validation order and I2 owners; generation increment locations and restart semantics; repair handoff; exact test class/method names and public methods invoked; covered vs open concurrency cases; exact commands/results; and whether tests were run by agent or remain for owner approval.
+Update `../FOLLOWUP.md` and `DESIGN-REVIEW.md` to match actual tracked code/tests, not the original test-first state. Record exact API/return contract; direct/deep transplant and paste-before-cut ordering; lock/validation order and I2 owners; generation increment locations and restart semantics; repair handoff; exact test class/method names and public methods invoked; covered vs open concurrency cases; exact commands/results; and whether tests were run by agent or remain for owner approval.
 
 Do not rewrite historical ADR/KI/HANDOFF entries; preserve chronology and update current status sections only.
 

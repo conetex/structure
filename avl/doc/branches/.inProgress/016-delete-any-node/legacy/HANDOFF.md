@@ -74,16 +74,16 @@ general proof for arbitrary two-child deletion. KI005 therefore remains open.
 
 The current architecture documentation was updated in:
 
-- `../../architecture/architecture.md`
-- `../../architecture/tree-structure.md`
-- `../../architecture/locking-protocol.md`
-- `../../architecture/optimistic-traversal.md`
-- `../../architecture/repair-convergence.md`
+- `../../../architecture/architecture.md`
+- `../../../architecture/tree-structure.md`
+- `../../../architecture/locking-protocol.md`
+- `../../../architecture/optimistic-traversal.md`
+- `../../../architecture/repair-convergence.md`
 
 The 016 annotation was appended to KI005 without rewriting its historical content. Accepted
 ADR-005 records the arbitrary-key successor transplant and range-shrink invalidation decision and
-is indexed in `../../ADRs/architecture-decision-records.md`. The branch-specific implementation,
-test, and validation status remains in `FOLLOWUP.md` and `DESIGN-REVIEW.md`.
+is indexed in `../../../ADRs/architecture-decision-records.md`. The branch-specific implementation,
+test, and validation status remains in `FOLLOWUP.md` and `legacy/DESIGN-REVIEW.md`.
 
 ## Merge readiness
 

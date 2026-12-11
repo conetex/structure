@@ -10,7 +10,7 @@ Scope: focused test assertions and current-state documentation only.
 
 Close two narrow follow-ups identified after Task 2.3:
 
-1. Remove contradictions in the current-state portions of `FOLLOWUP.md` and `DESIGN-REVIEW.md`, while preserving historical chronology.
+1. Remove contradictions in the current-state portions of `../FOLLOWUP.md` and `DESIGN-REVIEW.md`, while preserving historical chronology.
 2. Use the strict validator's expected-key-set and reachable-node-count capabilities in deletion tests, so successful deletion is checked against an independently known tree state.
 
 Do not redesign or refactor the production deletion algorithm.
@@ -30,13 +30,13 @@ Requirements:
 - Current branch must be exactly `feature/016-delete-any-node`.
 - Initial HEAD must be `58c7cdf2902e5525c0fa90ef37bc01bcc69c75e9` or a descendant of it.
 - If the worktree is dirty, branch is wrong, or history is unexpected, stop and report. Do not reset, stash, clean, discard, or overwrite user changes.
-- Read `../../../../AGENTS.md` and `CONTRIBUTING.md` before making changes.
+- Read `../../../../../../AGENTS.md` and `CONTRIBUTING.md` before making changes.
 
 ## 2. Documentation reconciliation
 
 Review:
 
-- `FOLLOWUP.md`
+- `../FOLLOWUP.md`
 - `DESIGN-REVIEW.md`
 
 Update current-state/status sections so they accurately distinguish:

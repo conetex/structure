@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-06
 - **Scope:** `AbstractTree.delete(K)`, two-child successor transplant, optimistic traversal invalidation, and shared AVL repair
-- **Branch context:** `016-delete-any-node`; see [FOLLOWUP.md](../branches/016-delete-any-node/FOLLOWUP.md)
+- **Branch context:** `016-delete-any-node`; see [FOLLOWUP.md](../branches/.inProgress/016-delete-any-node/FOLLOWUP.md)
 
 ## Context
 
@@ -134,5 +134,5 @@ repair-cursor schedules.
 - [Locking protocol](../architecture/locking-protocol.md)
 - [Optimistic traversal](../architecture/optimistic-traversal.md)
 - [Repair convergence](../architecture/repair-convergence.md)
-- [Design review](../branches/016-delete-any-node/DESIGN-REVIEW.md)
-- [Branch work plan and validation record](../branches/016-delete-any-node/FOLLOWUP.md)
+- [Design review](../branches/.inProgress/016-delete-any-node/legacy/DESIGN-REVIEW.md)
+- [Branch work plan and validation record](../branches/.inProgress/016-delete-any-node/FOLLOWUP.md)

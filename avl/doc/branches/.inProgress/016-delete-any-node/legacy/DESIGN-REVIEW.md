@@ -117,7 +117,7 @@ A simpler cut-before-paste commit can also be used if it shares the same invalid
 The project owner's preference is the staged parent-first order above, so implementation should
 use it unless a deterministic test demonstrates a concrete problem. The staged commit must not
 assign S's final right subtree until S has been cut from P's left edge; doing so before the cut
-would form a cycle. The test/implementation contract in `FOLLOWUP.md` preserves this precise order.
+would form a cycle. The test/implementation contract in `../FOLLOWUP.md` preserves this precise order.
 
 ## Critical optimistic traversal issue: changed key-range boundary
 

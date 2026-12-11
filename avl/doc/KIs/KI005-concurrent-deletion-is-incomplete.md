@@ -116,6 +116,6 @@ See the current [tree architecture](../architecture/architecture.md),
 [locking protocol](../architecture/locking-protocol.md),
 [optimistic traversal](../architecture/optimistic-traversal.md), and
 [repair convergence](../architecture/repair-convergence.md) documents, together with the
-016 branch [design review](../branches/016-delete-any-node/DESIGN-REVIEW.md) and
-[follow-up plan](../branches/016-delete-any-node/FOLLOWUP.md).
+016 branch [design review](../branches/.inProgress/016-delete-any-node/legacy/DESIGN-REVIEW.md) and
+[follow-up plan](../branches/.inProgress/016-delete-any-node/FOLLOWUP.md).
 <!-- END 016-delete-any-node annotation -->

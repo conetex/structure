@@ -97,7 +97,7 @@ combined transplant implementation and is covered by the deterministic successor
 
 ### Phase 0 — Design and contract
 
-- [x] 0.1 Read `../../../../AGENTS.md`, `CONTRIBUTING.md`, current `AvlTree.java`, existing extreme-delete
+- [x] 0.1 Read `../../../../../AGENTS.md`, `CONTRIBUTING.md`, current `AvlTree.java`, existing extreme-delete
   implementation, repair entry/continuation, optimistic search, and test fixtures.
 - [x] 0.2 Validate leaf, one-child, direct-successor, and deeper-successor transplant cases.
 - [x] 0.3 Correct lock order and define the staged parent-first commit at pointer-write level.
@@ -146,7 +146,7 @@ bounded joins. It is included in the 12 focused tests and passed in Task 2.3.
 
 ### Phase 4 — Concurrency validation
 
-Historical planning note: [AGENT-PROMPT-TASK-4.1-4.3.md](AGENT-PROMPT-TASK-4.1-4.3.md)
+Historical planning note: [AGENT-PROMPT-TASK-4.1-4.3.md](legacy/AGENT-PROMPT-TASK-4.1-4.3.md)
 was created before the deterministic schedules were implemented and run. Its original approval
 boundary applied to the then-planned work; the current execution status is recorded in Phase 4
 and the dated implementation/validation update below.
@@ -219,29 +219,29 @@ and the dated implementation/validation update below.
 
 ## Latest execution notes — Phase 5.1 architecture documentation
 
-- Updated `../../architecture/architecture.md` with the arbitrary-key deletion lifecycle, API
+- Updated `../../../architecture/architecture.md` with the arbitrary-key deletion lifecycle, API
   contract, successor identity semantics, repair seeds, range-shrink invalidation, and explicit
   concurrency-validation limits.
-- Updated `../../architecture/tree-structure.md` with detached-target and inclusive-successor
+- Updated `../../../architecture/tree-structure.md` with detached-target and inclusive-successor
   transplant semantics, staged parent-first ordering, and the distinct repair handoff.
-- Updated `../../architecture/locking-protocol.md` with the top-down delete lock order, relation
+- Updated `../../../architecture/locking-protocol.md` with the top-down delete lock order, relation
   revalidation, combined I2 marking, and the currently open concurrent schedules.
-- Updated `../../architecture/optimistic-traversal.md` with the successor old-left-spine
+- Updated `../../../architecture/optimistic-traversal.md` with the successor old-left-spine
   `rangeShrinkGeneration` invalidation and the deterministic key-55 restart scenario.
-- Updated `../../architecture/repair-convergence.md` with delete repair seeds and the distinction
+- Updated `../../../architecture/repair-convergence.md` with delete repair seeds and the distinction
   between the tested arbitrary-delete cases and the restricted extreme-delete cursor handoff.
 - No production source, ADR, KI, or HANDOFF file was changed in this documentation update.
 - No build or test command was run; this was a documentation-only change.
 
 ## Latest execution notes — Phase 5.2 and 5.3
 
-- Appended a closed, dated 016 annotation to `../../KIs/KI005-concurrent-deletion-is-incomplete.md`.
+- Appended a closed, dated 016 annotation to `../../../KIs/KI005-concurrent-deletion-is-incomplete.md`.
   The original KI005 entry and the 015 annotation were preserved. KI005 remains open for the
   explicitly listed concurrency, API-wiring, and iterator/find limitations.
-- Added accepted [ADR-005](../../ADRs/ADR005-arbitrary-key-delete-uses-successor-transplant-and-range-shrink.md)
+- Added accepted [ADR-005](../../../ADRs/ADR005-arbitrary-key-delete-uses-successor-transplant-and-range-shrink.md)
   documenting the arbitrary-key API contract, inclusive in-order successor, staged
   paste-before-cut I2 commit, `rangeShrinkGeneration` invalidation, and repair seeds.
-- Added ADR-005 to `../../ADRs/architecture-decision-records.md`.
+- Added ADR-005 to `../../../ADRs/architecture-decision-records.md`.
 - No production source files were changed. No build or test command was run; these were
   documentation-only changes.
 
@@ -259,12 +259,12 @@ and the dated implementation/validation update below.
   contains no deleted paths relative to `main`; the full changed-file inventory still requires a
   local `git diff` audit before merge.
 - The branch-vs-main inventory includes starter/backup/archive artifacts
-  (`../../../../readme.md`, `module-info.java`). Their intended merge disposition has not been
+  (`../../../../../readme.md`, `module-info.java`). Their intended merge disposition has not been
   confirmed.
 - Existing historical ADR/HANDOFF references in the 015 documents show mechanical ADR-004 link
   updates; KI005 retains its historical content and now has a delimited 016 annotation. A complete
   local integrity audit is still required.
-- Added [AGENT-PROMPT-TASK-5.5.md](AGENT-PROMPT-TASK-5.5.md) for the final local diff, artifact,
+- Added [AGENT-PROMPT-TASK-5.5.md](legacy/AGENT-PROMPT-TASK-5.5.md) for the final local diff, artifact,
   historical-log, link, and worktree audit. No merge tag or merge was created.
 - Phase 5.5 remains open until that audit and owner disposition of the artifacts are complete.
 

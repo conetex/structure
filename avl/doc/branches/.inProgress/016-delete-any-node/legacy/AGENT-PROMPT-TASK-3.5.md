@@ -3,7 +3,7 @@
 ## Context
 
 Work only on branch `feature/016-delete-any-node`, merge number `016`.
-Read `../../../../AGENTS.md`, `CONTRIBUTING.md`, `../..`, and
+Read `../../../../../../AGENTS.md`, `CONTRIBUTING.md`, `../..`, and
 `DESIGN-REVIEW.md` before editing.
 
 The current production source is the post-merge-015 `AvlTree.java`. The branch has a deterministic,
@@ -45,17 +45,17 @@ combined structural commit in a later task.
    that rotations currently shrink ranges; a deeper in-order successor transplant will also shrink
    ranges along the old left spine, and its generation increments will be implemented together with
    the transplant commit in a later task:
-   - `../../architecture/architecture.md`
-   - `../../architecture/optimistic-traversal.md`
-   - `../../architecture/locking-protocol.md`
-   - `../../architecture/locking-at-insert-path.md`
-   - `../../architecture/locking-interleavings.puml`
+   - `../../../../architecture/architecture.md`
+   - `../../../../architecture/optimistic-traversal.md`
+   - `../../../../architecture/locking-protocol.md`
+   - `../../../../architecture/locking-at-insert-path.md`
+   - `../../../../architecture/locking-interleavings.puml`
 6. Update `DESIGN-REVIEW.md` and `FOLLOWUP.md` to reflect the
    completed metadata refactoring only after the code/documentation changes are made.
 
 ## Historical-document rule
 
-`../../../../CONTRIBUTING.md` defines ADRs, KI files, and HANDOFF files as historical log entries whose content
+`../../../../../../CONTRIBUTING.md` defines ADRs, KI files, and HANDOFF files as historical log entries whose content
 must not be rewritten. Do not edit historical ADR/KI/HANDOFF documents, archived branch records,
 or `../..` merely to remove the old identifier. Their use of `downRotationGeneration` is
 historically correct for the revision they document. Current source and active architecture docs
@@ -70,7 +70,7 @@ identifier when explaining the rename.
 - Do not modify `deleteSmallestDescendant()` or `deleteLargestDescendant()`.
 - Do not change public APIs, repair convergence, I2 semantics, or lock ordering.
 - Do not change test sources or module reflection access.
-- Do not run tests. `../../../../AGENTS.md` requires the owner to approve test scope first.
+- Do not run tests. `../../../../../../AGENTS.md` requires the owner to approve test scope first.
 
 ## Compile check
 

@@ -3,7 +3,7 @@
 ## Goal
 
 Close the deterministic concurrency-validation gaps in Phase 4 of
-`FOLLOWUP.md`. Work only on
+`../FOLLOWUP.md`. Work only on
 `feature/016-delete-any-node`. This task covers delete-vs-delete conflicts, delete-vs-insert /
 delete-vs-rotation conflicts beyond the already-tested successor-range boundary, and optimistic
 tree-level lookups overlapping a transplant.
@@ -20,7 +20,7 @@ separate explicit approval.
   `75c9b9ab7a0577556f744c6a2b2fa006f6e8a014`.
   Verify the actual local and remote branch heads before editing; stop if the branch differs or
   contains unreviewed new commits.
-- Read `../../../../AGENTS.md`, `CONTRIBUTING.md`, `FOLLOWUP.md`, `DESIGN-REVIEW.md`, and
+- Read `../../../../../../AGENTS.md`, `CONTRIBUTING.md`, `FOLLOWUP.md`, `DESIGN-REVIEW.md`, and
   `HANDOFF.md`.
 - Inspect the current implementation, existing test fixtures/hooks, locking/version protocol,
   optimistic search and lookup APIs, rotation repair, and strict quiescent validator before
@@ -36,7 +36,7 @@ separate explicit approval.
    for approval before execution.
 4. No Map/Set `remove`, `clear`, or bulk-removal API wiring; no unrelated refactoring.
 5. Do not change historical ADR/KI/HANDOFF entries except for a clearly delimited append-only
-   annotation if genuinely required by `../../../../CONTRIBUTING.md`. Prefer updating FOLLOWUP and the current
+   annotation if genuinely required by `../../../../../../CONTRIBUTING.md`. Prefer updating FOLLOWUP and the current
    branch task report only.
 6. Do not change merge tags, merge the branch, or push to `main`.
 7. Do not weaken assertions, validators, locking, I2 marking, or range-shrink invalidation merely
@@ -142,14 +142,14 @@ After tests and any source changes are prepared:
 
 1. Run `git diff --check`.
 2. Run `mvn -DskipTests package` only if source changes require the compile check (per
-   `../../../../AGENTS.md`); this does not authorize JUnit execution.
+   `../../../../../../AGENTS.md`); this does not authorize JUnit execution.
 3. Report the exact proposed JUnit classes/methods and exact Maven command to the owner.
 4. Wait for explicit approval before running those tests.
 5. Do not run stress or full-suite tests under any circumstances in this task.
 
 ## Documentation and completion criteria
 
-Update Phase 4.1–4.3 checkboxes in `FOLLOWUP.md` only for schedules actually implemented and
+Update Phase 4.1–4.3 checkboxes in `../FOLLOWUP.md` only for schedules actually implemented and
 owner-approved tests actually passed. Distinguish:
 - test implemented;
 - test compiled;
@@ -157,7 +157,7 @@ owner-approved tests actually passed. Distinguish:
 - test not executed / blocked.
 
 Do not mark all of Phase 4 complete: 4.4 remains pending separate stress approval. Update
-`HANDOFF.md` only if necessary and in accordance with the append-only historical-log rule; do not
+`../HANDOFF.md` only if necessary and in accordance with the append-only historical-log rule; do not
 rewrite its existing historical content.
 
 At completion report:
