@@ -132,3 +132,9 @@ successor itself for a direct successor. All mutation locks are released before 
 This arbitrary-delete repair handoff is distinct from the restricted extreme-descendant cursor
 retirement handoff described above; not every concurrent cursor-retirement schedule has yet been
 validated.
+
+## KI010 extraction-path ownership and identity update (2026-12-11)
+
+The old description of a complete I2-marked commit is superseded for deep arbitrary-key transplantation. The successor/predecessor extraction spine is stable-locked top-down, with intermediate nodes left structurally unmarked during acquisition. The critical pointer owners (deleted target and parent, extracted extreme and former extreme parent) stay marked through the transplant and the subsequent **sequential** mark/RSG-increment/unmark of each affected intermediate spine node. Critical marks and stable locks release only after all range invalidation is complete. This preserves the identity of the promoted extreme and the detached target, including the latter's retained key, value and pre-delete height. The shared AVL repair then runs using the existing seed rules.
+
+No key/value copying, root-wide structural gate, or simultaneous whole-spine marking was added. The implementation passed targeted successor/predecessor, duplicate-insert, rotation-before-extraction and overlapping-delete tests; this does not prove every concurrent schedule.

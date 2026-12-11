@@ -2,7 +2,7 @@
 
 You are working in merge branch `feature/016-delete-any-node` of the Java repository.
 
-Before changing anything, read `../../../../../../AGENTS.md` and `CONTRIBUTING.md`. Project language is English.
+Before changing anything, read `../../../../../AGENTS.md` and `CONTRIBUTING.md`. Project language is English.
 
 ## Scope
 
@@ -33,6 +33,6 @@ Construct fixtures with reciprocal parent pointers. Keep tests deterministic and
 
 - Do not modify `AvlTree.java` or other production sources.
 - Do not implement two-child deletion in this task.
-- Do not run JUnit tests; `../../../../../../AGENTS.md` requires the owner to approve test scope first.
+- Do not run JUnit tests; `../../../../../AGENTS.md` requires the owner to approve test scope first.
 - Do not run a full build unless requested.
 - Report files changed, coverage, assumptions, and any issue with the proposed API.

@@ -12,7 +12,7 @@ git rev-parse HEAD
 ```
 Confirm the checked-out branch. Compare the local source with the current tracked branch. If the worktree is based on Merge 015 or otherwise stale, stop and report; do not reset, checkout, or discard changes without authorization.
 
-Read `../../../../../../AGENTS.md`, `CONTRIBUTING.md`, `../..`, and `DESIGN-REVIEW.md`.
+Read `../../../../../AGENTS.md`, `CONTRIBUTING.md`, `../..`, and `DESIGN-REVIEW.md`.
 
 ## A. Selective ZIP integration
 

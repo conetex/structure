@@ -38,7 +38,7 @@ The plan is based on `main` as inspected on 2026-12-05.
 4. Repair is shared convergence. The reusable local mechanisms are `repairLocalIteration`, `lockChildrenAndRebalance`, `rebalanceWithLockedChildren`, and the four `rotate*Locked` methods.
 5. The current `rebalanceRepairWithWriteLocksImpl` enables conditional early termination through `earlyRepairExitAllowed()`. The production default is `true`. This is **not** an unconditional stop after the first rotation. There are two distinct completion mechanisms: the outer loop's run-level stop at a `consistentUnchanged` node after a change and an upward continuation, provided no repair obligation was deferred; and local completion when `repairLocalIteration` returns no next target because `hasOutstandingRepair` finds no remaining local/parent obligation after a rotation.
 6. `consistentUnchanged` is stronger than “the stored height is unchanged”: `repairLocalIterationWithParentAndCurrentMonitors` only reports it when the recomputed height equals the stored height **and** the current node is AVL-balanced. An unchanged height with an invalid balance still enters local rebalance.
-7. [KI005](../../KIs/KI005-concurrent-deletion-is-incomplete.md) correctly requires deletion-specific arguments for decreasing heights, I2, and I4. Task 0.5 establishes that the repair predicates are direction-neutral. For the restricted extreme-descendant scope, a repair cursor retired by a later extreme deletion is superseded by that deletion's repair at the cursor's former parent; this requires the retired node's `parent` to be cleared under lock. This is a scoped handoff, not a general retirement/redirect protocol. Optimistic traversal after retirement still needs separate validation.
+7. [KI005](../../KIs/solved/KI005-concurrent-deletion-is-incomplete.md) correctly requires deletion-specific arguments for decreasing heights, I2, and I4. Task 0.5 establishes that the repair predicates are direction-neutral. For the restricted extreme-descendant scope, a repair cursor retired by a later extreme deletion is superseded by that deletion's repair at the cursor's former parent; this requires the retired node's `parent` to be cleared under lock. This is a scoped handoff, not a general retirement/redirect protocol. Optimistic traversal after retirement still needs separate validation.
 8. The root is represented by a self-parented `RootSentinel`; the real root is its `right` child. Repair ascends through the live parent chain and stops above this sentinel unless a proven earlier termination applies.
 
 ## Shared height-propagation model
@@ -60,7 +60,7 @@ Relevant source and design documents:
 - [`locking-at-insert-path.md`](../../architecture/locking-at-insert-path.md)
 - [`ADR002: structural marking`](../../ADRs/ADR002-structural-marking-only-for-pointer-writes.md)
 - [`ADR003: early repair termination`](../../ADRs/ADR003-early-repair-termination.md)
-- [`KI005: incomplete deletion`](../../KIs/KI005-concurrent-deletion-is-incomplete.md)
+- [`KI005: incomplete deletion`](../../KIs/solved/KI005-concurrent-deletion-is-incomplete.md)
 
 ## Confirmed operation contract baseline
 
@@ -440,7 +440,7 @@ _Add verified test-fixture paths, owner decisions, approved protocol details, an
 
 ### 2026-12-06 — Task 5.2: known-issue and architecture-decision updates
 
-- Appended a closed, merge-marked annotation to `../../KIs/KI005-concurrent-deletion-is-incomplete.md`. The original historical text was preserved. The annotation records the verified extreme-descendant deletion scope, explains that repair termination is conditional and direction-neutral (not a first-rotation stop), and explicitly leaves KI005 open for arbitrary-key/two-child deletion and unsupported APIs.
+- Appended a closed, merge-marked annotation to `../../KIs/solved/KI005-concurrent-deletion-is-incomplete.md`. The original historical text was preserved. The annotation records the verified extreme-descendant deletion scope, explains that repair termination is conditional and direction-neutral (not a first-rotation stop), and explicitly leaves KI005 open for arbitrary-key/two-child deletion and unsupported APIs.
 - Appended a closed, merge-marked follow-up annotation to `../../ADRs/ADR003-early-repair-termination.md`, preserving its original insert-era decision and evidence.
 - Added `../..` as the accepted durable decision for the restricted deletion scope, reuse of shared repair, I2/I4 protocol, retired-cursor handoff, and traversal/API boundaries.
 - Updated `../../KIs/known-issues.md` and `../..` indexes. Updated `../..` to record the owner-reported green Task 4.3 run and to link the correct ADR files.

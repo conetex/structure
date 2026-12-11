@@ -19,7 +19,7 @@ The concurrent AVL tree separates optimistic search, structural commit, and shar
 
 ## Source audit (semantic content, not branch-byte-verified)
 
-In `avl/src/main/java/com/conetex/structure/avl/AvlTree.java` as rendered from SharePoint:
+In `../../../src/main/java/com/conetex/structure/avl/AvlTree.java` as rendered from SharePoint:
 
 - `Node.optimisticSearch`: `false` for an empty root edge at lines 113-115; `false` for an empty selected child at lines 221-223. The latter path checks current/expected-parent structural versions but does not directly compare the retained `expectedCurrentRangeShrinkGeneration` with the live current generation at the terminal decision.
 - `AbstractTree.delete`: returns `null` on negative initial search (lines 1867-1869), and after a negative fresh search when a found candidate was detached (lines 1877-1883).
@@ -109,7 +109,7 @@ Keep production code unchanged until this trace is established.
 
 ### Branch objective and relationship to other work
 
-- Branch: `feature/017-protocol-investigation`. Investigate and eventually resolve KI010 (`avl/doc/KIs/KI010-delete-isnt-concurrancy-ready.md`).
+- Branch: `feature/017-protocol-investigation`. Investigate and eventually resolve KI010 (`../../KIs/solved/KI010-delete-isnt-concurrancy-ready.md`).
 - `feature/016-delete-any-node` is unfinished; its documentation must not be assumed to describe all implemented behavior. Source snapshots and observed tests take precedence.
 - Architectural goal: keep local optimistic progress after rotations/transplants when valid, without global root locking or unconditional root restarts. Production dependency restriction: ADR-006.
 

@@ -1,8 +1,5 @@
 # KI005: deletion is incomplete
 
-
-**Status:** Open; outside insert/repair scope.
-
 `deleteRecursiveNEW` is a placeholder and is not covered by the documented insert/repair guarantees.
 
 **Note (branch 011):** Several insert-side arguments now assume insert-only operation; deletion needs its own argument for each:
@@ -11,7 +8,7 @@
 - Invariants I2 (marking only around child-pointer writes) and I4 (repair obligation) must be re-validated for every deletion pointer write.
 - Optimistic traversal assumes stable node identity without retirement.
 
-See [ADR-early-repair-termination.md](../ADRs/ADR003-early-repair-termination.md).
+See [ADR-early-repair-termination.md](../../ADRs/ADR003-early-repair-termination.md).
 
 ## Entry template
 
@@ -53,7 +50,7 @@ KI005 remains **Open** for general deletion. The following are not established b
 - a generic node-retirement/redirect protocol beyond the restricted extreme-descendant cursor handoff;
 - concurrent safety of direct recursive `Node.find()` or live `AvlMap` iterators (these require external synchronization with structural mutation).
 
-See [ADR-004](../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md), [ADR003](../ADRs/ADR003-early-repair-termination.md), and the current [repair convergence](../architecture/repair-convergence.md) and [optimistic traversal](../architecture/optimistic-traversal.md) documentation.
+See [ADR-004](../../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md), [ADR003](../../ADRs/ADR003-early-repair-termination.md), and the current [repair convergence](../../architecture/repair-convergence.md) and [optimistic traversal](../../architecture/optimistic-traversal.md) documentation.
 <!-- END 015-delete-extreme-descendants annotation -->
 
 
@@ -112,10 +109,21 @@ concurrent executions. In particular, the following remain to be validated or im
 The 015 extreme-descendant cursor-retirement handoff must not be generalized to arbitrary two-child
 deletion without a separate proof and dedicated interleaving tests.
 
-See the current [tree architecture](../architecture/architecture.md),
-[locking protocol](../architecture/locking-protocol.md),
-[optimistic traversal](../architecture/optimistic-traversal.md), and
-[repair convergence](../architecture/repair-convergence.md) documents, together with the
-016 branch [design review](../branches/.inProgress/016-delete-any-node/legacy/DESIGN-REVIEW.md) and
-[follow-up plan](../branches/.inProgress/016-delete-any-node/FOLLOWUP.md).
+See the current [tree architecture](../../architecture/architecture.md),
+[locking protocol](../../architecture/locking-protocol.md),
+[optimistic traversal](../../architecture/optimistic-traversal.md), and
+[repair convergence](../../architecture/repair-convergence.md) documents, together with the
+016 branch [design review](../../branches/016-delete-any-node/legacy/DESIGN-REVIEW.md) and
+[follow-up plan](../../branches/016-delete-any-node/FOLLOWUP.md).
 <!-- END 016-delete-any-node annotation -->
+<!-- BEGIN 016 annotation: 2026-12-11, KI010 validation update -->
+### 016 follow-up: KI010 transplant correction (2026-12-11)
+
+This annotation preserves the earlier 015 and 016 historical assessments. KI010 investigation subsequently confirmed three deterministic defects in the original deep-transplant protocol: false-negative deletion after deep successor promotion, the symmetric predecessor case, and duplicate insertion when successor 60 had inward child 62.
+
+The selected correction stabilizes the full straight extraction path with top-down `lockStructureStable()` ownership. Intermediate spine nodes remain available to optimistic readers during path acquisition. The transplant retains critical structural markings while the writer sequentially marks/increments RSG/unmarks every affected intermediate spine node, before releasing the critical marks and locks. This differs from the earlier all-spine-marked commit description. The public detached-node contract and shared repair remain unchanged.
+
+Owner-reported validation after the correction includes the three original regressions, 27 existing rotation/repair tests, a rotation-before-extraction test, overlapping deep deletions, a temporary instrumented stable-lock-contention test, and bounded mixed-operation stress. Temporary global production test hooks were removed afterward; the final reported six-test focused run passed (6 run, 0 failures/errors/skips). These are bounded results, not proof of all schedules or a full test-suite run.
+
+**KI005 remains open** for unimplemented map/collection removal APIs, direct recursive find/live iterator guarantees and broader concurrency/linearizability/liveness obligations. A separate **unconfirmed** update-after-delete lost-update hypothesis is tracked as KI011; it is not established by these tests.
+<!-- END 016 annotation: 2026-12-11 -->

@@ -3,7 +3,7 @@
 ## Context
 
 Work only on branch `feature/016-delete-any-node`, merge number `016`.
-Read `../../../../../../AGENTS.md`, `CONTRIBUTING.md`, `FOLLOWUP.md`, and `DESIGN-REVIEW.md` first.
+Read `../../../../../AGENTS.md`, `CONTRIBUTING.md`, `FOLLOWUP.md`, and `DESIGN-REVIEW.md` first.
 The deterministic regression test is:
 
 `src/test/java/com/conetex/structure/avl/test/AvlTreeSuccessorRangeShrinkInterleavingTest.java`
@@ -44,7 +44,7 @@ increments. Those are part of the combined successor-transplant commit in the fo
 - Keep top-down lock acquisition and reverse-order release unchanged.
 - Update Javadocs that currently describe the field as rotation-only.
 - Do not run tests until the project owner approves the test scope. Compile checks may be run after
-  `src/` changes as allowed by `../../../../../../AGENTS.md`.
+  `src/` changes as allowed by `../../../../../AGENTS.md`.
 
 ## Acceptance criteria
 

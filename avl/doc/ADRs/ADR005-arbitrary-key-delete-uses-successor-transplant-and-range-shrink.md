@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-06
 - **Scope:** `AbstractTree.delete(K)`, two-child successor transplant, optimistic traversal invalidation, and shared AVL repair
-- **Branch context:** `016-delete-any-node`; see [FOLLOWUP.md](../branches/.inProgress/016-delete-any-node/FOLLOWUP.md)
+- **Branch context:** `016-delete-any-node`; see [FOLLOWUP.md](../branches/016-delete-any-node/FOLLOWUP.md)
 
 ## Context
 
@@ -128,11 +128,24 @@ repair-cursor schedules.
 
 ## Verification references
 
-- [Known issue KI005](../KIs/KI005-concurrent-deletion-is-incomplete.md)
+- [Known issue KI005](../KIs/solved/KI005-concurrent-deletion-is-incomplete.md)
 - [Tree architecture](../architecture/architecture.md)
 - [Tree structure](../architecture/tree-structure.md)
 - [Locking protocol](../architecture/locking-protocol.md)
 - [Optimistic traversal](../architecture/optimistic-traversal.md)
 - [Repair convergence](../architecture/repair-convergence.md)
-- [Design review](../branches/.inProgress/016-delete-any-node/legacy/DESIGN-REVIEW.md)
-- [Branch work plan and validation record](../branches/.inProgress/016-delete-any-node/FOLLOWUP.md)
+- [Design review](../branches/016-delete-any-node/legacy/DESIGN-REVIEW.md)
+- [Branch work plan and validation record](../branches/016-delete-any-node/FOLLOWUP.md)
+<!-- BEGIN 016 annotation: 2026-12-11, KI010 protocol correction -->
+### 016 annotation: delayed extraction-spine invalidation (2026-12-11)
+
+The earlier staged-commit and spine-marking descriptions above are historical design records. Subsequent KI010 deterministic tests exposed false-negative deletion for both deep successor and deep predecessor transplantation, and duplicate insertion when the promoted successor had an inward child. The owner selected a refinement of the original complete-extraction-path proposal (Idea 4).
+
+For deep successor or predecessor extraction, the implementation now acquires stable structural ownership **top-down along the complete straight extraction path** while leaving intermediate spine nodes structurally unmarked. The transplantation retains critical odd structure versions on the deleted target, its parent, the extreme node and its immediate former parent. **After transplantation**, the writer sequentially marks each affected intermediate spine node, increments its `rangeShrinkGeneration`, and unmarks it. All required invalidation completes before critical markings and stable ownership are released. These steps occur one node at a time; there is no atomic simultaneous marking of the entire path. Shared AVL repair starts after mutation locks are released.
+
+This update supersedes the historical claim that the complete old spine remains I2-marked throughout the pointer commit; it does **not** supersede the detached-node return contract, identity preservation or the shared repair handoff. The predecessor direction is symmetric. Exception cleanup for nested markings and the successor's inward child was strengthened. Temporary global test hooks used to observe lock contention were subsequently removed.
+
+Owner-reported validation: three original KI010 regressions, 27 existing rotation/repair tests, rotation-before-extraction, overlapping deep deletion, stable-lock contention while hooks were installed, and bounded mixed-operation stress passed in targeted runs. After hook removal, a focused six-test run passed. These results are not a formal concurrency/linearizability proof or a full-suite run. Remaining concerns include fatal errors during a partially completed pointer commit, unproven general liveness, and the separately suspected KI011 lost-update race.
+
+See the 016 branch HANDOFF/FOLLOWUP and `KI011-concurrent-update-after-delete-may-be-lost.md` for status and follow-up.
+<!-- END 016 annotation: 2026-12-11 -->

@@ -222,3 +222,9 @@ concurrent execution; KI005 remains open for broader guarantees and API/iterator
   ### Why interruption does not cancel acquisition
 
   The current protocol treats structure acquisition as part of an operation that must reach a cleanup-safe ownership boundary. An interrupt observed while waiting is remembered, acquisition continues, and interrupt status is restored after ownership is obtained. This avoids introducing a partially cancelled acquisition path into publication or repair cleanup. Changing this policy requires an explicit cancellation contract for every caller.
+
+## KI010: delayed sequential extraction-spine invalidation (2026-12-11)
+
+This section supersedes the earlier arbitrary-key deletion statement that all old-spine nodes stay I2-marked for the entire commit. The deep extraction path is acquired with `lockStructureStable()` top-down, validating each child relation; intermediate nodes retain even versions during acquisition. The target parent, target, extreme and extreme's former parent are the critical marked nodes. The transplant occurs while they remain marked. Then each other old-spine node is individually marked, its `rangeShrinkGeneration` incremented, and unmarked. Only after every required increment do the critical markings end and all stable locks release. Direct-successor deletion has no deeper extraction spine. The predecessor direction is symmetric.
+
+I2 continues to mean odd version during child-pointer writes **or** RSG increments; stable ownership alone does not mark a node. The operation is a sequence of node-local steps, not one atomic multi-node mark. The existing shared repair starts after mutation locks release. Temporary test-only global hooks introduced to observe contention were removed before the final focused regression run.

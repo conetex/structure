@@ -61,3 +61,24 @@ Coding agents should also observe these rules.
           doc/architecture merged. a "post-documentation" of already merged changes by branches such as
           "004-documentLocks" and "009-document-architecture" are no longer appropriate.  
           The need to re-document must be avoided
+
+
+
+
+### Merge number and branch naming
+
+The merge number is assigned by the project owner when the branch
+is created and is encoded in the branch name.
+
+For example:
+- feature/016-delete-any-node has merge number 016.
+- feature/017-protocol-investigation has merge number 017.
+
+The merge number must not be recalculated or inferred from Git
+history, tags, or the current state of main.
+
+Git history and merge tags are used only to verify that the
+preceding merge has been completed before performing the next merge.
+
+The assigned merge number remains unchanged throughout the
+branch's lifetime.

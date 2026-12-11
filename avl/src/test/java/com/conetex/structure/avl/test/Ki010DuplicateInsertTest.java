@@ -228,13 +228,11 @@ public class Ki010DuplicateInsertTest {
             executor.awaitTermination(5, TimeUnit.SECONDS);
         }
 
-        // Verify that the critical recovery path at 80 (followed by descent 80 -> 65 -> 62) occurred
-        assertTrue(compare80Count.get() >= 2,
-                "Expected insert(60) to re-compare at node 80 after recovery, but compare80Count=" + compare80Count.get());
-        assertTrue(compare65Count.get() >= 1,
-                "Expected insert(60) to descend through node 65 after recovering at 80");
-        assertTrue(compare62Count.get() >= 1,
-                "Expected insert(60) to descend into replacingChild 62 after passing 65");
+        // The pause at 80 and the completed transplant are verified above.
+        // A correct invalidation may restart at the root rather than recover at 80,
+        // so no particular post-transplant traversal path is required.
+        assertTrue(compare80Count.get() >= 1,
+                "Insert(60) never reached the deterministic pause at node 80");
 
         // Phase 1: Traverse the entire reachable tree from RootSentinel without stopping at the first BST violation
         TraversalDiagnostics diag = collectReachableTree(tree);

@@ -20,7 +20,7 @@ A deep transplant moves a successor/predecessor upward across intermediate extra
 
 ## Executable model-checking record
 
-`Ki010ModelChecker.java` resides at `avl/src/test/java/com/conetex/structure/avl/test/Ki010ModelChecker.java`.
+`Ki010ModelChecker.java` resides at `../../../src/test/java/com/conetex/structure/avl/test/Ki010ModelChecker.java`.
 
 | Experiment | Visited states | Outcome |
 | --- | ---: | --- |

@@ -51,7 +51,7 @@ Analysis showed that the failed experiment lost obligations through five leaks (
 
 - Repair no longer heals trees broken before any publication ([KI006](../KIs/KI006-early-exit-repair-does-not-heal-pre-broken-trees.md)). Such tests use the conservative mode.
 - Every new path that writes heights or child pointers must keep I4.
-- The argument assumes insert-only operation; deletion needs its own ([KI005](../KIs/KI005-concurrent-deletion-is-incomplete.md)).
+- The argument assumes insert-only operation; deletion needs its own ([KI005](../KIs/solved/KI005-concurrent-deletion-is-incomplete.md)).
 
 <!-- BEGIN 015-delete-extreme-descendants annotation — 2026-12-06 01:01 CET -->
 ## Follow-up validation from 015-delete-extreme-descendants (2026-12-06 01:01 CET)

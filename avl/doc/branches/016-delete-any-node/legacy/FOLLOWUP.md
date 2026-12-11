@@ -97,7 +97,7 @@ combined transplant implementation and is covered by the deterministic successor
 
 ### Phase 0 — Design and contract
 
-- [x] 0.1 Read `../../../../../AGENTS.md`, `CONTRIBUTING.md`, current `AvlTree.java`, existing extreme-delete
+- [x] 0.1 Read `../../../../../AGENTS.md`, `../../../../../CONTRIBUTING.md`, current `AvlTree.java`, existing extreme-delete
   implementation, repair entry/continuation, optimistic search, and test fixtures.
 - [x] 0.2 Validate leaf, one-child, direct-successor, and deeper-successor transplant cases.
 - [x] 0.3 Correct lock order and define the staged parent-first commit at pointer-write level.
@@ -235,7 +235,7 @@ and the dated implementation/validation update below.
 
 ## Latest execution notes — Phase 5.2 and 5.3
 
-- Appended a closed, dated 016 annotation to `../../../KIs/KI005-concurrent-deletion-is-incomplete.md`.
+- Appended a closed, dated 016 annotation to `../../../KIs/solved/KI005-concurrent-deletion-is-incomplete.md`.
   The original KI005 entry and the 015 annotation were preserved. KI005 remains open for the
   explicitly listed concurrency, API-wiring, and iterator/find limitations.
 - Added accepted [ADR-005](../../../ADRs/ADR005-arbitrary-key-delete-uses-successor-transplant-and-range-shrink.md)
@@ -259,7 +259,7 @@ and the dated implementation/validation update below.
   contains no deleted paths relative to `main`; the full changed-file inventory still requires a
   local `git diff` audit before merge.
 - The branch-vs-main inventory includes starter/backup/archive artifacts
-  (`../../../../../readme.md`, `module-info.java`). Their intended merge disposition has not been
+  (`../../../../readme.md`, `module-info.java`). Their intended merge disposition has not been
   confirmed.
 - Existing historical ADR/HANDOFF references in the 015 documents show mechanical ADR-004 link
   updates; KI005 retains its historical content and now has a delimited 016 annotation. A complete

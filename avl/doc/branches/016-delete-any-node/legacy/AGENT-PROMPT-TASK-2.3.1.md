@@ -30,7 +30,7 @@ Requirements:
 - Current branch must be exactly `feature/016-delete-any-node`.
 - Initial HEAD must be `58c7cdf2902e5525c0fa90ef37bc01bcc69c75e9` or a descendant of it.
 - If the worktree is dirty, branch is wrong, or history is unexpected, stop and report. Do not reset, stash, clean, discard, or overwrite user changes.
-- Read `../../../../../../AGENTS.md` and `CONTRIBUTING.md` before making changes.
+- Read `../../../../../AGENTS.md` and `CONTRIBUTING.md` before making changes.
 
 ## 2. Documentation reconciliation
 

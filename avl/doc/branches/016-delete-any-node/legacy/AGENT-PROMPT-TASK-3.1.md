@@ -2,7 +2,7 @@
 
 You are working in merge branch `feature/016-delete-any-node`.
 
-Read `../../../../../../AGENTS.md`, `CONTRIBUTING.md`, `../..`, and
+Read `../../../../../AGENTS.md`, `CONTRIBUTING.md`, `../..`, and
 `DESIGN-REVIEW.md` before editing.
 
 ## Scope

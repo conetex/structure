@@ -77,7 +77,7 @@ Direct recursive `Node.find()` and live `AvlMap` iterators are not made safe for
 
 ## Verification references
 
-- [Known issue KI005](../KIs/KI005-concurrent-deletion-is-incomplete.md)
+- [Known issue KI005](../KIs/solved/KI005-concurrent-deletion-is-incomplete.md)
 - [ADR003: conditional early repair termination](ADR003-early-repair-termination.md)
 - [Architecture overview](../architecture/architecture.md)
 - [Locking protocol](../architecture/locking-protocol.md)

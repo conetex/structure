@@ -58,4 +58,4 @@ For an existing key, `insertOrReplace` invokes the factory without any structure
 
 ### Collection views
 
-`AvlMap` and `AvlSet` implement `Map` and `Set` for the operations that do not need deletion. `remove`, `clear`, `removeAll` and `retainAll` throw `UnsupportedOperationException` until deletion exists ([KI005](../KIs/KI005-concurrent-deletion-is-incomplete.md)). `keySet()`, `values()` and `entrySet()` return unmodifiable snapshots in ascending key order, not live views. `AvlSet.add` checks for presence and then inserts, so two concurrent adds of the same new key can both return `true`; the tree contains the key once.
+`AvlMap` and `AvlSet` implement `Map` and `Set` for the operations that do not need deletion. `remove`, `clear`, `removeAll` and `retainAll` throw `UnsupportedOperationException` until deletion exists ([KI005](../KIs/solved/KI005-concurrent-deletion-is-incomplete.md)). `keySet()`, `values()` and `entrySet()` return unmodifiable snapshots in ascending key order, not live views. `AvlSet.add` checks for presence and then inserts, so two concurrent adds of the same new key can both return `true`; the tree contains the key once.

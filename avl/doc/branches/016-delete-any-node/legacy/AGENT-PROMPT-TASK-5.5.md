@@ -12,7 +12,7 @@ behavior. Determine whether the branch is ready for owner review and the planned
 - Branch: `feature/016-delete-any-node`
 - The latest known remote HEAD before this prompt was created is
   `22e81275b1f43d06e8a7fd9dc01c4ffc09174ea6`. Re-read origin and report the actual starting HEAD.
-- Read `../../../../../../AGENTS.md` and `CONTRIBUTING.md` first.
+- Read `../../../../../AGENTS.md` and `CONTRIBUTING.md` first.
 - Read `../FOLLOWUP.md`, `DESIGN-REVIEW.md`, and `HANDOFF.md`.
 
 ## Hard scope restrictions
@@ -23,7 +23,7 @@ behavior. Determine whether the branch is ready for owner review and the planned
    stress test without separate owner approval.
 4. Do not create or apply the merge tag, merge the branch, or push to `main`.
 5. Do not delete, rename, or rewrite historical ADR, KI, or HANDOFF log entries. Any required
-   annotation must be append-only and must follow `../../../../../../CONTRIBUTING.md`.
+   annotation must be append-only and must follow `../../../../../CONTRIBUTING.md`.
 6. Do not delete branch artifacts or backup/archive files without owner approval. Identify and
    report them for an explicit decision.
 
@@ -48,7 +48,7 @@ Review every changed file, not just the latest commit. Group changes into:
 - starter-package, backup, or archive artifacts.
 
 The previously observed branch-vs-main inventory included these additional top-level artifacts:
-- `../../../../../../readme.md`.
+- `../../../../../readme.md`.
 
 ### 3. Historical-document integrity
 

@@ -4,8 +4,8 @@ You are working in merge branch `feature/016-delete-any-node` (merge number `016
 
 Before editing, read:
 
-- `../../../../../../AGENTS.md`
-- `../../../../../../CONTRIBUTING.md`
+- `../../../../../AGENTS.md`
+- `../../../../../CONTRIBUTING.md`
 - `../FOLLOWUP.md`
 - `DESIGN-REVIEW.md`
 - `src/main/java/com/conetex/structure/avl/AvlTree.java`
@@ -169,7 +169,7 @@ pending until Phase 3.
 - Do not modify `AvlMap.remove`, `AvlMap.clear`, `clear`, or collection APIs.
 - Do not introduce a tree-wide lock.
 - Preserve the existing `deleteSmallestDescendant()` and `deleteLargestDescendant()` behavior.
-- Do not run JUnit tests. `../../../../../../AGENTS.md` requires owner approval of the test scope first.
+- Do not run JUnit tests. `../../../../../AGENTS.md` requires owner approval of the test scope first.
 - After source changes, run an appropriate compile check only (for example
   `mvn -DskipTests package`) and report its result.
 - Keep all comments and documentation in English.

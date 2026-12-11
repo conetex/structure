@@ -1,6 +1,6 @@
 # Handoff: Merge `015-delete-extreme-descendants` into `main`
 
-> Branch work plan and post-merge follow-up: [`FOLLOWUP.md`](FOLLOWUP.md). The decision to reuse the existing repair algorithm is recorded in [ADR-004](../../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md). General deletion remains open under [KI005](../../KIs/KI005-concurrent-deletion-is-incomplete.md).
+> Branch work plan and post-merge follow-up: [`FOLLOWUP.md`](FOLLOWUP.md). The decision to reuse the existing repair algorithm is recorded in [ADR-004](../../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md). General deletion remains open under [KI005](../../KIs/solved/KI005-concurrent-deletion-is-incomplete.md).
 
 ## 1. Merge identity and repository checks
 
@@ -89,7 +89,7 @@ The following inventory is the comparison of the Task 5.2 project snapshot again
 - `../../architecture/optimistic-traversal.md`
 - `../../architecture/repair-convergence.md`
 - `../../architecture/tree-structure.md`
-- `../../KIs/KI005-concurrent-deletion-is-incomplete.md` — append-only, merge-marked annotation; original historical entry preserved.
+- `../../KIs/solved/KI005-concurrent-deletion-is-incomplete.md` — append-only, merge-marked annotation; original historical entry preserved.
 - `../../KIs/known-issues.md` — issue index.
 - `../../ADRs/ADR003-early-repair-termination.md` — append-only, merge-marked annotation; original historical decision preserved.
 - `../..` — new accepted decision record.
@@ -136,7 +136,7 @@ During implementation, production sources were compiled with `javac --release 18
 
 - [FOLLOWUP.md](FOLLOWUP.md)
 - [ADR-004](../../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md)
-- [KI005](../../KIs/KI005-concurrent-deletion-is-incomplete.md)
+- [KI005](../../KIs/solved/KI005-concurrent-deletion-is-incomplete.md)
 - [Architecture overview](../../architecture/architecture.md)
 - [Locking protocol](../../architecture/locking-protocol.md)
 - [Optimistic traversal](../../architecture/optimistic-traversal.md)

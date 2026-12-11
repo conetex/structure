@@ -119,3 +119,9 @@ A deferred obligation (descent to an invalid rotation input, or a retry after a 
 - [locking-interleavings.puml](locking-interleavings.puml): selected synchronization interleavings.
 - [../KIs/known-issues.md](../KIs/known-issues.md): central Known Issues index.
 - [../ADRs/architecture-decision-records.md](../ADRs/architecture-decision-records.md): architecture decisions.
+
+## KI010 implementation correction (2026-12-11)
+
+The earlier arbitrary-key deletion paragraph describing a fully I2-marked old spine is superseded. For deep successor/predecessor transplantation, the writer acquires stable structural ownership top-down along the complete straight extraction path, leaving intermediate spine nodes unmarked during acquisition. The target, target parent, extreme node and its former parent remain structurally marked during transplantation and the subsequent sequential invalidation. Each other affected spine node is marked briefly, has `rangeShrinkGeneration` incremented, and is unmarked before proceeding to the next node. Critical markings and all stable ownership are released only after the invalidation pass; shared AVL repair begins afterward. No simultaneous whole-spine marking occurs.
+
+The original KI010 successor/predecessor false negatives and inward-child duplicate insertion passed their targeted regressions after the correction. Additional rotation-before-extraction, overlapping deep-delete, and bounded mixed-operation tests passed. These are tested schedules, not a full linearizability or liveness proof. The temporary global test hooks were removed. KI011 separately tracks an unconfirmed update/delete concern.

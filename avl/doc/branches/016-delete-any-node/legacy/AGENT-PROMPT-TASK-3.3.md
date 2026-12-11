@@ -1,6 +1,6 @@
 # Agent prompt — Task 3.3: stale insert across the successor key-range boundary
 
-Read `../../../../../../AGENTS.md`, `CONTRIBUTING.md`, `FOLLOWUP.md`, and `DESIGN-REVIEW.md` first.
+Read `../../../../../AGENTS.md`, `CONTRIBUTING.md`, `FOLLOWUP.md`, and `DESIGN-REVIEW.md` first.
 
 ## Goal
 

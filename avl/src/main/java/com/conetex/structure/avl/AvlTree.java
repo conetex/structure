@@ -284,6 +284,11 @@ public final class AvlTree {
          * node is never {@code nodeToBeReplacedByExtracted}.</p>
          */
         protected void extractExtremeChildLocked(Node<K, V> nodeToBeReplacedByExtracted, Node<K, V> childToExtract) {
+            extractExtremeChildLocked(nodeToBeReplacedByExtracted, childToExtract, false);
+        }
+        // In deep replacement mode the caller retains target marks until spine invalidation ends.
+        private void extractExtremeChildLocked(Node<K, V> nodeToBeReplacedByExtracted,
+                                               Node<K, V> childToExtract, boolean targetAlreadyMarked) {
             boolean extractLeft = childToExtract == this.left;
             Node<K, V> replacingChild;
             if (childToExtract.left == null) {
@@ -308,15 +313,18 @@ public final class AvlTree {
                 replacingChild.lockStructureStable();
                 try {
                     replacingChild.lockedMarkStructureOn();
-                    if (extractLeft) {
-                        this.removedLeft = this.left;
-                        this.left = replacingChild;
-                    } else {
-                        this.removedRight = this.right;
-                        this.right = replacingChild;
+                    try {
+                        if (extractLeft) {
+                            this.removedLeft = this.left;
+                            this.left = replacingChild;
+                        } else {
+                            this.removedRight = this.right;
+                            this.right = replacingChild;
+                        }
+                        replacingChild.parent = this;
+                    } finally {
+                        replacingChild.lockedMarkStructureOff();
                     }
-                    replacingChild.parent = this;
-                    replacingChild.lockedMarkStructureOff();
                 } finally {
                     replacingChild.unlockStructure();
                 }
@@ -331,8 +339,10 @@ public final class AvlTree {
 
             // Replace mode: childToExtract takes over the position of nodeToBeReplacedByExtracted.
             Node<K, V> targetParent = (Node<K, V>) nodeToBeReplacedByExtracted.parent;
-            targetParent.lockedMarkStructureOn();
-            nodeToBeReplacedByExtracted.lockedMarkStructureOn();
+            if (!targetAlreadyMarked) {
+                targetParent.lockedMarkStructureOn();
+                nodeToBeReplacedByExtracted.lockedMarkStructureOn();
+            }
             try {
                 Node<K, V> targetLeft = nodeToBeReplacedByExtracted.left;
                 Node<K, V> targetRight = nodeToBeReplacedByExtracted.right;
@@ -360,8 +370,10 @@ public final class AvlTree {
                 // extracted key.
                 this.lockedIncrementRangeShrinkGeneration();
             } finally {
-                nodeToBeReplacedByExtracted.lockedMarkStructureOff();
-                targetParent.lockedMarkStructureOff();
+                if (!targetAlreadyMarked) {
+                    nodeToBeReplacedByExtracted.lockedMarkStructureOff();
+                    targetParent.lockedMarkStructureOff();
+                }
             }
         }
 
@@ -1350,6 +1362,76 @@ Descending for these cases would therefore be unnecessary work.
          * was the root itself, its replacement becomes the new root and the repair loop ends
          * immediately at the sentinel.</p>
          */
+        // Called only for deep two-child replacement. 'this' (sideRoot), target and
+        // target parent are already stable-owned by the deletion thread.
+        private ExtremeDeletionCommit<K, V> transplantExtremeWithStableSpine(
+                Node<K, V> target, boolean smallest) {
+            java.util.ArrayList<Node<K, V>> owned = new java.util.ArrayList<>();
+            java.util.ArrayList<Node<K, V>> spine = new java.util.ArrayList<>();
+            Node<K, V> parent = this;
+            spine.add(this);
+            try {
+                Node<K, V> extreme;
+                while (true) {
+                    Node<K, V> next = smallest ? parent.left : parent.right;
+                    if (next == null) {
+                        throw new IllegalStateException("deep extraction path unexpectedly has no extreme child");
+                    }
+                    next.lockStructureStable();
+                    owned.add(next);
+                    if (next.parent != parent || (smallest ? parent.left : parent.right) != next) {
+                        throw new IllegalStateException("extraction spine changed under stable ownership");
+                    }
+                    Node<K, V> outward = smallest ? next.left : next.right;
+                    if (outward == null) {
+                        extreme = next;
+                        break;
+                    }
+                    spine.add(next);
+                    parent = next;
+                }
+                Node<K, V> targetParent = (Node<K, V>) target.parent;
+                // Keep the mutation barrier active until all historical spine ranges
+                // have been invalidated. Each intermediate node is marked only briefly.
+                parent.lockedMarkStructureOn();
+                try {
+                    extreme.lockedMarkStructureOn();
+                    try {
+                        targetParent.lockedMarkStructureOn();
+                        try {
+                            target.lockedMarkStructureOn();
+                            try {
+                                parent.extractExtremeChildLocked(target, extreme, true);
+                                // The immediate extreme parent was invalidated by extraction.
+                                // Invalidate all earlier spine nodes from top to bottom.
+                                for (Node<K, V> node : spine) {
+                                    if (node == parent) continue;
+                                    node.lockedMarkStructureOn();
+                                    try {
+                                        node.lockedIncrementRangeShrinkGeneration();
+                                    } finally {
+                                        node.lockedMarkStructureOff();
+                                    }
+                                }
+                            } finally {
+                                target.lockedMarkStructureOff();
+                            }
+                        } finally {
+                            targetParent.lockedMarkStructureOff();
+                        }
+                    } finally {
+                        extreme.lockedMarkStructureOff();
+                    }
+                } finally {
+                    parent.lockedMarkStructureOff();
+                }
+                return new ExtremeDeletionCommit<>(extreme, parent);
+            } finally {
+                for (int i = owned.size() - 1; i >= 0; i--) {
+                    owned.get(i).unlockStructure();
+                }
+            }
+        }
         private ExtremeDeletionCommit<K, V> deleteExtremeDescendantLocked(Node<K, V> nodeToBeReplacedByExtracted, boolean smallest) {
             int retryCount = 0;
             int dir = smallest ? -1 : 1;
@@ -2139,7 +2221,7 @@ Descending for these cases would therefore be unnecessary work.
                                     // Deeper neighbor: sideRoot must be unlocked here, it may become
                                     // the extracted node's parent and is locked again by the search path.
                                     Node.ExtremeDeletionCommit<K, V> commit =
-                                            sideRoot.deleteExtremeDescendantLocked(candidate, smallest);
+                                            sideRoot.transplantExtremeWithStableSpine(candidate, smallest);
                                     if (commit == null) {
                                         // The inner side of sideRoot emptied concurrently; re-evaluate
                                         // while candidate and its parent are still owned.

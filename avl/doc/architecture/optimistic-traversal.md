@@ -152,3 +152,9 @@ increments during the locked commit. The implementation does not rediscover the 
 `target.right` after the transplant, because that path has already changed. The owner reported
 `AvlTreeConcurrencyDeleteTest`: 127 tests, zero failures/errors/skips; this is class-level evidence,
 not a full-suite run.
+
+## KI010: current deep-transplant recovery protocol (2026-12-11)
+
+The earlier description of a combined, continuously I2-marked whole-spine transplant and the 2026-12-06 implementation note above are superseded. The writer stabilizes the full old extraction spine top-down without marking intermediate nodes. It transplants while keeping the target, target parent, extracted extreme and its former parent marked. It then visits the affected intermediate spine nodes one by one: mark, increment `rangeShrinkGeneration`, unmark. The critical marks remain active until this pass finishes, so a traversal cannot safely accept an obsolete negative result or publish at a stale range during the transition. Afterward stale recovery anchors are rejected by version/RSG validation or traversal restarts. This is the selected protocol argument, supported by deterministic KI010 regressions, not a formal proof of every interleaving.
+
+The successor/predecessor false-negative regressions and duplicate insertion with inward successor child passed after implementation. Recovery is not required to revisit any particular intermediate anchor: a root restart is valid. Temporary contention test hooks were removed; KI011 separately tracks an unconfirmed update/delete hypothesis.
