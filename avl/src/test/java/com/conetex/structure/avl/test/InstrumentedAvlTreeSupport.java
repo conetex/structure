@@ -132,8 +132,8 @@ public final class InstrumentedAvlTreeSupport {
         return incoming;
     }
 
-    // Debug mode for rotate operations (controlled by AVLTREE_DEBUG env variable)
-    public static volatile boolean DEBUG_ROTATE = Boolean.parseBoolean(System.getenv("AVLTREE_DEBUG"));
+    // Debug mode for rotate operations (controlled by AVL_TREE_DEBUG env variable)
+    public static final boolean DEBUG_ROTATE = Boolean.parseBoolean(System.getenv("AVL_TREE_DEBUG"));
 
     public static class TestNode<K extends Comparable<K>, V>
             extends AvlTree.Node<K, V> {
@@ -253,7 +253,7 @@ public final class InstrumentedAvlTreeSupport {
         public AvlTree.Node<K, V> rotateLeftLocked(AvlTree.Node<K, V> parent, AvlTree.Node<K, V> current, AvlTree.Node<K, V> right) {
             assertStructureMarkedI2(parent, current, right);
             AvlTree.Node<K, V> result = super.rotateLeftLocked(parent, current, right);
-            debugPrintRotation("rotateLeft", parent, current, n -> String.valueOf(n.key) + "|" + n.height);
+            debugPrintRotation("rotateLeft", parent, current, n -> n.key + "|" + n.height);
             rotateLeftLockedCount.incrementAndGet();
             notifyRotation("LEFT", parent, current, right, null, right, current);
             return result;
@@ -263,7 +263,7 @@ public final class InstrumentedAvlTreeSupport {
         public AvlTree.Node<K, V> rotateRightLocked(AvlTree.Node<K, V> parent, AvlTree.Node<K, V> current, AvlTree.Node<K, V> left) {
             assertStructureMarkedI2(parent, current, left);
             AvlTree.Node<K, V> result = super.rotateRightLocked(parent, current, left);
-            debugPrintRotation("rotateRight", parent, current, n -> String.valueOf(n.key) + "|" + n.height);
+            debugPrintRotation("rotateRight", parent, current, n -> n.key + "|" + n.height);
             rotateRightLockedCount.incrementAndGet();
             notifyRotation("RIGHT", parent, current, left, null, left, current);
             return result;
@@ -273,7 +273,7 @@ public final class InstrumentedAvlTreeSupport {
         public AvlTree.Node<K, V> rotateLeftRightLocked(AvlTree.Node<K, V> parent, AvlTree.Node<K, V> current, AvlTree.Node<K, V> left, AvlTree.Node<K, V> leftRight) {
             assertStructureMarkedI2(parent, current, left, leftRight);
             AvlTree.Node<K, V> result = super.rotateLeftRightLocked(parent, current, left, leftRight);
-            debugPrintRotation("rotateLeftRight", current, current, n -> String.valueOf(n.key) + "|" + n.height);
+            debugPrintRotation("rotateLeftRight", current, current, n -> n.key + "|" + n.height);
             rotateLeftRightLockedCount.incrementAndGet();
             notifyRotation("LEFT_RIGHT", parent, current, left, leftRight, leftRight, left);
             return result;
@@ -283,7 +283,7 @@ public final class InstrumentedAvlTreeSupport {
         public AvlTree.Node<K, V> rotateRightLeftLocked(AvlTree.Node<K, V> parent, AvlTree.Node<K, V> current, AvlTree.Node<K, V> right, AvlTree.Node<K, V> rightLeft) {
             assertStructureMarkedI2(parent, current, right, rightLeft);
             AvlTree.Node<K, V> result = super.rotateRightLeftLocked(parent, current, right, rightLeft);
-            debugPrintRotation("rotateRightLeft", parent, current, n -> String.valueOf(n.key) + "|" + n.height);
+            debugPrintRotation("rotateRightLeft", parent, current, n -> n.key + "|" + n.height);
             rotateRightLeftLockedCount.incrementAndGet();
             notifyRotation("RIGHT_LEFT", parent, current, right, rightLeft, rightLeft, right);
             return result;
@@ -293,7 +293,7 @@ public final class InstrumentedAvlTreeSupport {
     public static class TestRootSentinel<K extends Comparable<K>, V>
             extends AvlTree.RootSentinel<K, V> {
         public TestRootSentinel() {
-            super(null, null, null, null, null, 1);
+            super();
         }
 
         @Override

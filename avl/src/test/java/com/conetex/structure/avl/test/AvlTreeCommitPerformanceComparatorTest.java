@@ -1,6 +1,6 @@
 package com.conetex.structure.avl.test;
 
-import com.conetex.structure.avl.benchmark.AvlTreeCommitsPerformanceComparator;
+import com.conetex.structure.avl.benchmark.AvlTreeCommitsPerformanceComparatorTest;
 import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -8,26 +8,28 @@ import java.nio.file.Path;
 
 public class AvlTreeCommitPerformanceComparatorTest {
     private static final String PROFILE =
-            "operation=insert-or-update\n" +
-            "threads=3\n" +
-                    "keyRange=4000\n" +
-                    "prefilled=true\n" +
-                    "operations=40000\n" +
-                    "baseSeed=12345\n" +
-                    "operationsPerJvmWarmupIteration=10000\n" +
-                    "jvmWarmupIterations=2\n" +
-                    "rounds=8\n" +
-                    "preconditioningRuns=1\n" +
-                    "minimumRelevantEffectPercent=5\n";
+            """
+            operation=insert-or-update
+            threads=3
+                    keyRange=4000
+                    prefilled=true
+                    operations=40000
+                    baseSeed=12345
+                    operationsPerJvmWarmupIteration=10000
+                    jvmWarmupIterations=2
+                    rounds=8
+                    preconditioningRuns=1
+                    minimumRelevantEffectPercent=5
+            """;
 
     @Test
     void validatesCompleteBenchmarkProfile() throws Exception {
         Path dir = Files.createTempDirectory("benchmark-profile-test-");
         try {
             Path good = write(dir, "custom", PROFILE);
-            var scenario = AvlTreeCommitsPerformanceComparator.Scenario.load(good.toString());
+            var scenario = AvlTreeCommitsPerformanceComparatorTest.Scenario.load(good.toString());
             check(scenario.id.equals("custom"), "name");
-            check(scenario.operation == AvlTreeCommitsPerformanceComparator.Operation.INSERT_OR_UPDATE, "operation");
+            check(scenario.operation == AvlTreeCommitsPerformanceComparatorTest.Operation.INSERT_OR_UPDATE, "operation");
             check(scenario.threads == 3 && scenario.keyRange == 4000 && scenario.prefilled, "workload");
             check(scenario.operations == 40000 && scenario.baseSeed == 12345, "operations and seed");
             check(scenario.operationsPerJvmWarmupIteration == 10000 && scenario.jvmWarmupIterations == 2, "JVM warmup");
@@ -38,16 +40,16 @@ public class AvlTreeCommitPerformanceComparatorTest {
             );
 
             Path bom = write(dir, "bom", "\uFEFF" + PROFILE);
-            check(AvlTreeCommitsPerformanceComparator.Scenario.load(bom.toString()).rounds == 8, "UTF-8 BOM");
+            check(AvlTreeCommitsPerformanceComparatorTest.Scenario.load(bom.toString()).rounds == 8, "UTF-8 BOM");
 
             rejects(write(dir,"missing-operation",PROFILE.replace("operation=insert-or-update\n","")));
             rejects(write(dir,"invalid-operation",PROFILE.replace("insert-or-update","update")));
-            check(AvlTreeCommitsPerformanceComparator.Scenario.load(write(dir, "find",
+            check(AvlTreeCommitsPerformanceComparatorTest.Scenario.load(write(dir, "find",
                     PROFILE.replace("insert-or-update", "find")).toString()).operation
-                    == AvlTreeCommitsPerformanceComparator.Operation.FIND, "find operation");
-            check(AvlTreeCommitsPerformanceComparator.Scenario.load(write(dir, "mix",
+                    == AvlTreeCommitsPerformanceComparatorTest.Operation.FIND, "find operation");
+            check(AvlTreeCommitsPerformanceComparatorTest.Scenario.load(write(dir, "mix",
                     PROFILE.replace("insert-or-update", "read-insert").replace("prefilled=true", "prefilled=false")).toString()).operation
-                    == AvlTreeCommitsPerformanceComparator.Operation.READ_INSERT, "read-insert operation");
+                    == AvlTreeCommitsPerformanceComparatorTest.Operation.READ_INSERT, "read-insert operation");
             rejects(write(dir, "find-not-prefilled",
                     PROFILE.replace("insert-or-update", "find").replace("prefilled=true", "prefilled=false")));
             rejects(write(dir,"missing-rounds",PROFILE.replace("rounds=8\n","")));
@@ -114,8 +116,8 @@ public class AvlTreeCommitPerformanceComparatorTest {
         Files.writeString(file, text, StandardCharsets.UTF_8);
         return file;
     }
-    private static void rejects(Path file) throws Exception {
-        try { AvlTreeCommitsPerformanceComparator.Scenario.load(file.toString()); }
+    private static void rejects(Path file) {
+        try { AvlTreeCommitsPerformanceComparatorTest.Scenario.load(file.toString()); }
         catch (IllegalArgumentException expected) { return; }
         throw new AssertionError("Expected invalid profile to be rejected: " + file);
     }

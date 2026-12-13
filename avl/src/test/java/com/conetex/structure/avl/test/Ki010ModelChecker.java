@@ -4,7 +4,7 @@ import java.util.*;
 
 /**
  * Explicit-State Model Checker for KI010 in AvlTree.java.
- *
+ 
  * Experiments:
  * - 1A & 1B: Baseline Successor & Predecessor Transplant (M3 = false)
  * - 2A & 2B: M3 Successor & Predecessor Transplant (M3 = true)
@@ -52,19 +52,19 @@ public final class Ki010ModelChecker {
         R22_TERMINAL_M3_CHECK_AR,
         R23_TERMINAL_M3_CHECK_AL,
 
-        // Fine-grained tryCreateRecoveryAnchor(candIdx) steps
+        // Fine-grained tryCreateRecoveryAnchor(candidateIdx) steps
         RA0_INIT_LIST,
-        RA1_CHECK_CAND_BASIC,
-        RA2_READ_CAND_VER,
-        RA3A_READ_CAND_GEN,
-        RA3B_READ_CAND_PAR,
+        RA1_CHECK_CANDIDATE_BASIC,
+        RA2_READ_CANDIDATE_VER,
+        RA3A_READ_CANDIDATE_GEN,
+        RA3B_READ_CANDIDATE_PAR,
         RA4_READ_PAR_VER,
         RA5A_READ_PAR_GEN,
         RA5B_READ_PAR_LEFT,
         RA6A_RECHECK_PAR_RIGHT,
-        RA6B_RECHECK_CAND_PAR,
-        RA6C_RECHECK_CAND_VER,
-        RA6D_RECHECK_CAND_GEN,
+        RA6B_RECHECK_CANDIDATE_PAR,
+        RA6C_RECHECK_CANDIDATE_VER,
+        RA6D_RECHECK_CANDIDATE_GEN,
         RA6E_RECHECK_PAR_VER_AND_APPLY,
 
         R_RETURN_FOUND,
@@ -74,50 +74,50 @@ public final class Ki010ModelChecker {
     enum WriterPC {
         W00_LOCK_TARGET_PARENT,
         W01_LOCK_TARGET,
-        W02_CHOOSE_SIDE_AND_LOCK_SIDEROOT,
-        W03_FIND_EXTREME_AND_LOCK_CAND_PARENT,
-        W04_LOCK_EXTREME_CAND,
-        W05_MARK_CAND_PARENT_ON,
-        W06_MARK_EXTREME_CAND_ON,
+        W02_CHOOSE_SIDE_AND_LOCK_SIDE_ROOT,
+        W03_FIND_EXTREME_AND_LOCK_CANDIDATE_PARENT,
+        W04_LOCK_EXTREME_CANDIDATE,
+        W05_MARK_CANDIDATE_PARENT_ON,
+        W06_MARK_EXTREME_CANDIDATE_ON,
 
-        // extractExtremeChildLocked: cutting childToExtract from candParent
+        // extractExtremeChildLocked: cutting childToExtract from candidateParent
         W07_INSPECT_EXTREME_CHILDREN,
         W08A_LOCK_AND_MARK_REP_CHILD_ON,
         W08B_RECORD_REMOVED_EDGE,
-        W08C_WRITE_CAND_PARENT_CHILD_EDGE,
+        W08C_WRITE_CANDIDATE_PARENT_CHILD_EDGE,
         W08D_WRITE_REP_CHILD_PARENT,
         W08E_MARK_REP_CHILD_OFF_AND_UNLOCK,
 
-        W09A_CLEAR_CAND_LEFT,
-        W09B_CLEAR_CAND_RIGHT,
+        W09A_CLEAR_CANDIDATE_LEFT,
+        W09B_CLEAR_CANDIDATE_RIGHT,
 
         // Replace mode in extractExtremeChildLocked
         W10_MARK_TARGET_PARENT_ON,
         W11_MARK_TARGET_ON,
         W12A_READ_TARGET_LEFT,
         W12B_READ_TARGET_RIGHT,
-        W13A_WRITE_CAND_LEFT,
+        W13A_WRITE_CANDIDATE_LEFT,
         W13B_WRITE_TARGET_LEFT_PARENT,
-        W14A_WRITE_CAND_RIGHT,
+        W14A_WRITE_CANDIDATE_RIGHT,
         W14B_WRITE_TARGET_RIGHT_PARENT,
         W15_WRITE_TARGET_PARENT_CHILD_EDGE,
-        W16A_WRITE_CAND_PARENT,
-        W16B_WRITE_CAND_HEIGHT,
+        W16A_WRITE_CANDIDATE_PARENT,
+        W16B_WRITE_CANDIDATE_HEIGHT,
         W17A_CLEAR_TARGET_LEFT,
         W17B_CLEAR_TARGET_RIGHT,
         W17C_CLEAR_TARGET_PARENT,
-        W18_INCREMENT_CAND_PARENT_SHRINK_GEN,
+        W18_INCREMENT_CANDIDATE_PARENT_SHRINK_GEN,
 
         // Unmarking in finally blocks
         W19_MARK_TARGET_OFF,
         W20_MARK_TARGET_PARENT_OFF,
-        W21_MARK_EXTREME_CAND_OFF,
-        W22_MARK_CAND_PARENT_OFF,
+        W21_MARK_EXTREME_CANDIDATE_OFF,
+        W22_MARK_CANDIDATE_PARENT_OFF,
 
         // Unlocking in finally blocks
-        W23_UNLOCK_EXTREME_CAND,
-        W24_UNLOCK_CAND_PARENT,
-        W25_UNLOCK_SIDEROOT,
+        W23_UNLOCK_EXTREME_CANDIDATE,
+        W24_UNLOCK_CANDIDATE_PARENT,
+        W25_UNLOCK_SIDE_ROOT,
         W26_UNLOCK_TARGET,
         W27_UNLOCK_TARGET_PARENT,
         W28_DONE
@@ -128,7 +128,7 @@ public final class Ki010ModelChecker {
         T00_LOCK_PARENT_75,
         T01_LOCK_CURRENT_70,
         T02_LOCK_HEAVY_65,
-        T03_LOCK_LEFTLEFT_60,
+        T03_LOCK_LEFT_LEFT_60,
         T04_MARK_PARENT_75_ON,
         T05_MARK_CURRENT_70_ON,
         T06_MARK_HEAVY_65_ON,
@@ -144,7 +144,7 @@ public final class Ki010ModelChecker {
         T16_MARK_HEAVY_65_OFF,
         T17_MARK_CURRENT_70_OFF,
         T18_MARK_PARENT_75_OFF,
-        T19_UNLOCK_LEFTLEFT_60,
+        T19_UNLOCK_LEFT_LEFT_60,
         T20_UNLOCK_HEAVY_65,
         T21_UNLOCK_CURRENT_70,
         T22_UNLOCK_PARENT_75,
@@ -193,11 +193,11 @@ public final class Ki010ModelChecker {
         int rSelChild = NULL;
         int rChildGen = 0;
 
-        final int[] rRecCands = new int[4];
+        final int[] rRecCandidates = new int[4];
         final int[] rRecGens = new int[4];
         int rRecIdx = 0;
-        long rAnchorCandVer = 0L;
-        int rAnchorCandGen = 0;
+        long rAnchorCandidateVer = 0L;
+        int rAnchorCandidateGen = 0;
         int rAnchorObsPar = NULL;
         long rAnchorParVer = 0L;
         int rAnchorParGen = 0;
@@ -215,8 +215,8 @@ public final class Ki010ModelChecker {
         int wTargetParent = NULL;
         boolean wSmallest = true;
         int wSideRoot = NULL;
-        int wCandParent = NULL;
-        int wCand = NULL;
+        int wCandidateParent = NULL;
+        int wCandidate = NULL;
         boolean wExtractLeft = true;
         int wRepChild = NULL;
         int wTargetLeft = NULL;
@@ -269,7 +269,7 @@ public final class Ki010ModelChecker {
             Arrays.fill(this.removedLeft, NULL);
             Arrays.fill(this.removedRight, NULL);
             Arrays.fill(this.shrinkGen, Integer.MIN_VALUE);
-            Arrays.fill(this.rRecCands, NULL);
+            Arrays.fill(this.rRecCandidates, NULL);
         }
 
         State(State o) {
@@ -311,11 +311,11 @@ public final class Ki010ModelChecker {
             this.rSelChild = o.rSelChild;
             this.rChildGen = o.rChildGen;
 
-            System.arraycopy(o.rRecCands, 0, this.rRecCands, 0, 4);
+            System.arraycopy(o.rRecCandidates, 0, this.rRecCandidates, 0, 4);
             System.arraycopy(o.rRecGens, 0, this.rRecGens, 0, 4);
             this.rRecIdx = o.rRecIdx;
-            this.rAnchorCandVer = o.rAnchorCandVer;
-            this.rAnchorCandGen = o.rAnchorCandGen;
+            this.rAnchorCandidateVer = o.rAnchorCandidateVer;
+            this.rAnchorCandidateGen = o.rAnchorCandidateGen;
             this.rAnchorObsPar = o.rAnchorObsPar;
             this.rAnchorParVer = o.rAnchorParVer;
             this.rAnchorParGen = o.rAnchorParGen;
@@ -331,8 +331,8 @@ public final class Ki010ModelChecker {
             this.wTargetParent = o.wTargetParent;
             this.wSmallest = o.wSmallest;
             this.wSideRoot = o.wSideRoot;
-            this.wCandParent = o.wCandParent;
-            this.wCand = o.wCand;
+            this.wCandidateParent = o.wCandidateParent;
+            this.wCandidate = o.wCandidate;
             this.wExtractLeft = o.wExtractLeft;
             this.wRepChild = o.wRepChild;
             this.wTargetLeft = o.wTargetLeft;
@@ -392,8 +392,8 @@ public final class Ki010ModelChecker {
                     && rSelChild == o.rSelChild
                     && rChildGen == o.rChildGen
                     && rRecIdx == o.rRecIdx
-                    && rAnchorCandVer == o.rAnchorCandVer
-                    && rAnchorCandGen == o.rAnchorCandGen
+                    && rAnchorCandidateVer == o.rAnchorCandidateVer
+                    && rAnchorCandidateGen == o.rAnchorCandidateGen
                     && rAnchorObsPar == o.rAnchorObsPar
                     && rAnchorParVer == o.rAnchorParVer
                     && rAnchorParGen == o.rAnchorParGen
@@ -407,8 +407,8 @@ public final class Ki010ModelChecker {
                     && wTargetParent == o.wTargetParent
                     && wSmallest == o.wSmallest
                     && wSideRoot == o.wSideRoot
-                    && wCandParent == o.wCandParent
-                    && wCand == o.wCand
+                    && wCandidateParent == o.wCandidateParent
+                    && wCandidate == o.wCandidate
                     && wExtractLeft == o.wExtractLeft
                     && wRepChild == o.wRepChild
                     && wTargetLeft == o.wTargetLeft
@@ -445,7 +445,7 @@ public final class Ki010ModelChecker {
                     && Arrays.equals(ver, o.ver)
                     && Arrays.equals(shrinkGen, o.shrinkGen)
                     && Arrays.equals(owner, o.owner)
-                    && Arrays.equals(rRecCands, o.rRecCands)
+                    && Arrays.equals(rRecCandidates, o.rRecCandidates)
                     && Arrays.equals(rRecGens, o.rRecGens);
         }
 
@@ -477,8 +477,8 @@ public final class Ki010ModelChecker {
             h = 31 * h + rSelChild;
             h = 31 * h + rChildGen;
             h = 31 * h + rRecIdx;
-            h = 31 * h + Long.hashCode(rAnchorCandVer);
-            h = 31 * h + rAnchorCandGen;
+            h = 31 * h + Long.hashCode(rAnchorCandidateVer);
+            h = 31 * h + rAnchorCandidateGen;
             h = 31 * h + rAnchorObsPar;
             h = 31 * h + Long.hashCode(rAnchorParVer);
             h = 31 * h + rAnchorParGen;
@@ -492,8 +492,8 @@ public final class Ki010ModelChecker {
             h = 31 * h + wTargetParent;
             h = 31 * h + (wSmallest ? 1 : 0);
             h = 31 * h + wSideRoot;
-            h = 31 * h + wCandParent;
-            h = 31 * h + wCand;
+            h = 31 * h + wCandidateParent;
+            h = 31 * h + wCandidate;
             h = 31 * h + (wExtractLeft ? 1 : 0);
             h = 31 * h + wRepChild;
             h = 31 * h + wTargetLeft;
@@ -530,7 +530,7 @@ public final class Ki010ModelChecker {
             h = 31 * h + Arrays.hashCode(ver);
             h = 31 * h + Arrays.hashCode(shrinkGen);
             h = 31 * h + Arrays.hashCode(owner);
-            h = 31 * h + Arrays.hashCode(rRecCands);
+            h = 31 * h + Arrays.hashCode(rRecCandidates);
             h = 31 * h + Arrays.hashCode(rRecGens);
             return h;
         }
@@ -542,16 +542,7 @@ public final class Ki010ModelChecker {
         }
     }
 
-    static final class StepRecord {
-        final String actor;
-        final String description;
-        final State postState;
-
-        StepRecord(String actor, String description, State postState) {
-            this.actor = actor;
-            this.description = description;
-            this.postState = postState;
-        }
+    record StepRecord(String actor, String description, State postState) {
     }
 
     // -------------------------------------------------------------------------
@@ -565,8 +556,8 @@ public final class Ki010ModelChecker {
         }
         State m1 = new State(base); m1.wTargetRight = 999;
         if (base.equals(m1)) throw new IllegalStateException("wTargetRight omitted from equals");
-        State m2 = new State(base); m2.rAnchorCandGen = 999;
-        if (base.equals(m2)) throw new IllegalStateException("rAnchorCandGen omitted from equals");
+        State m2 = new State(base); m2.rAnchorCandidateGen = 999;
+        if (base.equals(m2)) throw new IllegalStateException("rAnchorCanedGen omitted from equals");
         State m3 = new State(base); m3.owner[0] = OWNER_WRITER;
         if (base.equals(m3)) throw new IllegalStateException("owner[] omitted from equals");
         State m4 = new State(base); m4.rAR = 999;
@@ -673,7 +664,7 @@ public final class Ki010ModelChecker {
         if (s.left[l] != ll || (ll != NULL && s.parent[ll] != l)) {
             throw new IllegalStateException("Rotation precondition failed: leftLeft is not heavyChild.left");
         }
-        int leftHeight = (l == NULL) ? 0 : s.height[l];
+        int leftHeight = s.height[l];
         int rightHeight = (s.right[c] == NULL) ? 0 : s.height[s.right[c]];
         int computedCurrentHeight = Math.max(leftHeight, rightHeight) + 1;
         int balance = leftHeight - rightHeight;
@@ -697,10 +688,10 @@ public final class Ki010ModelChecker {
     // -------------------------------------------------------------------------
 
     private static void setupRecovery(State s, int c1, int g1, int c2, int g2, int c3, int g3, int c4, int g4) {
-        s.rRecCands[0] = c1; s.rRecGens[0] = g1;
-        s.rRecCands[1] = c2; s.rRecGens[1] = g2;
-        s.rRecCands[2] = c3; s.rRecGens[2] = g3;
-        s.rRecCands[3] = c4; s.rRecGens[3] = g4;
+        s.rRecCandidates[0] = c1; s.rRecGens[0] = g1;
+        s.rRecCandidates[1] = c2; s.rRecGens[1] = g2;
+        s.rRecCandidates[2] = c3; s.rRecGens[2] = g3;
+        s.rRecCandidates[3] = c4; s.rRecGens[3] = g4;
         s.rRecIdx = 0;
         s.rpc = ReaderPC.RA0_INIT_LIST;
     }
@@ -981,46 +972,46 @@ public final class Ki010ModelChecker {
                     s.rpc = ReaderPC.R00_START_CHECK_DETACHED;
                     desc = "findRecoveryAnchor returned null -> continue retryInsertAtRoot";
                 } else {
-                    s.rpc = ReaderPC.RA1_CHECK_CAND_BASIC;
-                    desc = "tryCreateRecoveryAnchor(slot=" + s.rRecIdx + ", cand=" + s.nodeStr(s.rRecCands[s.rRecIdx]) + ")";
+                    s.rpc = ReaderPC.RA1_CHECK_CANDIDATE_BASIC;
+                    desc = "tryCreateRecoveryAnchor(slot=" + s.rRecIdx + ", cand=" + s.nodeStr(s.rRecCandidates[s.rRecIdx]) + ")";
                 }
             }
-            case RA1_CHECK_CAND_BASIC -> {
-                int cand = s.rRecCands[s.rRecIdx];
-                if (cand == NULL || cand == SENTINEL) {
+            case RA1_CHECK_CANDIDATE_BASIC -> {
+                int candidate = s.rRecCandidates[s.rRecIdx];
+                if (candidate == NULL || candidate == SENTINEL) {
                     s.rRecIdx++;
                     s.rpc = ReaderPC.RA0_INIT_LIST;
                     desc = "Candidate is null or RootSentinel -> reject";
                 } else {
-                    s.rpc = ReaderPC.RA2_READ_CAND_VER;
-                    desc = "Candidate " + s.nodeStr(cand) + " is non-sentinel Node";
+                    s.rpc = ReaderPC.RA2_READ_CANDIDATE_VER;
+                    desc = "Candidate " + s.nodeStr(candidate) + " is non-sentinel Node";
                 }
             }
-            case RA2_READ_CAND_VER -> {
-                int cand = s.rRecCands[s.rRecIdx];
-                s.rAnchorCandVer = s.ver[cand];
-                s.rpc = ReaderPC.RA3A_READ_CAND_GEN;
-                desc = "Read candidate(" + s.nodeStr(cand) + ").ver=" + s.rAnchorCandVer;
+            case RA2_READ_CANDIDATE_VER -> {
+                int candidate = s.rRecCandidates[s.rRecIdx];
+                s.rAnchorCandidateVer = s.ver[candidate];
+                s.rpc = ReaderPC.RA3A_READ_CANDIDATE_GEN;
+                desc = "Read candidate(" + s.nodeStr(candidate) + ").ver=" + s.rAnchorCandidateVer;
             }
-            case RA3A_READ_CAND_GEN -> {
-                int cand = s.rRecCands[s.rRecIdx];
-                s.rAnchorCandGen = s.shrinkGen[cand];
-                s.rpc = ReaderPC.RA3B_READ_CAND_PAR;
-                desc = "Read candidate(" + s.nodeStr(cand) + ").shrinkGen=" + s.rAnchorCandGen;
+            case RA3A_READ_CANDIDATE_GEN -> {
+                int candidate = s.rRecCandidates[s.rRecIdx];
+                s.rAnchorCandidateGen = s.shrinkGen[candidate];
+                s.rpc = ReaderPC.RA3B_READ_CANDIDATE_PAR;
+                desc = "Read candidate(" + s.nodeStr(candidate) + ").shrinkGen=" + s.rAnchorCandidateGen;
             }
-            case RA3B_READ_CAND_PAR -> {
-                int cand = s.rRecCands[s.rRecIdx];
+            case RA3B_READ_CANDIDATE_PAR -> {
+                int candidate = s.rRecCandidates[s.rRecIdx];
                 int expGen = s.rRecGens[s.rRecIdx];
-                s.rAnchorObsPar = s.parent[cand];
-                if ((s.rAnchorCandVer & 1L) != 0L
-                        || s.rAnchorCandGen != expGen
+                s.rAnchorObsPar = s.parent[candidate];
+                if ((s.rAnchorCandidateVer & 1L) != 0L
+                        || s.rAnchorCandidateGen != expGen
                         || s.rAnchorObsPar == NULL) {
                     s.rRecIdx++;
                     s.rpc = ReaderPC.RA0_INIT_LIST;
-                    desc = "Rejected candidate " + s.nodeStr(cand) + " (odd ver, shrinkGen!=" + expGen + ", or parent==null)";
+                    desc = "Rejected candidate " + s.nodeStr(candidate) + " (odd ver, shrinkGen!=" + expGen + ", or parent==null)";
                 } else {
                     s.rpc = ReaderPC.RA4_READ_PAR_VER;
-                    desc = "Read candidate(" + s.nodeStr(cand) + ").parent=" + s.nodeStr(s.rAnchorObsPar);
+                    desc = "Read candidate(" + s.nodeStr(candidate) + ").parent=" + s.nodeStr(s.rAnchorObsPar);
                 }
             }
             case RA4_READ_PAR_VER -> {
@@ -1042,61 +1033,61 @@ public final class Ki010ModelChecker {
                 desc = "Read parent(" + s.nodeStr(par) + ").shrinkGen=" + s.rAnchorParGen;
             }
             case RA5B_READ_PAR_LEFT -> {
-                int cand = s.rRecCands[s.rRecIdx];
+                int candidate = s.rRecCandidates[s.rRecIdx];
                 int par = s.rAnchorObsPar;
-                s.rAnchorIsLeft = (s.left[par] == cand);
+                s.rAnchorIsLeft = (s.left[par] == candidate);
                 s.rpc = ReaderPC.RA6A_RECHECK_PAR_RIGHT;
-                desc = "Read currentIsLeft = (parent(" + s.nodeStr(par) + ").left == " + s.nodeStr(cand) + ") -> " + s.rAnchorIsLeft;
+                desc = "Read currentIsLeft = (parent(" + s.nodeStr(par) + ").left == " + s.nodeStr(candidate) + ") -> " + s.rAnchorIsLeft;
             }
             case RA6A_RECHECK_PAR_RIGHT -> {
-                int cand = s.rRecCands[s.rRecIdx];
+                int candidates = s.rRecCandidates[s.rRecIdx];
                 int par = s.rAnchorObsPar;
-                if (!s.rAnchorIsLeft && s.right[par] != cand) {
+                if (!s.rAnchorIsLeft && s.right[par] != candidates) {
                     s.rRecIdx++;
                     s.rpc = ReaderPC.RA0_INIT_LIST;
-                    desc = "Rejected candidate: parent.right != " + s.nodeStr(cand);
+                    desc = "Rejected candidate: parent.right != " + s.nodeStr(candidates);
                 } else {
-                    s.rpc = ReaderPC.RA6B_RECHECK_CAND_PAR;
-                    desc = "Verified parent child edge to " + s.nodeStr(cand);
+                    s.rpc = ReaderPC.RA6B_RECHECK_CANDIDATE_PAR;
+                    desc = "Verified parent child edge to " + s.nodeStr(candidates);
                 }
             }
-            case RA6B_RECHECK_CAND_PAR -> {
-                int cand = s.rRecCands[s.rRecIdx];
+            case RA6B_RECHECK_CANDIDATE_PAR -> {
+                int candidates = s.rRecCandidates[s.rRecIdx];
                 int par = s.rAnchorObsPar;
-                if (s.parent[cand] != par) {
+                if (s.parent[candidates] != par) {
                     s.rRecIdx++;
                     s.rpc = ReaderPC.RA0_INIT_LIST;
                     desc = "Rejected candidate: candidate.parent changed";
                 } else {
-                    s.rpc = ReaderPC.RA6C_RECHECK_CAND_VER;
-                    desc = "Rechecked candidate(" + s.nodeStr(cand) + ").parent == " + s.nodeStr(par);
+                    s.rpc = ReaderPC.RA6C_RECHECK_CANDIDATE_VER;
+                    desc = "Rechecked candidate(" + s.nodeStr(candidates) + ").parent == " + s.nodeStr(par);
                 }
             }
-            case RA6C_RECHECK_CAND_VER -> {
-                int cand = s.rRecCands[s.rRecIdx];
-                if (s.ver[cand] != s.rAnchorCandVer) {
+            case RA6C_RECHECK_CANDIDATE_VER -> {
+                int candidate = s.rRecCandidates[s.rRecIdx];
+                if (s.ver[candidate] != s.rAnchorCandidateVer) {
                     s.rRecIdx++;
                     s.rpc = ReaderPC.RA0_INIT_LIST;
                     desc = "Rejected candidate: candidate.ver changed";
                 } else {
-                    s.rpc = ReaderPC.RA6D_RECHECK_CAND_GEN;
-                    desc = "Rechecked candidate(" + s.nodeStr(cand) + ").ver == " + s.rAnchorCandVer;
+                    s.rpc = ReaderPC.RA6D_RECHECK_CANDIDATE_GEN;
+                    desc = "Rechecked candidate(" + s.nodeStr(candidate) + ").ver == " + s.rAnchorCandidateVer;
                 }
             }
-            case RA6D_RECHECK_CAND_GEN -> {
-                int cand = s.rRecCands[s.rRecIdx];
+            case RA6D_RECHECK_CANDIDATE_GEN -> {
+                int candidates = s.rRecCandidates[s.rRecIdx];
                 int expGen = s.rRecGens[s.rRecIdx];
-                if (s.shrinkGen[cand] != expGen) {
+                if (s.shrinkGen[candidates] != expGen) {
                     s.rRecIdx++;
                     s.rpc = ReaderPC.RA0_INIT_LIST;
                     desc = "Rejected candidate: candidate.shrinkGen changed";
                 } else {
                     s.rpc = ReaderPC.RA6E_RECHECK_PAR_VER_AND_APPLY;
-                    desc = "Rechecked candidate(" + s.nodeStr(cand) + ").shrinkGen == " + expGen;
+                    desc = "Rechecked candidate(" + s.nodeStr(candidates) + ").shrinkGen == " + expGen;
                 }
             }
             case RA6E_RECHECK_PAR_VER_AND_APPLY -> {
-                int cand = s.rRecCands[s.rRecIdx];
+                int candidates = s.rRecCandidates[s.rRecIdx];
                 int expGen = s.rRecGens[s.rRecIdx];
                 int par = s.rAnchorObsPar;
                 if (s.ver[par] != s.rAnchorParVer) {
@@ -1104,7 +1095,7 @@ public final class Ki010ModelChecker {
                     s.rpc = ReaderPC.RA0_INIT_LIST;
                     desc = "Rejected candidate: parent.ver changed";
                 } else {
-                    s.rCurrent = cand;
+                    s.rCurrent = candidates;
                     s.rExpParent = par;
                     s.rExpParVer = s.rAnchorParVer;
                     s.rExpCurGen = expGen;
@@ -1112,11 +1103,11 @@ public final class Ki010ModelChecker {
                     s.rExpLeft = s.rAnchorIsLeft;
                     s.rExpGrand = NULL;
                     s.rExpGreat = NULL;
-                    if (s.trackGhost && s.rotationCompleted && s.keys[cand] == 65 && s.keys[par] == 75) {
+                    if (s.trackGhost && s.rotationCompleted && s.keys[candidates] == 65 && s.keys[par] == 75) {
                         s.recoveredAt65AfterRotation = true;
                     }
                     s.rpc = ReaderPC.R10_LOOP_HEAD_CHECK_START;
-                    desc = "applyRecoveredAnchor: current=" + s.nodeStr(cand) + ", expectedParent=" + s.nodeStr(par) + " (ver=" + s.rAnchorParVer + ")";
+                    desc = "applyRecoveredAnchor: current=" + s.nodeStr(candidates) + ", expectedParent=" + s.nodeStr(par) + " (ver=" + s.rAnchorParVer + ")";
                 }
             }
             default -> throw new IllegalStateException("Unhandled ReaderPC: " + s.rpc);
@@ -1149,10 +1140,10 @@ public final class Ki010ModelChecker {
                 int x = s.wDeleteNode;
                 if (s.owner[x] != OWNER_NONE) return null;
                 s.owner[x] = OWNER_WRITER;
-                s.wpc = WriterPC.W02_CHOOSE_SIDE_AND_LOCK_SIDEROOT;
+                s.wpc = WriterPC.W02_CHOOSE_SIDE_AND_LOCK_SIDE_ROOT;
                 desc = "candidate(" + s.nodeStr(x) + ").lockStructureStable()";
             }
-            case W02_CHOOSE_SIDE_AND_LOCK_SIDEROOT -> {
+            case W02_CHOOSE_SIDE_AND_LOCK_SIDE_ROOT -> {
                 int x = s.wDeleteNode;
                 int l = s.left[x];
                 int r = s.right[x];
@@ -1161,10 +1152,10 @@ public final class Ki010ModelChecker {
                 if (s.owner[sr] != OWNER_NONE) return null;
                 s.wSideRoot = sr;
                 s.owner[sr] = OWNER_WRITER;
-                s.wpc = WriterPC.W03_FIND_EXTREME_AND_LOCK_CAND_PARENT;
+                s.wpc = WriterPC.W03_FIND_EXTREME_AND_LOCK_CANDIDATE_PARENT;
                 desc = "Select side (smallest=" + s.wSmallest + "), sideRoot(" + s.nodeStr(s.wSideRoot) + ").lockStructureStable()";
             }
-            case W03_FIND_EXTREME_AND_LOCK_CAND_PARENT -> {
+            case W03_FIND_EXTREME_AND_LOCK_CANDIDATE_PARENT -> {
                 int cur = s.wSideRoot;
                 while (true) {
                     if ((s.ver[cur] & 1L) != 0L) return null;
@@ -1177,35 +1168,35 @@ public final class Ki010ModelChecker {
                 if (cp != s.wSideRoot && s.owner[cp] != OWNER_NONE) {
                     return null;
                 }
-                s.wCand = cur;
-                s.wCandParent = cp;
+                s.wCandidate = cur;
+                s.wCandidateParent = cp;
                 if (cp != s.wSideRoot) {
                     s.owner[cp] = OWNER_WRITER;
                 }
-                s.wpc = WriterPC.W04_LOCK_EXTREME_CAND;
-                desc = "Locate extreme cand=" + s.nodeStr(s.wCand) + ", candParent(" + s.nodeStr(s.wCandParent) + ").lockStructureStable()";
+                s.wpc = WriterPC.W04_LOCK_EXTREME_CANDIDATE;
+                desc = "Locate extreme cand=" + s.nodeStr(s.wCandidate) + ", candidateParent(" + s.nodeStr(s.wCandidateParent) + ").lockStructureStable()";
             }
-            case W04_LOCK_EXTREME_CAND -> {
-                if (s.owner[s.wCand] != OWNER_NONE) {
+            case W04_LOCK_EXTREME_CANDIDATE -> {
+                if (s.owner[s.wCandidate] != OWNER_NONE) {
                     return null;
                 }
-                s.owner[s.wCand] = OWNER_WRITER;
-                s.wpc = WriterPC.W05_MARK_CAND_PARENT_ON;
-                desc = "extremeCand(" + s.nodeStr(s.wCand) + ").lockStructureStable()";
+                s.owner[s.wCandidate] = OWNER_WRITER;
+                s.wpc = WriterPC.W05_MARK_CANDIDATE_PARENT_ON;
+                desc = "extremeCandidate(" + s.nodeStr(s.wCandidate) + ").lockStructureStable()";
             }
-            case W05_MARK_CAND_PARENT_ON -> {
-                s.ver[s.wCandParent]++;
-                s.wpc = WriterPC.W06_MARK_EXTREME_CAND_ON;
-                desc = "candParent(" + s.nodeStr(s.wCandParent) + ").lockedMarkStructureOn() -> ver=" + s.ver[s.wCandParent];
+            case W05_MARK_CANDIDATE_PARENT_ON -> {
+                s.ver[s.wCandidateParent]++;
+                s.wpc = WriterPC.W06_MARK_EXTREME_CANDIDATE_ON;
+                desc = "candidateParent(" + s.nodeStr(s.wCandidateParent) + ").lockedMarkStructureOn() -> ver=" + s.ver[s.wCandidateParent];
             }
-            case W06_MARK_EXTREME_CAND_ON -> {
-                s.ver[s.wCand]++;
+            case W06_MARK_EXTREME_CANDIDATE_ON -> {
+                s.ver[s.wCandidate]++;
                 s.wpc = WriterPC.W07_INSPECT_EXTREME_CHILDREN;
-                desc = "extremeCand(" + s.nodeStr(s.wCand) + ").lockedMarkStructureOn() -> ver=" + s.ver[s.wCand];
+                desc = "extremeCandidate(" + s.nodeStr(s.wCandidate) + ").lockedMarkStructureOn() -> ver=" + s.ver[s.wCandidate];
             }
             case W07_INSPECT_EXTREME_CHILDREN -> {
-                int cp = s.wCandParent;
-                int c = s.wCand;
+                int cp = s.wCandidateParent;
+                int c = s.wCandidate;
                 s.wExtractLeft = (s.left[cp] == c);
                 s.wRepChild = (s.left[c] == NULL) ? s.right[c] : s.left[c];
                 if (s.wRepChild == NULL) {
@@ -1213,7 +1204,7 @@ public final class Ki010ModelChecker {
                 } else {
                     s.wpc = WriterPC.W08A_LOCK_AND_MARK_REP_CHILD_ON;
                 }
-                desc = "Inspect extremeCand(" + s.nodeStr(c) + "): extractLeft=" + s.wExtractLeft + ", replacingChild=" + s.nodeStr(s.wRepChild);
+                desc = "Inspect extremeCandidate(" + s.nodeStr(c) + "): extractLeft=" + s.wExtractLeft + ", replacingChild=" + s.nodeStr(s.wRepChild);
             }
             case W08A_LOCK_AND_MARK_REP_CHILD_ON -> {
                 int rc = s.wRepChild;
@@ -1224,50 +1215,50 @@ public final class Ki010ModelChecker {
                 desc = "replacingChild(" + s.nodeStr(rc) + ").lockStructureStable() + lockedMarkStructureOn()";
             }
             case W08B_RECORD_REMOVED_EDGE -> {
-                int cp = s.wCandParent;
+                int cp = s.wCandidateParent;
                 if (s.wExtractLeft) {
                     s.removedLeft[cp] = s.left[cp];
                 } else {
                     s.removedRight[cp] = s.right[cp];
                 }
-                s.wpc = WriterPC.W08C_WRITE_CAND_PARENT_CHILD_EDGE;
-                desc = "Set candParent(" + s.nodeStr(cp) + ")." + (s.wExtractLeft ? "removedLeft" : "removedRight") + " = " + s.nodeStr(s.wCand);
+                s.wpc = WriterPC.W08C_WRITE_CANDIDATE_PARENT_CHILD_EDGE;
+                desc = "Set candidateParent(" + s.nodeStr(cp) + ")." + (s.wExtractLeft ? "removedLeft" : "removedRight") + " = " + s.nodeStr(s.wCandidate);
             }
-            case W08C_WRITE_CAND_PARENT_CHILD_EDGE -> {
-                int cp = s.wCandParent;
+            case W08C_WRITE_CANDIDATE_PARENT_CHILD_EDGE -> {
+                int cp = s.wCandidateParent;
                 if (s.wExtractLeft) {
                     s.left[cp] = s.wRepChild;
                 } else {
                     s.right[cp] = s.wRepChild;
                 }
                 if (s.wRepChild == NULL) {
-                    s.wpc = WriterPC.W09A_CLEAR_CAND_LEFT;
+                    s.wpc = WriterPC.W09A_CLEAR_CANDIDATE_LEFT;
                 } else {
                     s.wpc = WriterPC.W08D_WRITE_REP_CHILD_PARENT;
                 }
-                desc = "Write candParent(" + s.nodeStr(cp) + ")." + (s.wExtractLeft ? "left" : "right") + " = " + s.nodeStr(s.wRepChild);
+                desc = "Write candidateParent(" + s.nodeStr(cp) + ")." + (s.wExtractLeft ? "left" : "right") + " = " + s.nodeStr(s.wRepChild);
             }
             case W08D_WRITE_REP_CHILD_PARENT -> {
-                s.parent[s.wRepChild] = s.wCandParent;
+                s.parent[s.wRepChild] = s.wCandidateParent;
                 s.wpc = WriterPC.W08E_MARK_REP_CHILD_OFF_AND_UNLOCK;
-                desc = "Write replacingChild(" + s.nodeStr(s.wRepChild) + ").parent = " + s.nodeStr(s.wCandParent);
+                desc = "Write replacingChild(" + s.nodeStr(s.wRepChild) + ").parent = " + s.nodeStr(s.wCandidateParent);
             }
             case W08E_MARK_REP_CHILD_OFF_AND_UNLOCK -> {
                 int rc = s.wRepChild;
                 s.ver[rc]++;
                 s.owner[rc] = OWNER_NONE;
-                s.wpc = WriterPC.W09A_CLEAR_CAND_LEFT;
+                s.wpc = WriterPC.W09A_CLEAR_CANDIDATE_LEFT;
                 desc = "replacingChild(" + s.nodeStr(rc) + ").lockedMarkStructureOff() + unlockStructure()";
             }
-            case W09A_CLEAR_CAND_LEFT -> {
-                s.left[s.wCand] = NULL;
-                s.wpc = WriterPC.W09B_CLEAR_CAND_RIGHT;
-                desc = "Write childToExtract(" + s.nodeStr(s.wCand) + ").left = null";
+            case W09A_CLEAR_CANDIDATE_LEFT -> {
+                s.left[s.wCandidate] = NULL;
+                s.wpc = WriterPC.W09B_CLEAR_CANDIDATE_RIGHT;
+                desc = "Write childToExtract(" + s.nodeStr(s.wCandidate) + ").left = null";
             }
-            case W09B_CLEAR_CAND_RIGHT -> {
-                s.right[s.wCand] = NULL;
+            case W09B_CLEAR_CANDIDATE_RIGHT -> {
+                s.right[s.wCandidate] = NULL;
                 s.wpc = WriterPC.W10_MARK_TARGET_PARENT_ON;
-                desc = "Write childToExtract(" + s.nodeStr(s.wCand) + ").right = null";
+                desc = "Write childToExtract(" + s.nodeStr(s.wCandidate) + ").right = null";
             }
             case W10_MARK_TARGET_PARENT_ON -> {
                 s.ver[s.wTargetParent]++;
@@ -1286,50 +1277,50 @@ public final class Ki010ModelChecker {
             }
             case W12B_READ_TARGET_RIGHT -> {
                 s.wTargetRight = s.right[s.wDeleteNode];
-                s.wpc = WriterPC.W13A_WRITE_CAND_LEFT;
+                s.wpc = WriterPC.W13A_WRITE_CANDIDATE_LEFT;
                 desc = "Read targetRight = " + s.nodeStr(s.wTargetRight);
             }
-            case W13A_WRITE_CAND_LEFT -> {
-                s.left[s.wCand] = s.wTargetLeft;
-                s.wpc = (s.wTargetLeft != NULL) ? WriterPC.W13B_WRITE_TARGET_LEFT_PARENT : WriterPC.W14A_WRITE_CAND_RIGHT;
-                desc = "Write childToExtract(" + s.nodeStr(s.wCand) + ").left = " + s.nodeStr(s.wTargetLeft);
+            case W13A_WRITE_CANDIDATE_LEFT -> {
+                s.left[s.wCandidate] = s.wTargetLeft;
+                s.wpc = (s.wTargetLeft != NULL) ? WriterPC.W13B_WRITE_TARGET_LEFT_PARENT : WriterPC.W14A_WRITE_CANDIDATE_RIGHT;
+                desc = "Write childToExtract(" + s.nodeStr(s.wCandidate) + ").left = " + s.nodeStr(s.wTargetLeft);
             }
             case W13B_WRITE_TARGET_LEFT_PARENT -> {
-                s.parent[s.wTargetLeft] = s.wCand;
-                s.wpc = WriterPC.W14A_WRITE_CAND_RIGHT;
-                desc = "Write targetLeft(" + s.nodeStr(s.wTargetLeft) + ").parent = " + s.nodeStr(s.wCand);
+                s.parent[s.wTargetLeft] = s.wCandidate;
+                s.wpc = WriterPC.W14A_WRITE_CANDIDATE_RIGHT;
+                desc = "Write targetLeft(" + s.nodeStr(s.wTargetLeft) + ").parent = " + s.nodeStr(s.wCandidate);
             }
-            case W14A_WRITE_CAND_RIGHT -> {
-                s.right[s.wCand] = s.wTargetRight;
+            case W14A_WRITE_CANDIDATE_RIGHT -> {
+                s.right[s.wCandidate] = s.wTargetRight;
                 s.wpc = (s.wTargetRight != NULL) ? WriterPC.W14B_WRITE_TARGET_RIGHT_PARENT : WriterPC.W15_WRITE_TARGET_PARENT_CHILD_EDGE;
-                desc = "Write childToExtract(" + s.nodeStr(s.wCand) + ").right = " + s.nodeStr(s.wTargetRight);
+                desc = "Write childToExtract(" + s.nodeStr(s.wCandidate) + ").right = " + s.nodeStr(s.wTargetRight);
             }
             case W14B_WRITE_TARGET_RIGHT_PARENT -> {
-                s.parent[s.wTargetRight] = s.wCand;
+                s.parent[s.wTargetRight] = s.wCandidate;
                 s.wpc = WriterPC.W15_WRITE_TARGET_PARENT_CHILD_EDGE;
-                desc = "Write targetRight(" + s.nodeStr(s.wTargetRight) + ").parent = " + s.nodeStr(s.wCand);
+                desc = "Write targetRight(" + s.nodeStr(s.wTargetRight) + ").parent = " + s.nodeStr(s.wCandidate);
             }
             case W15_WRITE_TARGET_PARENT_CHILD_EDGE -> {
                 int tp = s.wTargetParent;
                 int x = s.wDeleteNode;
                 if (s.left[tp] == x) {
-                    s.left[tp] = s.wCand;
+                    s.left[tp] = s.wCandidate;
                 } else {
-                    s.right[tp] = s.wCand;
+                    s.right[tp] = s.wCandidate;
                 }
                 s.logicallyPresent[x] = false;
-                s.wpc = WriterPC.W16A_WRITE_CAND_PARENT;
-                desc = "Write targetParent(" + s.nodeStr(tp) + ") child = " + s.nodeStr(s.wCand);
+                s.wpc = WriterPC.W16A_WRITE_CANDIDATE_PARENT;
+                desc = "Write targetParent(" + s.nodeStr(tp) + ") child = " + s.nodeStr(s.wCandidate);
             }
-            case W16A_WRITE_CAND_PARENT -> {
-                s.parent[s.wCand] = s.wTargetParent;
-                s.wpc = WriterPC.W16B_WRITE_CAND_HEIGHT;
-                desc = "Write childToExtract(" + s.nodeStr(s.wCand) + ").parent = " + s.nodeStr(s.wTargetParent);
+            case W16A_WRITE_CANDIDATE_PARENT -> {
+                s.parent[s.wCandidate] = s.wTargetParent;
+                s.wpc = WriterPC.W16B_WRITE_CANDIDATE_HEIGHT;
+                desc = "Write childToExtract(" + s.nodeStr(s.wCandidate) + ").parent = " + s.nodeStr(s.wTargetParent);
             }
-            case W16B_WRITE_CAND_HEIGHT -> {
-                s.height[s.wCand] = s.height[s.wDeleteNode];
+            case W16B_WRITE_CANDIDATE_HEIGHT -> {
+                s.height[s.wCandidate] = s.height[s.wDeleteNode];
                 s.wpc = WriterPC.W17A_CLEAR_TARGET_LEFT;
-                desc = "Write childToExtract(" + s.nodeStr(s.wCand) + ").height = " + s.height[s.wDeleteNode];
+                desc = "Write childToExtract(" + s.nodeStr(s.wCandidate) + ").height = " + s.height[s.wDeleteNode];
             }
             case W17A_CLEAR_TARGET_LEFT -> {
                 s.left[s.wDeleteNode] = NULL;
@@ -1343,13 +1334,13 @@ public final class Ki010ModelChecker {
             }
             case W17C_CLEAR_TARGET_PARENT -> {
                 s.parent[s.wDeleteNode] = NULL;
-                s.wpc = WriterPC.W18_INCREMENT_CAND_PARENT_SHRINK_GEN;
+                s.wpc = WriterPC.W18_INCREMENT_CANDIDATE_PARENT_SHRINK_GEN;
                 desc = "Write nodeToBeReplaced(" + s.nodeStr(s.wDeleteNode) + ").parent = null";
             }
-            case W18_INCREMENT_CAND_PARENT_SHRINK_GEN -> {
-                s.shrinkGen[s.wCandParent]++;
+            case W18_INCREMENT_CANDIDATE_PARENT_SHRINK_GEN -> {
+                s.shrinkGen[s.wCandidateParent]++;
                 s.wpc = WriterPC.W19_MARK_TARGET_OFF;
-                desc = "candParent(" + s.nodeStr(s.wCandParent) + ").lockedIncrementRangeShrinkGeneration() -> " + s.shrinkGen[s.wCandParent];
+                desc = "candidateParent(" + s.nodeStr(s.wCandidateParent) + ").lockedIncrementRangeShrinkGeneration() -> " + s.shrinkGen[s.wCandidateParent];
             }
             case W19_MARK_TARGET_OFF -> {
                 s.ver[s.wDeleteNode]++;
@@ -1358,32 +1349,32 @@ public final class Ki010ModelChecker {
             }
             case W20_MARK_TARGET_PARENT_OFF -> {
                 s.ver[s.wTargetParent]++;
-                s.wpc = WriterPC.W21_MARK_EXTREME_CAND_OFF;
+                s.wpc = WriterPC.W21_MARK_EXTREME_CANDIDATE_OFF;
                 desc = "targetParent(" + s.nodeStr(s.wTargetParent) + ").lockedMarkStructureOff() -> ver=" + s.ver[s.wTargetParent];
             }
-            case W21_MARK_EXTREME_CAND_OFF -> {
-                s.ver[s.wCand]++;
-                s.wpc = WriterPC.W22_MARK_CAND_PARENT_OFF;
-                desc = "extremeCand(" + s.nodeStr(s.wCand) + ").lockedMarkStructureOff() -> ver=" + s.ver[s.wCand];
+            case W21_MARK_EXTREME_CANDIDATE_OFF -> {
+                s.ver[s.wCandidate]++;
+                s.wpc = WriterPC.W22_MARK_CANDIDATE_PARENT_OFF;
+                desc = "extremeCandidate(" + s.nodeStr(s.wCandidate) + ").lockedMarkStructureOff() -> ver=" + s.ver[s.wCandidate];
             }
-            case W22_MARK_CAND_PARENT_OFF -> {
-                s.ver[s.wCandParent]++;
-                s.wpc = WriterPC.W23_UNLOCK_EXTREME_CAND;
-                desc = "candParent(" + s.nodeStr(s.wCandParent) + ").lockedMarkStructureOff() -> ver=" + s.ver[s.wCandParent];
+            case W22_MARK_CANDIDATE_PARENT_OFF -> {
+                s.ver[s.wCandidateParent]++;
+                s.wpc = WriterPC.W23_UNLOCK_EXTREME_CANDIDATE;
+                desc = "candidateParent(" + s.nodeStr(s.wCandidateParent) + ").lockedMarkStructureOff() -> ver=" + s.ver[s.wCandidateParent];
             }
-            case W23_UNLOCK_EXTREME_CAND -> {
-                s.owner[s.wCand] = OWNER_NONE;
-                s.wpc = WriterPC.W24_UNLOCK_CAND_PARENT;
-                desc = "extremeCand(" + s.nodeStr(s.wCand) + ").unlockStructure()";
+            case W23_UNLOCK_EXTREME_CANDIDATE -> {
+                s.owner[s.wCandidate] = OWNER_NONE;
+                s.wpc = WriterPC.W24_UNLOCK_CANDIDATE_PARENT;
+                desc = "extremeCandidate(" + s.nodeStr(s.wCandidate) + ").unlockStructure()";
             }
-            case W24_UNLOCK_CAND_PARENT -> {
-                if (s.wCandParent != s.wSideRoot) {
-                    s.owner[s.wCandParent] = OWNER_NONE;
+            case W24_UNLOCK_CANDIDATE_PARENT -> {
+                if (s.wCandidateParent != s.wSideRoot) {
+                    s.owner[s.wCandidateParent] = OWNER_NONE;
                 }
-                s.wpc = WriterPC.W25_UNLOCK_SIDEROOT;
-                desc = "candParent(" + s.nodeStr(s.wCandParent) + ").unlockStructure() (if != sideRoot)";
+                s.wpc = WriterPC.W25_UNLOCK_SIDE_ROOT;
+                desc = "candidateParent(" + s.nodeStr(s.wCandidateParent) + ").unlockStructure() (if != sideRoot)";
             }
-            case W25_UNLOCK_SIDEROOT -> {
+            case W25_UNLOCK_SIDE_ROOT -> {
                 s.owner[s.wSideRoot] = OWNER_NONE;
                 s.wpc = WriterPC.W26_UNLOCK_TARGET;
                 desc = "sideRoot(" + s.nodeStr(s.wSideRoot) + ").unlockStructure()";
@@ -1450,10 +1441,10 @@ public final class Ki010ModelChecker {
                     return null;
                 }
                 s.owner[l] = OWNER_ROTATOR;
-                s.tpc = RotatorPC.T03_LOCK_LEFTLEFT_60;
+                s.tpc = RotatorPC.T03_LOCK_LEFT_LEFT_60;
                 desc = "heavyChild(" + s.nodeStr(l) + ").lockStructureStable()";
             }
-            case T03_LOCK_LEFTLEFT_60 -> {
+            case T03_LOCK_LEFT_LEFT_60 -> {
                 int ll = s.tLeftLeft;
                 if (s.left[s.tHeavy] != ll || s.owner[ll] != OWNER_NONE) {
                     return null;
@@ -1551,10 +1542,10 @@ public final class Ki010ModelChecker {
             }
             case T18_MARK_PARENT_75_OFF -> {
                 s.ver[s.tParent]++;
-                s.tpc = RotatorPC.T19_UNLOCK_LEFTLEFT_60;
+                s.tpc = RotatorPC.T19_UNLOCK_LEFT_LEFT_60;
                 desc = "parent(" + s.nodeStr(s.tParent) + ").lockedMarkStructureOff() -> ver=" + s.ver[s.tParent];
             }
-            case T19_UNLOCK_LEFTLEFT_60 -> {
+            case T19_UNLOCK_LEFT_LEFT_60 -> {
                 s.owner[s.tLeftLeft] = OWNER_NONE;
                 s.tpc = RotatorPC.T20_UNLOCK_HEAVY_65;
                 desc = "leftLeft(" + s.nodeStr(s.tLeftLeft) + ").unlockStructure()";
@@ -1822,7 +1813,7 @@ public final class Ki010ModelChecker {
      * 4. WRITER transplants successor 60 to replace 50.
      * 5. Reader reaches terminal empty edge.
      * 6. M3 rejects (certificateRejected) OR baseline accepts (negativeResultAccepted).
-     *
+     
      * Uses a stage-ranked priority queue over the exact unmodified stepReader/stepWriter/stepRotator
      * transitions so the ordered witness is reached well within the state limit without restricting
      * the transition semantics.
@@ -2030,9 +2021,9 @@ public final class Ki010ModelChecker {
         }
 
         // 1. Original 4 Experiments (unchanged: 9228, 9259, 28135, 29502)
-        ExplorationResult baseSucc = explore(buildSuccessorScenario(), false, maxStates);
-        printReport("EXPERIMENT 1A: BASELINE SUCCESSOR TRANSPLANT (M3 = false)", baseSucc, false, false);
-        if (!baseSucc.violationFound) {
+        ExplorationResult baseSuccess = explore(buildSuccessorScenario(), false, maxStates);
+        printReport("EXPERIMENT 1A: BASELINE SUCCESSOR TRANSPLANT (M3 = false)", baseSuccess, false, false);
+        if (!baseSuccess.violationFound) {
             throw new IllegalStateException("Baseline successor regression was NOT reproduced!");
         }
 
@@ -2042,8 +2033,8 @@ public final class Ki010ModelChecker {
             throw new IllegalStateException("Baseline predecessor regression was NOT reproduced!");
         }
 
-        ExplorationResult m3Succ = explore(buildSuccessorScenario(), true, maxStates);
-        printReport("EXPERIMENT 2A: M3 SUCCESSOR TRANSPLANT (M3 = true)", m3Succ, false, false);
+        ExplorationResult m3Success = explore(buildSuccessorScenario(), true, maxStates);
+        printReport("EXPERIMENT 2A: M3 SUCCESSOR TRANSPLANT (M3 = true)", m3Success, false, false);
 
         ExplorationResult m3Pred = explore(buildPredecessorScenario(), true, maxStates);
         printReport("EXPERIMENT 2B: M3 PREDECESSOR TRANSPLANT (M3 = true)", m3Pred, false, false);

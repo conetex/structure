@@ -29,9 +29,9 @@ class AvlTreeCompetingDeleteRotationRepairTest {
         final CountDownLatch release = new CountDownLatch(1);
         final AtomicBoolean once = new AtomicBoolean();
 
-        GatedNode(AvlTree.Node<Integer, String> left, int key,
-                  AvlTree.Node<Integer, String> right, int height) {
-            super(left, key, right, height);
+        GatedNode(AvlTree.Node<Integer, String> left,
+                  AvlTree.Node<Integer, String> right) {
+            super(left, 20, right, 3);
         }
 
         @Override
@@ -78,8 +78,8 @@ class AvlTreeCompetingDeleteRotationRepairTest {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         GatedNode left = new GatedNode(new Node(new Node(null, 5, null, 1), 10,
-                new Node(null, 15, null, 1), 2), 20,
-                new Node(null, 30, null, 1), 3);
+                new Node(null, 15, null, 1), 2),
+                new Node(null, 30, null, 1));
         Node right = new Node(new Node(new Node(null, 60, null, 1), 70,
                 new Node(null, 75, null, 1), 2), 80,
                 new Node(null, 90, null, 1), 3);
@@ -127,7 +127,7 @@ class AvlTreeCompetingDeleteRotationRepairTest {
             assertTrue(rotatedLeft.get(), "delete 30 must rotate subtree rooted at 20");
             assertSame(old30, removed30.get());
             assertSame(old90, removed90.get());
-            for (AvlTree.Node<Integer, String> removed : new AvlTree.Node[]{old30, old90}) {
+            for (AvlTree.Node<?, ?> removed : new AvlTree.Node[]{old30, old90}) {
                 assertNull(removed.parent);
                 assertNull(removed.left);
                 assertNull(removed.right);

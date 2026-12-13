@@ -4,7 +4,7 @@
 
 This subproject compares the throughput of two or more Git revisions of `AvlTree` under explicitly defined benchmark scenarios.
 
-For every selected revision, `run.ps1` creates a temporary clone, overlays the common `AvlTreeCommitsPerformanceComparator` harness, executes balanced paired measurements in separate JVM processes, validates tree correctness, and publishes CSV and Markdown summaries.
+For every selected revision, `run.ps1` creates a temporary clone, overlays the common `AvlTreeCommitsPerformanceComparatorTest` harness, executes balanced paired measurements in separate JVM processes, validates tree correctness, and publishes CSV and Markdown summaries.
 
 The goal is controlled comparative measurement with quantified uncertainty. Exact repetition of absolute timings is neither expected nor claimed.
 

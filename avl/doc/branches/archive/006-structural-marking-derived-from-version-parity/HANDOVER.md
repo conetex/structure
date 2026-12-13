@@ -67,7 +67,7 @@ The following documents are aligned with the committed parity-based model:
 
 - `../../../locking-protocol.md`
 - `../../../locking-at-insert-path.md`
-- `locking-interleavings.puml`
+- `locking-interleaving.puml`
 
 `../../../locking-protocol.md` explicitly records parity as the only marking state. The insert-path and PlantUML documents already represented the even/odd transitions correctly and required no semantic rewrite.
 

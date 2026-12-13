@@ -4,6 +4,9 @@ import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 
 import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 class AvlTreeRotationHookTest {
  @org.junit.jupiter.api.Test
  void callbacksPreserveRotationStateAndProductionIsolation() {
@@ -23,10 +26,11 @@ class AvlTreeRotationHookTest {
     AvlTreeValidator.validateTree(map);
    }
 
-  if(calls[0]!=4 || types.size()!=4) throw new AssertionError("coverage: calls=" + calls[0] + ", types=" + types);;
+  if(calls[0]!=4 || types.size()!=4) throw new AssertionError("coverage: calls=" + calls[0] + ", types=" + types);
   AvlMap<Integer,String> ordinary=new AvlMap<>();
   for(int key:new int[]{1,2,3}) ordinary.insertIntoTree(key,"v"+key);
   if(calls[0]!=4) throw new AssertionError("production callback");
+  assertEquals(3,ordinary.size());
   InstrumentedAvlTreeSupport.clearRotationCompletedTestHook();
   } finally {
    InstrumentedAvlTreeSupport.clearRotationCompletedTestHook();

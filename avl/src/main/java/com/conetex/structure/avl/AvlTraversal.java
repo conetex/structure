@@ -94,9 +94,9 @@ public class AvlTraversal {
      *
      * @param <K> element type
      */
-    static class InOrderSetIterator<K extends Comparable<K>> extends InOrderNodeIterator<K, K> implements Iterator<K> {
+    public static class InOrderSetIterator<K extends Comparable<K>> extends InOrderNodeIterator<K, K> implements Iterator<K> {
 
-        InOrderSetIterator(AvlTree.AbstractNode<K, K> root) {
+        public InOrderSetIterator(AvlTree.AbstractNode<K, K> root) {
             super(root);
         }
 
@@ -272,7 +272,7 @@ public class AvlTraversal {
 
     }
 
-    static class TreeSnapshotable<K extends Comparable<K>, V> extends AvlTree.AbstractTree<K, V> {
+    public static class TreeSnapshotable<K extends Comparable<K>, V> extends AvlTree.AbstractTree<K, V> {
 
         public TreeSnapshotable() {
         }

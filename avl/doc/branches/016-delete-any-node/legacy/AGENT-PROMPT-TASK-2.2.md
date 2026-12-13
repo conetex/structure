@@ -86,7 +86,7 @@ Inspect method parameters, locals, traversal-state members, tests, and comments 
 
 ### Correct existing tests to call the new API
 
-- Change `AvlTreeConcurrencyDeleteTest` workers to call `tree.delete(key)` directly (inherited public `AbstractTree.delete(K)`). Current `deleteFromTree(...)` delegates to legacy `deleteRecursiveNEW(...)`, not the new path.
+- Change `AvlTreeConcurrencyDeleteStressTest` workers to call `tree.delete(key)` directly (inherited public `AbstractTree.delete(K)`). Current `deleteFromTree(...)` delegates to legacy `deleteRecursiveNEW(...)`, not the new path.
 - Keep `AvlTreeSuccessorRangeShrinkInterleavingTest`; ensure it calls `delete(K)` directly. This is the key in-flight insert regression for a key between target and successor.
 - Do not claim coverage unless the call path demonstrably reaches `AbstractTree.delete(K)`.
 
@@ -96,7 +96,7 @@ Cover: absent key/no mutation; leaf including root; only-left/right child; root 
 
 ### Structural validation
 
-After concurrency quiesces, use the existing full validator or add/extend a helper that verifies strict BST ordering, no duplicate/lost keys, no cycles/repeated node identities, reciprocal parent/child links, recomputed vs stored heights, AVL balance at every node, and expected count/key set. Run only after workers join, not during intermediate I2 commit.
+After concurrency quiesce, use the existing full validator or add/extend a helper that verifies strict BST ordering, no duplicate/lost keys, no cycles/repeated node identities, reciprocal parent/child links, recomputed vs stored heights, AVL balance at every node, and expected count/key set. Run only after workers join, not during intermediate I2 commit.
 
 ### Deterministic Delete-vs-Delete
 

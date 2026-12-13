@@ -77,7 +77,7 @@ Potential follow-ups, not current requirements:
 
 ## Documentation cleanup
 
-- Update any remaining references to old names such as `Topic1TraversalStateBenchmark`, `TraversalStateBenchmark`, `AvlTreeScenarioBenchmark`, versioned runner filenames, or legacy CLI overrides.
+- Update any remaining references to old names such as `Topic1TraversalStateBenchmarkTest`, `TraversalStateBenchmark`, `AvlTreeScenarioBenchmark`, versioned runner filenames, or legacy CLI overrides.
 - Review root-level historical documents such as `../../../legacy/BENCHMARK_TOPIC1.md`; archive or mark them obsolete if they conflict with the current benchmark subproject.
 - Keep the scenario inventory in `../../../../../readme.md` synchronized with actual filenames and calibration status.
 - The current `../../../../../readme.md` still contains some stale names in examples and CLI references; perform one final terminology pass after the merge if not completed beforehand.

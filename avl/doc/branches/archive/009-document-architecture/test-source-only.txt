@@ -1,99 +1,99 @@
-sage mir
-a.) wie der insert-repair-pfad durch den baum läuft
-b.) was die abbruchbedingungen für repair sind
-c.) wie am knoten insert vrs repair/balance priorisiert ist
+Tell me:
+a.) how the insert-repair path moves through the tree
+b.) what the repair termination conditions are
+c.) how insert is prioritized against repair/balance at a node
 
-Kontext: AvlTree2mfr2.java
+Context: AvlTree2mfr2.java
 Ask MAI-Code-1.1-Flash Low 0.9 Credits
 
 --------------------------------------------------------
 
-Ja — die Logik ist in dieser Klasse klar als “optimistischer Insert + shared Repair-Loop” modelliert.
+Yes—the logic in this class is clearly modeled as “optimistic insert + shared repair loop.”
 
-a) Insert-Repair-Pfad durch den Baum
+a) Insert-repair path through the tree
 
-Der Ablauf in `AbstractTree.insertOptimistically(...)` ist:
+The flow in `AbstractTree.insertOptimistically(...)` is:
 
-- Von `rootSentinel.right` aus wird optimistisch nach dem Einfügepfad heruntergegangen.
-- Vor jedem Schritt werden zwei Dinge validiert:
-  - `structureVersion` des aktuellen Knotens/Parents darf nicht ungerade sein (`& 1L != 0`),
-  - Parent/Child-Beziehung muss noch exakt die erwartete sein (`isExpectedChild(...)`).
-- Wenn die Snapshot-Informationen nicht mehr stimmen, wird ein Recovery-Pfad versucht (`findRecoveryPosition(...)`), d. h. Traversal auf einen noch gültigen Kandidaten zurückgesetzt.
-- Wenn am Zielknoten ein leerer Edge gefunden wird:
-  - wird dieser Knoten mit `lockStructureWrite()` stabilisiert,
-  - erneut validiert,
-  - dann `publishChildLocked(...)` ausführt,
-  - und danach sofort in den Repair-Teil wechselt:
+- Starting at `rootSentinel.right`, traversal proceeds optimistically down the insertion path.
+- Two things are validated before each step:
+  - `structureVersion` of the current node/parent must not be odd (`& 1L != 0`),
+  - the parent/child relationship must still be exactly the expected one (`isExpectedChild(...)`).
+- If the snapshot information is no longer valid, recovery is attempted (`findRecoveryPosition(...)`), resetting traversal to a still-valid candidate.
+- If an empty edge is found at the target node:
+  - stabilize the node with `lockStructureWrite()`,
+  - validate again,
+  - call `publishChildLocked(...)`,
+  - then immediately enter the repair phase:
     - `state.current.rebalanceRepairWithWriteLocks(inserted);`
-    - also: die Veröffentlichung markiert das Ende des Insert-Phasen, aber nicht das Ende der Baumkorrektur.
+    - publication ends the insert phase, but not the tree-repair phase.
 
-Danach läuft der Repair-Loop:
+The repair loop then runs:
 
 - `rebalanceRepairWithWriteLocksImpl(current)`
 - `while (current != null && !current.isOverRoot())`
-- pro Iteration:
+- On each iteration:
   - `repairLocalIteration(current)`
-  - nimmt Parent/Current-Monitore,
-  - prüft, ob Beziehung noch aktiv ist,
-  - prüft `actualCurrentHeight` und `actualCurrentBalance`,
-  - wenn nötig: lokale Rotation (`lockChildrenAndRebalance(...)`),
-  - danach entscheidet es, wo der Repair fortgesetzt wird:
+  - acquire the parent/current monitors,
+  - check whether the relationship is still active,
+  - check `actualCurrentHeight` and `actualCurrentBalance`,
+  - perform a local rotation if needed (`lockChildrenAndRebalance(...)`),
+  - then decide where repair continues:
     - same node,
-    - child (falls Rotation durch invalides Unterteil nicht definiert ist),
+    - the child (if an invalid subtree prevents a defined rotation),
     - parent/ancestor.
 
-Kurz: Insert geht “nach unten”, Repair arbeitet danach “nach oben/vertikal” auf der Korrektheit des AVL-Baums.
+In short: insert proceeds “downward,” and repair then works “upward/vertically” to restore AVL tree correctness.
 
-b) Abbruchbedingungen für Repair
+b) Repair termination conditions
 
-Die wesentlichen Stop/Weiter-Entscheidungen stehen in `repairLocalIterationWithParentAndCurrentMonitors(...)` und `rebalanceRepairWithWriteLocksImpl(...)`.
+The main stop/continue decisions are in `repairLocalIterationWithParentAndCurrentMonitors(...)` and `rebalanceRepairWithWriteLocksImpl(...)`.
 
-Repair endet bzw. setzt sich nicht fort, wenn:
+Repair ends or does not continue when:
 
 - `current == null`
-- `current.isOverRoot()` true ist
-- am aktuellen Knoten:
-  - `actualCurrentHeight < 3` und
-  - keine Balance-Verletzung vorliegt
-  - dann: “nichts zu tun” → weiter nach oben/zu Parent
-- keine Rotation nötig ist und auch Parent/Ancestor nicht mehr reparaturbedürftig sind
-  - dann `nextToBalance = null` und der Loop endet
+- `current.isOverRoot()` is true
+- At the current node:
+  - `actualCurrentHeight < 3` and
+  - there is no balance violation
+  - then there is “nothing to do”; continue upward/to the parent
+- No rotation is needed and the parent/ancestor no longer needs repair
+  - then `nextToBalance = null` and the loop ends
 
-Die “Transfer”-Abbruchbedingung für invalides Subproblem:
+The “transfer” condition for an invalid subproblem:
 
-- wenn beim Rebalancing das schwere Kind selbst oder ein Grandchild einen ungültigen Zwischenzustand hat,
-  - z. B. `ll - lr > 1 || ll - lr < -1` bzw. bei den Grandchildren,
-  - oder gespeicherte `height` nicht konsistent mit den tatsächlichen Kinderhöhen
-- dann darf keine Rotation durch dieses Kind erfolgen,
-- stattdessen: `return left` / `return right` / `return leftRight` / `return rightLeft`
-- also “Repair nach unten delegieren” statt auf diesem Knoten zu rotieren.
+- If the heavy child itself or a grandchild has an invalid intermediate state during rebalancing,
+  - e.g. `ll - lr > 1 || ll - lr < -1`, or the equivalent for grandchildren,
+  - or the stored `height` is inconsistent with the actual child heights,
+- do not rotate through that child,
+- instead return `left`, `right`, `leftRight`, or `rightLeft`,
+- delegating repair downward instead of rotating at this node.
 
-Wichtig: “lokale Höhe stimmt” oder “einzelne Rotation fertig” ist keine Garantie für Ende; erst eine volle Nicht-Reparatur-Entscheidung bzw. Root-Sentinel-Exit stoppt.
+Important: “local height is correct” or “one rotation completed” does not guarantee termination; only a complete no-repair decision or exit beyond the root sentinel stops the loop.
 
-c) Priorisierung: Insert vs Repair/Balance
+c) Priority: insert versus repair/balance
 
-Die Priorität ist hier:
+The priority here is:
 
 1. Active repair wins
 2. Optimistic insert only proceeds when the structure is stable
 3. Only the publication of a fresh child at an empty edge is a short insert-owned mutation window
 
-Die Belege im Code:
+Evidence in the code:
 
-- `insertOptimistically` prüft ständig:
+- `insertOptimistically` repeatedly checks:
   - `if ((currentVersion & 1L) != 0L) retryNodeBusy`
   - `if (structureVersionOf(expectedParent) != expectedParentVersion) ... recover`
-- Repair selbst verlangt außerdem:
+- Repair itself also requires:
   - `parent.lockStructureStable();`
   - `current.lockStructureStable();`
-  - danach `lockedMarkStructureOn()` auf Parent + Current
-  - nur dann darf `lockChildrenAndRebalance(...)` laufen
+  - then `lockedMarkStructureOn()` on parent and current
+  - only then can `lockChildrenAndRebalance(...)` run
 
-Also: Insert darf nicht durch eine bereits markierte/aktive Mutationsphase laufen. Er versucht nur noch zu retry/recover. Der einzige „Insert-Exception“-Punkt ist genau die kurze Publication am freien Edge, weil dort der neue Knoten erst entsteht und dadurch die Repair-Verpflichtung entsteht.
+Therefore, insert cannot traverse an already marked/active mutation phase. It must retry or recover. The only “insert exception” is the brief publication at the empty edge, where the new node is created and thereby creates the repair obligation.
 
-Kurz gesagt:
-- Insert: optimistisch, wegbereitend, aber defensiv
-- Repair: aktive Korrektur, hat Priorität
-- Balance/Rotation: Teil von Repair, nicht von Insert
+In short:
+- Insert: optimistic and prepares the path, but remains defensive
+- Repair: active correction and takes priority
+- Balancing/rotation: part of repair, not insert
 
-Wenn du willst, kann ich dir als Nächstes noch den konkreten Pfad für ein kleines Beispiel (z. B. Linkslast/Einfuegen von 10, 20, 30) Schritt für Schritt durch `repairLocalIteration` / `rebalanceLeftHeavyLocked` durchgehen.
+If you want, I can next walk through a small example (e.g. left-heavy / inserting 10, 20, 30) step by step through `repairLocalIteration` / `rebalanceLeftHeavyLocked`.

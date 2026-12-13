@@ -1,95 +1,95 @@
-sage mir
-a.) wie der insert-repair-pfad durch den baum läuft
-b.) was die abbruchbedingungen für repair sind
-c.) wie am knoten insert vrs repair/balance priorisiert ist
+Tell me:
+a.) how the insert-repair path moves through the tree
+b.) what the repair termination conditions are
+c.) how insert is prioritized against repair/balance at a node
 
-Kontext: AvlTree2mfr2.java locking-at-insert-path.md locking-protocol.md
+Context: AvlTree2mfr2.java locking-at-insert-path.md locking-protocol.md
 Ask MAI-Code-1.1-Flash Low 1.1 Credits
 
 --------------------------------------------------------
 
-Kurz gesagt:
+In short:
 
-a) Der Insert-Repair-Pfad
+a) The insert-repair path
 
 1. Optimistische Suche
-- Der Insert läuft ohne Struktur-Locks durch den Baum.
-- Er validiert nur Snapshot-Daten: `structureVersion`, Parent/Child-Relation, `downRotationGeneration`, leere Kante etc.
-- Wenn ein Snapshot ungültig wird, startet er Recovery oder retry.
+- Insert traverses the tree without structure locks.
+- It validates only snapshot data: `structureVersion`, the parent/child relationship, `downRotationGeneration`, the empty edge, etc.
+- If a snapshot becomes invalid, it starts recovery or retries.
 
 2. Publication am leeren Edge
-- Wenn eine leere Kante erreicht ist, nimmt `insertOptimistically(...)` kurz `lockStructureWrite()` am Parent.
-- Danach prüft er erneut:
-  - Parent noch derselbe,
-  - Edge noch leer,
-  - `structureVersion` noch konsistent.
-- Dann publiziert er das neue Kind per `publishChildLocked(...)`.
-- Das ist der einzige echte Struktur-Commit auf der Insert-Seite.
+- When an empty edge is reached, `insertOptimistically(...)` briefly acquires `lockStructureWrite()` on the parent.
+- It then checks again:
+  - the parent is still the same,
+  - the edge is still empty,
+  - `structureVersion` is still consistent.
+- It then publishes the new child through `publishChildLocked(...)`.
+- This is the only actual structural commit on the insert side.
 
-3. Übergang in Repair
-- Nach `publishChildLocked(...)` wird der neue Knoten „reachable“.
-- Wenn es das einzige Kind war, ruft der Parent `rebalanceRepairWithWriteLocks(inserted)` auf.
-- Danach ist die Insert-Phase vorbei; es beginnt shared repair convergence.
+3. Transition to repair
+- After `publishChildLocked(...)`, the new node becomes reachable.
+- If it was the only child, the parent calls `rebalanceRepairWithWriteLocks(inserted)`.
+- The insert phase is then over; shared repair convergence begins.
 
 4. Repair-Schleife
 `rebalanceRepairWithWriteLocksImpl(current)`:
 - while current != null && !current.isOverRoot()
-- pro Iteration:
+- On each iteration:
   - `repairLocalIteration(current)`
-  - kontrolliert relation/ownership am Parent
-  - holt `synchronized(parent)`, `lockStructureStable(parent)`
-  - `synchronized(current)`, `lockStructureStable(current)`
-  - prüft lokale Höhe/Balance
-  - falls nötig:
+  - checks the relationship/ownership at the parent
+  - acquires `synchronized(parent)` and `lockStructureStable(parent)`
+  - acquires `synchronized(current)` and `lockStructureStable(current)`
+  - checks local height/balance
+  - if needed:
     - `lockedMarkStructureOn()`,
     - `lockChildrenAndRebalance(...)`,
     - Rotation / Rebalance,
     - `lockedMarkStructureOff()`
-  - dann entscheidet, was als Nächstes zu reparieren ist:
-    - same node wieder,
-    - parent weiter nach oben,
-    - descendant transfer downwards,
-    - oder fertig.
+  - then decides what to repair next:
+    - the same node again,
+    - the parent farther up,
+    - a descendant transferred downward,
+    - or nothing further.
 
-Wichtiger Punkt aus den Kommentaren:
-- Repair ist kein rein lokales „upward unwind“ eines Inserts.
-- Es kann auch Aufgaben von anderen Publikationen oder Rotationen übernehmen.
-- „nextToBalance“ ist das eigentliche Transfer-Target.
+Important point from the comments:
+- Repair is not merely the local upward unwind of an insert.
+- It can also take over obligations from other publications or rotations.
+- `nextToBalance` is the actual transfer target.
 
-b) Abbruchbedingungen für Repair
+b) Repair termination conditions
 
-Die eigentliche Repair-Loop endet, wenn:
+The repair loop ends when:
 - `current == null`
 - `current.isOverRoot() == true`
 
-Zusätzlich sind interne Abbruch/Retry-Fälle:
-- `current.parent != parent` oder Parent/Kind-Relation nicht mehr gültig
-  -> Relation changed, retry with fresh parent
-- lokale Höhe und Balance sind bereits konsistent
-  -> kein Repair nötig, weiter nach oben/geschlossen
-- eine Rotation wurde erfolgreich ausgeführt und keine weitere Repair-Obligation bleibt
+Additional internal stop/retry cases:
+- `current.parent != parent` or the parent/child relationship is no longer valid
+  -> the relationship changed; retry with a fresh parent
+- local height and balance are already consistent
+  -> no repair is needed; continue upward or finish
+- a rotation completed successfully and no further repair obligation remains
   -> `nextToBalance == null`
-- ein Rotation-Input ist temporär ungültig (heavy child / inner grandchild)
-  -> Repair „descends“ in diesen Knoten, statt zu rotieren
-- `guard` läuft in die Millionen, dann `IllegalStateException`
+- a rotation input is temporarily invalid (heavy child / inner grandchild)
+  -> repair “descends” into that node instead of rotating
+- `guard` reaches the millions, then `IllegalStateException`
 
-Wichtig: Nicht nur „balance == 0“ ist Abbruch, sondern: gültiger lokaler Zustand + kein weiterführender Repair-Obligation-Target. Die Doku sagt explizit: lokale Höhe gleich, lokale Balance okay, eine Rotation abgeschlossen, oder Einfüge-Richtung allein reichen nicht als Abschlussbeweis.
+Important: termination is not just “balance == 0”; it requires a valid local state and no remaining repair-obligation target. The documentation explicitly says that unchanged local height, acceptable local balance, one completed rotation, or insertion direction alone are not sufficient proof of completion.
 
-c) Priorität: Insert vs Repair/Balance
+c) Priority: insert versus repair/balance
 
-Die Regel ist nicht „immer Repair wins“ oder „immer Insert wins“, sondern:
-- Während der Optimistischen Descent-Phase hat Repair Vorrang für gültige Knoten/Owner-Checks.
-- Aber die eigentliche Publikation eines neuen Kindes ist der enge Ausnahmefall: dort darf Insert strukturell committen.
-- Danach ist die neue Repair-Obligation aktiv und bekommt Priorität gegenüber weiterem optimistischem Traversal.
+The rule is not “repair always wins” or “insert always wins”:
+- During optimistic descent, repair has priority for valid-node/ownership checks.
+- The actual publication of a new child is the narrow exception: insert may commit a structural change there.
+- Afterward, the new repair obligation is active and takes priority over further optimistic traversal.
 
-Die Aussagen im Code/Doku sind klar:
+The statements in the code/documentation are clear:
 - „Active repair generally has priority over optimistic insert“
 - „Publication is the narrow exception because it creates the fresh node and therefore the repair obligation.“
 - „The fresh node could not have been reached or owned by another insert before publication.“
 
-Also:
-- Insert hat nur kurz Vorrecht beim atomaren Publish.
-- Danach dominiert repair/balance, solange die Knotenstruktur noch nicht stabil ist.
-- Optimistische Inserts laufen nur weiter, wenn sie ihre Snapshot-Validierung aufrechterhalten; sonst retry/recover.
+Therefore:
+- Insert has only brief precedence during the atomic publication.
+- Afterward, repair/balance dominates while the node structure is not yet stable.
+- Optimistic inserts continue only while their snapshot validation holds; otherwise they retry/recover.
 
-Wenn du willst, kann ich dir daraus noch einen „Sequenzdiagramm-artigen Ablauf“ in einer 10-Schritt-Liste mit den konkreten Methoden (`insertOptimistically`, `repairLocalIteration`, `rebalanceWithLockedChildren`, `nextToBalance`) bauen.
+If you want, I can turn this into a sequence-diagram-like ten-step outline using the concrete methods (`insertOptimistically`, `repairLocalIteration`, `rebalanceWithLockedChildren`, `nextToBalance`).

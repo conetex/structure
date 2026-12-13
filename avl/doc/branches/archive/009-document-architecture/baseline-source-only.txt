@@ -1,99 +1,99 @@
-sage mir
-a.) wie der insert-repair-pfad durch den baum läuft
-b.) was die abbruchbedingungen für repair sind
-c.) wie am knoten insert vrs repair/balance priorisiert ist
+Tell me:
+a.) how the insert-repair path moves through the tree
+b.) what the repair termination conditions are
+c.) how insert is prioritized against repair/balance at a node
 
-Kontext: AvlTree2mfr2.java
+Context: AvlTree2mfr2.java
 Ask MAI-Code-1.1-Flash Low 0.9 Credits
 
 --------------------------------------------------------
 
-Kurz zur konkreten Logik in AvlTree2mfr2.java:
+Briefly, the concrete logic in AvlTree2mfr2.java:
 
-a) Insert-Repair-Pfad durch den Baum
+a) Insert-repair path through the tree
 
-- Der echte Einfügepfad läuft über insertOptimistically(...):
-  - Baum wird entlang der Schlüsselpfade optimistisch traversiert.
-  - Beim Zielknoten wird der Knoten mit lockStructureWrite() gesperrt.
-  - Dann wird das neue Kind per publishChildLocked(...) eingehängt.
-  - Danach wird sofort der Rebalancing-/Repair-Pfad gestartet:
+- The actual insertion path runs through insertOptimistically(...):
+  - The tree is traversed optimistically along the key paths.
+  - At the target node, lockStructureWrite() locks the node.
+  - The new child is then linked through publishChildLocked(...).
+  - The rebalancing/repair path starts immediately afterward:
     - if (insertedAsOnlyChild) state.current.rebalanceRepairWithWriteLocks(inserted);
-    - else nur recalculateHeightLocked();
-- Das heißt: Einfügen ist der Trigger; danach steigt Repair nach oben, nicht vorher.
+    - otherwise only recalculateHeightLocked() runs.
+- Insertion is the trigger; repair then moves upward, not before.
 
-- Der eigentliche Repair-Loop ist in rebalanceRepairWithWriteLocksImpl(...):
+- The actual repair loop is in rebalanceRepairWithWriteLocksImpl(...):
   - while (current != null && !current.isOverRoot())
   - current = repairLocalIteration(current).nextToBalance();
-  - Also: immer ein lokaler Fix am aktuellen Knoten, dann weiter nach oben/zu einem betroffenen Eltern-/Kindknoten.
+  - Each iteration performs a local fix at the current node, then continues to an affected parent or child node.
 
-- Eine lokale Iteration macht:
-  - parent = current.parent
-  - parent Monitor + parent/current structure-locks stabilisieren
-  - prüfen: ist Relation noch gültig? ist Knoten noch direktes Child?
-  - dann needsRepair(current) prüfen
-  - falls nötig:
-    - lockChildrenAndRebalance(parent, current, "i")
-    - dort werden linke/rechte Kinder gesperrt
-    - rebalanceWithLockedChildren(...) entscheidet:
+- A local iteration:
+  - sets parent = current.parent
+  - stabilizes the parent monitor and the parent/current structure locks
+  - checks whether the relationship is still valid and the node is still a direct child
+  - checks needsRepair(current)
+  - if needed:
+    - calls lockChildrenAndRebalance(parent, current, "i")
+    - locks the left and right children there
+    - rebalanceWithLockedChildren(...) decides:
       - balance > 1 => left-heavy
       - balance < -1 => right-heavy
-      - bei invalidem schweren Kind: nicht rotieren, sondern zuerst das schwere Kind reparieren (return left/right)
-      - sonst single/double rotation
-  - danach wird entschieden, wohin der Repair weiterläuft:
-    - current selbst weiter reparieren
-    - parent reparieren
-    - oder null, wenn fertig
+      - if the heavy child is invalid, do not rotate; repair the heavy child first (return left/right)
+      - otherwise perform a single or double rotation
+  - then decides where repair continues:
+    - repair current again
+    - repair the parent
+    - or return null when finished
 
-b) Abbruchbedingungen für Repair
+b) Repair termination conditions
 
-Die wichtigsten Stop-/Abort-Kriterien sind:
+The main stop/abort conditions are:
 
-- current == null oder current.isOverRoot()
-  - Endet der Loop.
+- current == null or current.isOverRoot()
+  - The loop ends.
 
-- Relation ist ungültig:
+- The relationship is invalid:
   - if (current.parent != parent || !isDirectChild(parent, current))
-  - dann wird der Repair-Block als ungültig verworfen und neu versucht.
+  - The repair step is discarded as invalid and retried.
 
-- Kein Repair nötig:
+- No repair is needed:
   - actualCurrentHeight < 3
-  - oder:
+  - or:
     - actualCurrentHeight == current.height
     - && !(actualCurrentBalance > 1 || actualCurrentBalance < -1)
-  - Dann wird nur ggf. Höhe korrigiert und kein weiterer Repair angestoßen.
+  - The height may be corrected, but no further repair is started.
 
-- Für lokale Rotation:
-  - Wenn das schwere Kind selbst schon invalid ist, wird nicht durchrotierend repariert, sondern:
-    - return left; bzw. return right;
-  - also “erst das schwere Kind reparieren, dann hier weiter”.
+- For a local rotation:
+  - If the heavy child is already invalid, do not rotate through it. Instead:
+    - return left; or return right;
+  - In other words, repair the heavy child first, then continue here.
 
-- Guard-Sicherheitsgrenze:
+- Guard safety limit:
   - guard > 1_000_000 => IllegalStateException("AVL repair did not converge ...")
-  - Das ist der harte Abbruch gegen Endlosschleife.
+  - This is the hard stop against an infinite loop.
 
-c) Priorität: Insert vs Repair/Balance
+c) Priority: insert versus repair/balance
 
-Die Reihenfolge ist eindeutig:
+The stated order is:
 
-- Insert hat Priorität vor Rotate/Balance:
-  - Die Kommentare im Code sagen es explizit:
-    - “insert ist atomar und hat prio vor rotate+balance”
-    - “warte mit rotate so lange, bis niemand mehr inserted”
-  - Das passiert durch Struktur-Locks und Versionen:
-    - insert sperrt current.lockStructureWrite() vor dem Hängen des neuen Kindes
-    - Repair prüft ebenfalls Struktur-Locks/Relationen und retried, falls sich die Verbindung geändert hat
-- Repair läuft also nicht “während” eines aktiven Inserts an derselben Stelle durch.
-- Erst wenn der Insert das Kind eingehängt und die lokale Struktur konsistent genug ist, startet repair.
-- Wenn beim Repair eine Rotation auf eine noch fehlerhafte Teilstruktur trifft, wird diese Teilstruktur zuerst repariert. Dadurch bleibt die Reihenfolge:
+- Insert has priority over rotation/balance:
+  - The code comments say explicitly:
+    - “insert is atomic and has priority over rotate+balance”
+    - “wait to rotate until no one is still inserting”
+  - This is enforced through structure locks and versions:
+    - insert locks current.lockStructureWrite() before linking the new child
+    - repair also checks structure locks/relationships and retries if the connection changed
+- Repair therefore does not pass through the same location while an insert is active.
+- Repair starts only after insertion has linked the child and the local structure is consistent enough.
+- If repair encounters a still-invalid subtree during rotation, that subtree is repaired first. The order is therefore:
   - insert
-  - dann local repair
-  - dann ggf. weiter nach oben
-  - und nur repararieren, was aktuell fehlerhaft ist
+  - then local repair
+  - then, if needed, continue upward
+  - repair only what is currently invalid
 
-Kurz gesagt:
-- Insert hängt das neue Blatt an.
-- Danach steigt Repair nach oben.
-- Falls ein Unterbaum selbst fehlerhaft ist, repariert der zuerst.
-- Balance/Rotation läuft nur dann, wenn die Struktur und die Relation stabil sind und das aktuelle Knotenproblem wirklich lokal vorliegt.
+In short:
+- Insert links the new leaf.
+- Repair then moves upward.
+- If a subtree is itself invalid, it is repaired first.
+- Balancing/rotation runs only when the structure and relationship are stable and the current node's problem is genuinely local.
 
-Wenn du möchtest, kann ich dir als Nächstes noch den Pfad für einen konkreten Beispielbaum (z. B. 10, 5, 15, 2, 7, …) Schritt für Schritt durch die Methoden verfolgen.
+If you want, I can next describe the path for a concrete example tree (e.g. 10, 5, 15, 2, 7, …) step by step through the methods.

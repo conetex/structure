@@ -4,6 +4,9 @@ import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 
 import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 class AvlTreeChildPublicationHookTest {
  @org.junit.jupiter.api.Test
  void publicationCallbacksPreserveStateAndExistingEmptyRootContract() {
@@ -22,10 +25,12 @@ class AvlTreeChildPublicationHookTest {
    map.insertIntoTree(10,"updated");
    if(!seen.equals(expected))throw new AssertionError("update callback");
    AvlTreeValidator.validateTree(map);
-   var ordinary=new AvlMap<Integer,String>();ordinary.insertIntoTree(1,"a");ordinary.insertIntoTree(2,"b");
+   AvlMap<Integer,String> ordinary = new AvlMap<>();
+   ordinary.insertIntoTree(1,"a");
+   ordinary.insertIntoTree(2,"b");
    if(!seen.equals(expected))throw new AssertionError("production callback");
    InstrumentedAvlTreeSupport.clearChildPublishedTestHook();
-
+   assertEquals("a", ordinary.get(1));
   } finally {
    InstrumentedAvlTreeSupport.clearChildPublishedTestHook();
   }

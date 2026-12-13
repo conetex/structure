@@ -123,7 +123,7 @@ ambiguity as a design question rather than silently inventing semantics.
 - Reuse the strict identity-aware AVL validator from the existing delete tests.
 - Use independently specified expected key sets and reachable-node counts, not only traversal
   output compared with itself.
-- Capture all worker throwables and fail the test on any worker error.
+- Capture all worker throwable and fail the test on any worker error.
 - Use explicit timeouts for every latch wait and thread join; ensure cleanup releases latches and
   interrupts/joins workers on assertion failure.
 - No `Thread.sleep`, timing loops, random schedules, or stress loops.

@@ -25,27 +25,27 @@ scenario=single-create threads=1 keyRange=48000000 prefilled=false operations=60
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 1,271,201.318 | 1,265,421.816 | 84,573.091 | 6.65% | 1,098,364.560 | 1,360,189.944 | 12.639 | +/-70,716.109 | 0.00% | baseline/noisy |
-| `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 1,334,483.070 | 1,330,429.758 | 25,895.609 | 1.94% | 1,297,782.096 | 1,376,937.632 | 11.994 | +/-21,652.711 | 4.98% | inconclusive/usable |
-| `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 1,304,058.605 | 1,302,372.318 | 48,604.296 | 3.73% | 1,240,786.838 | 1,368,334.521 | 12.284 | +/-40,640.665 | 2.58% | inconclusive/noisy |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 1,293,127.623 | 1,295,640.342 | 57,621.160 | 4.46% | 1,198,436.879 | 1,353,610.772 | 12.395 | +/-48,180.150 | 1.72% | inconclusive/noisy |
+|                                                                                                                        Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 1,271,201.318 | 1,265,421.816 | 84,573.091 | 6.65% | 1,098,364.560 | 1,360,189.944 |   12.639 | +/-70,716.109 |       0.00% |                baseline/noisy |
+|                                   `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 1,334,483.070 | 1,330,429.758 | 25,895.609 | 1.94% | 1,297,782.096 | 1,376,937.632 |   11.994 | +/-21,652.711 |       4.98% |           inconclusive/usable |
+|                                   `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 1,304,058.605 | 1,302,372.318 | 48,604.296 | 3.73% | 1,240,786.838 | 1,368,334.521 |   12.284 | +/-40,640.665 |       2.58% |            inconclusive/noisy |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 1,293,127.623 | 1,295,640.342 | 57,621.160 | 4.46% | 1,198,436.879 | 1,353,610.772 |   12.395 | +/-48,180.150 |       1.72% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 5.37% | 3.45% | 7.15 pp | [-0.61%, 11.35%] | 7 / 1 / 0 | inconclusive |
-| `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 3.02% | 0.38% | 8.52 pp | [-4.10%, 10.14%] | 4 / 4 / 0 | inconclusive |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 2.00% | 0.52% | 6.37 pp | [-3.32%, 7.33%] | 5 / 3 / 0 | inconclusive |
+|                                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |       Effect |
+|------------------------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-------------:|
+|                                   `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` |     8 |           5.37% |             3.45% |           7.15 pp | [-0.61%, 11.35%] |                  7 / 1 / 0 | inconclusive |
+|                                   `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` |     8 |           3.02% |             0.38% |           8.52 pp | [-4.10%, 10.14%] |                  4 / 4 / 0 | inconclusive |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |     8 |           2.00% |             0.52% |           6.37 pp |  [-3.32%, 7.33%] |                  5 / 3 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 006_structural-marking-derived-from-version-parity" [1098364.56, 1260653.765, 1241694.461, 1270189.866, 1360189.944, 1348896.724, 1340321.221, 1249300.002]
     line "B [02] 007_repair-object-monitors" [1332473.732, 1325739.53, 1347217.521, 1308528.946, 1328385.783, 1376937.632, 1358799.316, 1297782.096]
     line "C [03] 007_repair-object-monitors" [1331931.475, 1243096.531, 1310308.838, 1361463.46, 1294435.797, 1368334.521, 1282111.381, 1240786.838]
@@ -54,29 +54,29 @@ xychart-beta
 
 ## parallel-update
 
-Scenario: [parallel-update.properties](../scenarios/parallel-update.properties)
+Scenario: [parallel-update.properties](../../../../../benchmark-commits/scenarios/parallel-atomic-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 12,579,655.069 | 12,866,126.781 | 644,461.991 | 5.12% | 11,227,042.803 | 13,071,773.144 | 2.550 | +/-538,869.322 | 0.00% | baseline/noisy |
-| `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 12,425,752.440 | 12,952,909.200 | 1,519,991.837 | 12.23% | 8,937,871.653 | 13,779,289.710 | 2.618 | +/-1,270,946.903 | -1.22% | inconclusive/noisy |
-| `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 13,032,403.117 | 13,061,930.677 | 253,269.329 | 1.94% | 12,494,491.686 | 13,282,516.638 | 2.456 | +/-211,772.104 | 3.60% | inconclusive/usable |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 12,309,761.685 | 12,259,715.287 | 524,179.897 | 4.26% | 11,474,719.060 | 13,065,136.565 | 2.604 | +/-438,294.996 | -2.15% | inconclusive/noisy |
+|                                                                                                                        Commit | n |     Mean ops/s |         Median |        StdDev |     CV |            Min |            Max | Mean sec |           95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------------------------:|--:|---------------:|---------------:|--------------:|-------:|---------------:|---------------:|---------:|-----------------:|------------:|------------------------------:|
+| `[01] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 12,579,655.069 | 12,866,126.781 |   644,461.991 |  5.12% | 11,227,042.803 | 13,071,773.144 |    2.550 |   +/-538,869.322 |       0.00% |                baseline/noisy |
+|                                   `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 12,425,752.440 | 12,952,909.200 | 1,519,991.837 | 12.23% |  8,937,871.653 | 13,779,289.710 |    2.618 | +/-1,270,946.903 |      -1.22% |            inconclusive/noisy |
+|                                   `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 13,032,403.117 | 13,061,930.677 |   253,269.329 |  1.94% | 12,494,491.686 | 13,282,516.638 |    2.456 |   +/-211,772.104 |       3.60% |           inconclusive/usable |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 12,309,761.685 | 12,259,715.287 |   524,179.897 |  4.26% | 11,474,719.060 | 13,065,136.565 |    2.604 |   +/-438,294.996 |      -2.15% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | -0.81% | 2.78% | 14.41 pp | [-12.86%, 11.24%] | 5 / 3 / 0 | inconclusive |
-| `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 8 | 3.86% | 2.01% | 6.08 pp | [-1.22%, 8.94%] | 7 / 1 / 0 | inconclusive |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | -1.95% | -1.80% | 5.95 pp | [-6.93%, 3.03%] | 2 / 6 / 0 | inconclusive |
+|                                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|------------------------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+|                                   `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` |     8 |          -0.81% |             2.78% |          14.41 pp | [-12.86%, 11.24%] |                  5 / 3 / 0 | inconclusive |
+|                                   `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` |     8 |           3.86% |             2.01% |           6.08 pp |   [-1.22%, 8.94%] |                  7 / 1 / 0 | inconclusive |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |     8 |          -1.95% |            -1.80% |           5.95 pp |   [-6.93%, 3.03%] |                  2 / 6 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 006_structural-marking-derived-from-version-parity" [11227042.803, 13043668.776, 12890828.26, 12873678.638, 11989210.011, 12858574.924, 12682463.997, 13071773.144]
     line "B [02] 007_repair-object-monitors" [13043377.423, 8937871.653, 11735730.278, 13145183.582, 12862440.977, 13779289.71, 13120590.61, 12781535.283]
     line "C [03] 007_repair-object-monitors" [12925315.588, 12494491.686, 13106252.76, 13190741.419, 13261057.806, 13017608.594, 12981240.444, 13282516.638]
@@ -87,27 +87,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 380,749.953 | 383,742.008 | 15,852.128 | 4.16% | 336,780.177 | 393,826.972 | 15.786 | +/-10,072.030 | 0.00% | baseline/noisy |
-| `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 12 | 372,151.309 | 375,316.371 | 13,576.647 | 3.65% | 335,755.199 | 387,992.027 | 16.143 | +/-8,626.248 | -2.26% | inconclusive/noisy |
-| `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 12 | 372,343.146 | 373,309.312 | 11,393.043 | 3.06% | 342,799.167 | 384,120.728 | 16.129 | +/-7,238.843 | -2.21% | inconclusive/noisy |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 383,953.153 | 385,236.444 | 9,502.381 | 2.47% | 366,210.562 | 396,405.870 | 15.636 | +/-6,037.565 | 0.84% | equivalent/usable |
+|                                                                                                                        Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 380,749.953 | 383,742.008 | 15,852.128 | 4.16% | 336,780.177 | 393,826.972 |   15.786 | +/-10,072.030 |       0.00% |                baseline/noisy |
+|                                   `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 12 | 372,151.309 | 375,316.371 | 13,576.647 | 3.65% | 335,755.199 | 387,992.027 |   16.143 |  +/-8,626.248 |      -2.26% |            inconclusive/noisy |
+|                                   `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 12 | 372,343.146 | 373,309.312 | 11,393.043 | 3.06% | 342,799.167 | 384,120.728 |   16.129 |  +/-7,238.843 |      -2.21% |            inconclusive/noisy |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 383,953.153 | 385,236.444 |  9,502.381 | 2.47% | 366,210.562 | 396,405.870 |   15.636 |  +/-6,037.565 |       0.84% |             equivalent/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 12 | -2.07% | -2.63% | 6.04 pp | [-5.91%, 1.77%] | 2 / 10 / 0 | inconclusive |
-| `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` | 12 | -2.03% | -2.81% | 5.50 pp | [-5.52%, 1.46%] | 3 / 9 / 0 | inconclusive |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 0.99% | 0.91% | 4.65 pp | [-1.96%, 3.95%] | 7 / 5 / 0 | equivalent |
+|                                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |       Effect |
+|------------------------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-------------:|
+|                                   `[02] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` |    12 |          -2.07% |            -2.63% |           6.04 pp | [-5.91%, 1.77%] |                 2 / 10 / 0 | inconclusive |
+|                                   `[03] 007_repair-object-monitors = 72ed151 = refactor: add monitor-owned structure marking` |    12 |          -2.03% |            -2.81% |           5.50 pp | [-5.52%, 1.46%] |                  3 / 9 / 0 | inconclusive |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |    12 |           0.99% |             0.91% |           4.65 pp | [-1.96%, 3.95%] |                  7 / 5 / 0 |   equivalent |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] 006_structural-marking-derived-from-version-parity" [336780.177, 393039.308, 376997.756, 380740.58, 378395.465, 369809.732, 393826.972, 379183.891, 391327.657, 389354.879, 392799.586, 386743.435]
     line "B [02] 007_repair-object-monitors" [382078.44, 377861.607, 380428.108, 373186.904, 368088.07, 359786.086, 371443.933, 377445.837, 372299.052, 379450.441, 387992.027, 335755.199]
     line "C [03] 007_repair-object-monitors" [373341.068, 342799.167, 372459.119, 382373.421, 384120.728, 359103.896, 370895.442, 378981.109, 380650.864, 377128.544, 373277.555, 372986.841]

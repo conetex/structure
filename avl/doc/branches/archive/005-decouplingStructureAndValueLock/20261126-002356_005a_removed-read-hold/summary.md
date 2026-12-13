@@ -41,51 +41,51 @@ scenario=not-calibrated_single-update threads=1 keyRange=200000 prefilled=true o
 
 Scenario: [not-calibrated_parallel-create-update.properties](../../../../../benchmark-commits/scenarios/not-calibrated_parallel-create-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = e014845 = feat: improve benchmarking` | 12 | 2,206,522.491 | 2,204,010.125 | 24,709.758 | 1.12% | 2,168,899.541 | 2,246,073.085 | 14.504 | +/-15,699.937 | 0.00% | baseline/usable |
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,274,584.832 | 2,270,479.723 | 26,158.995 | 1.15% | 2,244,635.453 | 2,341,618.950 | 14.070 | +/-16,620.744 | 3.08% | equivalent/usable |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,355,976.443 | 2,350,854.385 | 23,962.026 | 1.02% | 2,326,218.959 | 2,392,936.273 | 13.584 | +/-15,224.848 | 6.77% | relevant-improvement/usable |
-| `[04] main = e014845 = feat: improve benchmarking` | 12 | 2,195,537.164 | 2,191,746.139 | 20,665.783 | 0.94% | 2,167,519.465 | 2,246,039.506 | 14.576 | +/-13,130.500 | -0.50% | equivalent/very-stable |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,277,627.931 | 2,271,861.174 | 28,849.171 | 1.27% | 2,228,988.083 | 2,328,186.850 | 14.052 | +/-18,330.012 | 3.22% | equivalent/usable |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,348,328.777 | 2,348,132.429 | 19,586.519 | 0.83% | 2,320,950.206 | 2,398,062.342 | 13.628 | +/-12,444.765 | 6.43% | relevant-improvement/very-stable |
-| `[07] main = e014845 = feat: improve benchmarking` | 12 | 2,193,106.821 | 2,191,588.965 | 24,558.415 | 1.12% | 2,159,477.975 | 2,247,370.375 | 14.593 | +/-15,603.778 | -0.61% | equivalent/usable |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,267,860.715 | 2,261,292.613 | 35,902.253 | 1.58% | 2,186,390.620 | 2,328,471.018 | 14.113 | +/-22,811.357 | 2.78% | equivalent/usable |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,348,991.561 | 2,354,580.856 | 30,981.704 | 1.32% | 2,303,796.339 | 2,393,559.261 | 13.625 | +/-19,684.968 | 6.46% | relevant-improvement/usable |
-| `[10] main = e014845 = feat: improve benchmarking` | 12 | 2,200,993.831 | 2,209,141.854 | 28,109.030 | 1.28% | 2,141,308.279 | 2,229,505.117 | 14.541 | +/-17,859.746 | -0.25% | equivalent/usable |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,277,078.310 | 2,285,808.193 | 32,854.882 | 1.44% | 2,221,129.334 | 2,323,035.207 | 14.056 | +/-20,875.137 | 3.20% | equivalent/usable |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,358,989.597 | 2,367,727.098 | 29,506.389 | 1.25% | 2,282,876.523 | 2,392,044.902 | 13.567 | +/-18,747.592 | 6.91% | relevant-improvement/usable |
-| `[13] main = e014845 = feat: improve benchmarking` | 12 | 2,186,566.295 | 2,187,173.490 | 26,031.087 | 1.19% | 2,149,535.977 | 2,233,385.801 | 14.637 | +/-16,539.475 | -0.90% | equivalent/usable |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,279,935.615 | 2,281,388.248 | 41,654.119 | 1.83% | 2,204,536.800 | 2,328,862.807 | 14.040 | +/-26,465.943 | 3.33% | equivalent/usable |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,356,120.642 | 2,358,756.101 | 33,337.791 | 1.41% | 2,298,908.064 | 2,407,077.011 | 13.584 | +/-21,181.965 | 6.78% | relevant-improvement/usable |
-| `[16] main = e014845 = feat: improve benchmarking` | 12 | 2,188,278.151 | 2,199,235.629 | 33,088.986 | 1.51% | 2,109,239.435 | 2,232,926.063 | 14.626 | +/-21,023.881 | -0.83% | equivalent/usable |
+|                                                                                 Commit |  n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline |    Signal (effect/repeatability) |
+|---------------------------------------------------------------------------------------:|---:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|---------------------------------:|
+|                                     `[01] main = e014845 = feat: improve benchmarking` | 12 | 2,206,522.491 | 2,204,010.125 | 24,709.758 | 1.12% | 2,168,899.541 | 2,246,073.085 |   14.504 | +/-15,699.937 |       0.00% |                  baseline/usable |
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,274,584.832 | 2,270,479.723 | 26,158.995 | 1.15% | 2,244,635.453 | 2,341,618.950 |   14.070 | +/-16,620.744 |       3.08% |                equivalent/usable |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,355,976.443 | 2,350,854.385 | 23,962.026 | 1.02% | 2,326,218.959 | 2,392,936.273 |   13.584 | +/-15,224.848 |       6.77% |      relevant-improvement/usable |
+|                                     `[04] main = e014845 = feat: improve benchmarking` | 12 | 2,195,537.164 | 2,191,746.139 | 20,665.783 | 0.94% | 2,167,519.465 | 2,246,039.506 |   14.576 | +/-13,130.500 |      -0.50% |           equivalent/very-stable |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,277,627.931 | 2,271,861.174 | 28,849.171 | 1.27% | 2,228,988.083 | 2,328,186.850 |   14.052 | +/-18,330.012 |       3.22% |                equivalent/usable |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,348,328.777 | 2,348,132.429 | 19,586.519 | 0.83% | 2,320,950.206 | 2,398,062.342 |   13.628 | +/-12,444.765 |       6.43% | relevant-improvement/very-stable |
+|                                     `[07] main = e014845 = feat: improve benchmarking` | 12 | 2,193,106.821 | 2,191,588.965 | 24,558.415 | 1.12% | 2,159,477.975 | 2,247,370.375 |   14.593 | +/-15,603.778 |      -0.61% |                equivalent/usable |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,267,860.715 | 2,261,292.613 | 35,902.253 | 1.58% | 2,186,390.620 | 2,328,471.018 |   14.113 | +/-22,811.357 |       2.78% |                equivalent/usable |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,348,991.561 | 2,354,580.856 | 30,981.704 | 1.32% | 2,303,796.339 | 2,393,559.261 |   13.625 | +/-19,684.968 |       6.46% |      relevant-improvement/usable |
+|                                     `[10] main = e014845 = feat: improve benchmarking` | 12 | 2,200,993.831 | 2,209,141.854 | 28,109.030 | 1.28% | 2,141,308.279 | 2,229,505.117 |   14.541 | +/-17,859.746 |      -0.25% |                equivalent/usable |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,277,078.310 | 2,285,808.193 | 32,854.882 | 1.44% | 2,221,129.334 | 2,323,035.207 |   14.056 | +/-20,875.137 |       3.20% |                equivalent/usable |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,358,989.597 | 2,367,727.098 | 29,506.389 | 1.25% | 2,282,876.523 | 2,392,044.902 |   13.567 | +/-18,747.592 |       6.91% |      relevant-improvement/usable |
+|                                     `[13] main = e014845 = feat: improve benchmarking` | 12 | 2,186,566.295 | 2,187,173.490 | 26,031.087 | 1.19% | 2,149,535.977 | 2,233,385.801 |   14.637 | +/-16,539.475 |      -0.90% |                equivalent/usable |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2,279,935.615 | 2,281,388.248 | 41,654.119 | 1.83% | 2,204,536.800 | 2,328,862.807 |   14.040 | +/-26,465.943 |       3.33% |                equivalent/usable |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 2,356,120.642 | 2,358,756.101 | 33,337.791 | 1.41% | 2,298,908.064 | 2,407,077.011 |   13.584 | +/-21,181.965 |       6.78% |      relevant-improvement/usable |
+|                                     `[16] main = e014845 = feat: improve benchmarking` | 12 | 2,188,278.151 | 2,199,235.629 | 33,088.986 | 1.51% | 2,109,239.435 | 2,232,926.063 |   14.626 | +/-21,023.881 |      -0.83% |                equivalent/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 3.10% | 2.94% | 1.60 pp | [2.08%, 4.12%] | 12 / 0 / 0 | equivalent |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 6.78% | 6.60% | 1.52 pp | [5.82%, 7.75%] | 12 / 0 / 0 | relevant-improvement |
-| `[04] main = e014845 = feat: improve benchmarking` | 12 | -0.49% | -0.63% | 0.85 pp | [-1.03%, 0.05%] | 3 / 9 / 0 | equivalent |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 3.24% | 3.07% | 2.01 pp | [1.96%, 4.52%] | 12 / 0 / 0 | equivalent |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 6.43% | 6.85% | 1.04 pp | [5.77%, 7.09%] | 12 / 0 / 0 | relevant-improvement |
-| `[07] main = e014845 = feat: improve benchmarking` | 12 | -0.60% | -0.52% | 1.40 pp | [-1.49%, 0.29%] | 5 / 7 / 0 | equivalent |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2.80% | 2.09% | 2.22 pp | [1.39%, 4.21%] | 11 / 1 / 0 | equivalent |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 6.48% | 6.72% | 2.24 pp | [5.05%, 7.90%] | 12 / 0 / 0 | relevant-improvement |
-| `[10] main = e014845 = feat: improve benchmarking` | 12 | -0.24% | -0.01% | 1.67 pp | [-1.30%, 0.82%] | 6 / 6 / 0 | equivalent |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 3.21% | 2.55% | 2.08 pp | [1.89%, 4.54%] | 11 / 1 / 0 | equivalent |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 6.92% | 6.63% | 1.78 pp | [5.79%, 8.05%] | 12 / 0 / 0 | relevant-improvement |
-| `[13] main = e014845 = feat: improve benchmarking` | 12 | -0.90% | -1.02% | 1.45 pp | [-1.82%, 0.03%] | 2 / 10 / 0 | equivalent |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 3.34% | 3.52% | 2.05 pp | [2.03%, 4.64%] | 12 / 0 / 0 | equivalent |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 6.79% | 7.17% | 1.84 pp | [5.62%, 7.96%] | 12 / 0 / 0 | relevant-improvement |
-| `[16] main = e014845 = feat: improve benchmarking` | 12 | -0.81% | -0.10% | 2.11 pp | [-2.15%, 0.53%] | 6 / 6 / 0 | equivalent |
+|                                                                  Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |               Effect |
+|---------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|---------------------:|
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           3.10% |             2.94% |           1.60 pp |  [2.08%, 4.12%] |                 12 / 0 / 0 |           equivalent |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |           6.78% |             6.60% |           1.52 pp |  [5.82%, 7.75%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[04] main = e014845 = feat: improve benchmarking` |    12 |          -0.49% |            -0.63% |           0.85 pp | [-1.03%, 0.05%] |                  3 / 9 / 0 |           equivalent |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           3.24% |             3.07% |           2.01 pp |  [1.96%, 4.52%] |                 12 / 0 / 0 |           equivalent |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |           6.43% |             6.85% |           1.04 pp |  [5.77%, 7.09%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[07] main = e014845 = feat: improve benchmarking` |    12 |          -0.60% |            -0.52% |           1.40 pp | [-1.49%, 0.29%] |                  5 / 7 / 0 |           equivalent |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           2.80% |             2.09% |           2.22 pp |  [1.39%, 4.21%] |                 11 / 1 / 0 |           equivalent |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |           6.48% |             6.72% |           2.24 pp |  [5.05%, 7.90%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[10] main = e014845 = feat: improve benchmarking` |    12 |          -0.24% |            -0.01% |           1.67 pp | [-1.30%, 0.82%] |                  6 / 6 / 0 |           equivalent |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           3.21% |             2.55% |           2.08 pp |  [1.89%, 4.54%] |                 11 / 1 / 0 |           equivalent |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |           6.92% |             6.63% |           1.78 pp |  [5.79%, 8.05%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[13] main = e014845 = feat: improve benchmarking` |    12 |          -0.90% |            -1.02% |           1.45 pp | [-1.82%, 0.03%] |                 2 / 10 / 0 |           equivalent |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           3.34% |             3.52% |           2.05 pp |  [2.03%, 4.64%] |                 12 / 0 / 0 |           equivalent |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |           6.79% |             7.17% |           1.84 pp |  [5.62%, 7.96%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[16] main = e014845 = feat: improve benchmarking` |    12 |          -0.81% |            -0.10% |           2.11 pp | [-2.15%, 0.53%] |                  6 / 6 / 0 |           equivalent |
 
 
 ```mermaid
 xychart-beta
     title "not-calibrated_parallel-create-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] main" [2232925.16, 2168899.541, 2225078.853, 2231763.165, 2246073.085, 2181587.4, 2184829.264, 2204116.477, 2180296.944, 2220549.516, 2198246.709, 2203903.772]
     line "B [02] be283564823909b462f192175d870f5d8b95afd1" [2271278.623, 2254449.801, 2253458.141, 2250768.073, 2293068.796, 2244635.453, 2284827.365, 2341618.95, 2281111.28, 2265234.431, 2284886.243, 2269680.823]
     line "C [03] HEAD" [2381827.632, 2356108.219, 2326218.959, 2345600.551, 2392936.273, 2386869.117, 2364885.36, 2338265.158, 2331109.292, 2342766.902, 2376281.044, 2328848.807]
@@ -108,51 +108,51 @@ xychart-beta
 
 Scenario: [not-calibrated_single-update.properties](../../../../../benchmark-commits/scenarios/not-calibrated_single-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = e014845 = feat: improve benchmarking` | 8 | 2,364,706.034 | 2,310,296.173 | 379,837.941 | 16.06% | 1,968,766.795 | 2,863,741.121 | 3.459 | +/-317,602.926 | 0.00% | baseline/noisy |
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2,011,117.803 | 2,014,794.549 | 26,084.252 | 1.30% | 1,964,941.610 | 2,051,792.474 | 3.978 | +/-21,810.445 | -14.95% | inconclusive/usable |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 3,095,978.804 | 3,200,386.551 | 334,732.758 | 10.81% | 2,279,222.214 | 3,294,188.627 | 2.618 | +/-279,888.057 | 30.92% | relevant-improvement/noisy |
-| `[04] main = e014845 = feat: improve benchmarking` | 8 | 2,475,557.193 | 2,678,051.268 | 451,134.096 | 18.22% | 1,842,684.496 | 2,909,587.232 | 3.336 | +/-377,217.475 | 4.69% | inconclusive/noisy |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,991,750.357 | 2,005,059.480 | 40,302.113 | 2.02% | 1,920,570.486 | 2,029,901.309 | 4.018 | +/-33,698.764 | -15.77% | inconclusive/usable |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 2,982,064.149 | 3,158,722.522 | 414,339.096 | 13.89% | 2,265,147.074 | 3,295,482.927 | 2.737 | +/-346,451.196 | 26.11% | relevant-improvement/noisy |
-| `[07] main = e014845 = feat: improve benchmarking` | 8 | 2,368,081.309 | 2,352,813.591 | 426,538.566 | 18.01% | 1,884,278.807 | 2,880,674.262 | 3.477 | +/-356,651.829 | 0.14% | inconclusive/noisy |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2,234,943.392 | 2,036,393.785 | 395,391.212 | 17.69% | 1,995,838.178 | 3,007,631.187 | 3.663 | +/-330,607.852 | -5.49% | inconclusive/noisy |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 2,852,658.903 | 2,933,316.257 | 388,908.521 | 13.63% | 2,245,433.896 | 3,263,133.541 | 2.854 | +/-325,187.325 | 20.63% | inconclusive/noisy |
-| `[10] main = e014845 = feat: improve benchmarking` | 8 | 2,122,486.780 | 2,084,414.733 | 253,651.185 | 11.95% | 1,784,980.929 | 2,454,698.237 | 3.817 | +/-212,091.395 | -10.24% | inconclusive/noisy |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2,345,466.532 | 2,016,259.577 | 535,622.459 | 22.84% | 1,873,668.115 | 3,020,235.464 | 3.558 | +/-447,862.738 | -0.81% | inconclusive/noisy |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 2,881,885.203 | 2,952,180.188 | 356,737.287 | 12.38% | 2,324,451.806 | 3,252,863.455 | 2.816 | +/-298,287.227 | 21.87% | inconclusive/noisy |
-| `[13] main = e014845 = feat: improve benchmarking` | 8 | 2,083,806.394 | 1,976,042.388 | 328,357.724 | 15.76% | 1,834,535.703 | 2,856,319.319 | 3.906 | +/-274,557.549 | -11.88% | inconclusive/noisy |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2,116,242.149 | 2,023,274.750 | 417,884.544 | 19.75% | 1,824,945.106 | 3,129,120.906 | 3.877 | +/-349,415.736 | -10.51% | inconclusive/noisy |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 2,814,179.219 | 3,061,401.085 | 462,921.328 | 16.45% | 2,162,232.815 | 3,222,868.054 | 2.918 | +/-387,073.413 | 19.01% | relevant-improvement/noisy |
-| `[16] main = e014845 = feat: improve benchmarking` | 8 | 2,337,139.289 | 2,113,964.927 | 422,350.520 | 18.07% | 1,917,716.812 | 2,876,558.497 | 3.517 | +/-353,149.979 | -1.17% | inconclusive/noisy |
+|                                                                                 Commit | n |    Mean ops/s |        Median |      StdDev |     CV |           Min |           Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------------------------------------------:|--:|--------------:|--------------:|------------:|-------:|--------------:|--------------:|---------:|---------------:|------------:|------------------------------:|
+|                                     `[01] main = e014845 = feat: improve benchmarking` | 8 | 2,364,706.034 | 2,310,296.173 | 379,837.941 | 16.06% | 1,968,766.795 | 2,863,741.121 |    3.459 | +/-317,602.926 |       0.00% |                baseline/noisy |
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2,011,117.803 | 2,014,794.549 |  26,084.252 |  1.30% | 1,964,941.610 | 2,051,792.474 |    3.978 |  +/-21,810.445 |     -14.95% |           inconclusive/usable |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 3,095,978.804 | 3,200,386.551 | 334,732.758 | 10.81% | 2,279,222.214 | 3,294,188.627 |    2.618 | +/-279,888.057 |      30.92% |    relevant-improvement/noisy |
+|                                     `[04] main = e014845 = feat: improve benchmarking` | 8 | 2,475,557.193 | 2,678,051.268 | 451,134.096 | 18.22% | 1,842,684.496 | 2,909,587.232 |    3.336 | +/-377,217.475 |       4.69% |            inconclusive/noisy |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,991,750.357 | 2,005,059.480 |  40,302.113 |  2.02% | 1,920,570.486 | 2,029,901.309 |    4.018 |  +/-33,698.764 |     -15.77% |           inconclusive/usable |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 2,982,064.149 | 3,158,722.522 | 414,339.096 | 13.89% | 2,265,147.074 | 3,295,482.927 |    2.737 | +/-346,451.196 |      26.11% |    relevant-improvement/noisy |
+|                                     `[07] main = e014845 = feat: improve benchmarking` | 8 | 2,368,081.309 | 2,352,813.591 | 426,538.566 | 18.01% | 1,884,278.807 | 2,880,674.262 |    3.477 | +/-356,651.829 |       0.14% |            inconclusive/noisy |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2,234,943.392 | 2,036,393.785 | 395,391.212 | 17.69% | 1,995,838.178 | 3,007,631.187 |    3.663 | +/-330,607.852 |      -5.49% |            inconclusive/noisy |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 2,852,658.903 | 2,933,316.257 | 388,908.521 | 13.63% | 2,245,433.896 | 3,263,133.541 |    2.854 | +/-325,187.325 |      20.63% |            inconclusive/noisy |
+|                                     `[10] main = e014845 = feat: improve benchmarking` | 8 | 2,122,486.780 | 2,084,414.733 | 253,651.185 | 11.95% | 1,784,980.929 | 2,454,698.237 |    3.817 | +/-212,091.395 |     -10.24% |            inconclusive/noisy |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2,345,466.532 | 2,016,259.577 | 535,622.459 | 22.84% | 1,873,668.115 | 3,020,235.464 |    3.558 | +/-447,862.738 |      -0.81% |            inconclusive/noisy |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 2,881,885.203 | 2,952,180.188 | 356,737.287 | 12.38% | 2,324,451.806 | 3,252,863.455 |    2.816 | +/-298,287.227 |      21.87% |            inconclusive/noisy |
+|                                     `[13] main = e014845 = feat: improve benchmarking` | 8 | 2,083,806.394 | 1,976,042.388 | 328,357.724 | 15.76% | 1,834,535.703 | 2,856,319.319 |    3.906 | +/-274,557.549 |     -11.88% |            inconclusive/noisy |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2,116,242.149 | 2,023,274.750 | 417,884.544 | 19.75% | 1,824,945.106 | 3,129,120.906 |    3.877 | +/-349,415.736 |     -10.51% |            inconclusive/noisy |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 2,814,179.219 | 3,061,401.085 | 462,921.328 | 16.45% | 2,162,232.815 | 3,222,868.054 |    2.918 | +/-387,073.413 |      19.01% |    relevant-improvement/noisy |
+|                                     `[16] main = e014845 = feat: improve benchmarking` | 8 | 2,337,139.289 | 2,113,964.927 | 422,350.520 | 18.07% | 1,917,716.812 | 2,876,558.497 |    3.517 | +/-353,149.979 |      -1.17% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | -12.96% | -13.38% | 14.29 pp | [-24.91%, -1.01%] | 3 / 5 / 0 | inconclusive |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 32.86% | 23.89% | 19.86 pp | [16.26%, 49.47%] | 8 / 0 / 0 | relevant-improvement |
-| `[04] main = e014845 = feat: improve benchmarking` | 8 | 7.68% | 11.30% | 28.14 pp | [-15.85%, 31.21%] | 5 / 3 / 0 | inconclusive |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | -13.87% | -12.28% | 13.63 pp | [-25.27%, -2.47%] | 1 / 7 / 0 | inconclusive |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 27.71% | 18.39% | 20.92 pp | [10.22%, 45.20%] | 8 / 0 / 0 | relevant-improvement |
-| `[07] main = e014845 = feat: improve benchmarking` | 8 | 1.62% | -2.42% | 20.87 pp | [-15.83%, 19.07%] | 4 / 4 / 0 | inconclusive |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | -1.81% | -11.16% | 30.74 pp | [-27.51%, 23.89%] | 3 / 5 / 0 | inconclusive |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 23.36% | 25.22% | 24.77 pp | [2.64%, 44.07%] | 7 / 1 / 0 | inconclusive |
-| `[10] main = e014845 = feat: improve benchmarking` | 8 | -8.76% | -7.73% | 14.73 pp | [-21.07%, 3.56%] | 2 / 6 / 0 | inconclusive |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 0.50% | 0.59% | 23.20 pp | [-18.90%, 19.89%] | 4 / 4 / 0 | inconclusive |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 24.70% | 19.08% | 25.54 pp | [3.34%, 46.05%] | 6 / 2 / 0 | inconclusive |
-| `[13] main = e014845 = feat: improve benchmarking` | 8 | -10.82% | -7.35% | 13.24 pp | [-21.90%, 0.25%] | 2 / 6 / 0 | inconclusive |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | -9.89% | -6.99% | 13.14 pp | [-20.88%, 1.10%] | 2 / 6 / 0 | inconclusive |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 19.40% | 16.01% | 12.87 pp | [8.64%, 30.16%] | 8 / 0 / 0 | relevant-improvement |
-| `[16] main = e014845 = feat: improve benchmarking` | 8 | 0.27% | -1.12% | 20.02 pp | [-16.47%, 17.01%] | 4 / 4 / 0 | inconclusive |
+|                                                                  Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |               Effect |
+|---------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|---------------------:|
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |         -12.96% |           -13.38% |          14.29 pp | [-24.91%, -1.01%] |                  3 / 5 / 0 |         inconclusive |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |          32.86% |            23.89% |          19.86 pp |  [16.26%, 49.47%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[04] main = e014845 = feat: improve benchmarking` |     8 |           7.68% |            11.30% |          28.14 pp | [-15.85%, 31.21%] |                  5 / 3 / 0 |         inconclusive |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |         -13.87% |           -12.28% |          13.63 pp | [-25.27%, -2.47%] |                  1 / 7 / 0 |         inconclusive |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |          27.71% |            18.39% |          20.92 pp |  [10.22%, 45.20%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[07] main = e014845 = feat: improve benchmarking` |     8 |           1.62% |            -2.42% |          20.87 pp | [-15.83%, 19.07%] |                  4 / 4 / 0 |         inconclusive |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |          -1.81% |           -11.16% |          30.74 pp | [-27.51%, 23.89%] |                  3 / 5 / 0 |         inconclusive |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |          23.36% |            25.22% |          24.77 pp |   [2.64%, 44.07%] |                  7 / 1 / 0 |         inconclusive |
+|                                     `[10] main = e014845 = feat: improve benchmarking` |     8 |          -8.76% |            -7.73% |          14.73 pp |  [-21.07%, 3.56%] |                  2 / 6 / 0 |         inconclusive |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           0.50% |             0.59% |          23.20 pp | [-18.90%, 19.89%] |                  4 / 4 / 0 |         inconclusive |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |          24.70% |            19.08% |          25.54 pp |   [3.34%, 46.05%] |                  6 / 2 / 0 |         inconclusive |
+|                                     `[13] main = e014845 = feat: improve benchmarking` |     8 |         -10.82% |            -7.35% |          13.24 pp |  [-21.90%, 0.25%] |                  2 / 6 / 0 |         inconclusive |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |          -9.89% |            -6.99% |          13.14 pp |  [-20.88%, 1.10%] |                  2 / 6 / 0 |         inconclusive |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |          19.40% |            16.01% |          12.87 pp |   [8.64%, 30.16%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[16] main = e014845 = feat: improve benchmarking` |     8 |           0.27% |            -1.12% |          20.02 pp | [-16.47%, 17.01%] |                  4 / 4 / 0 |         inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "not-calibrated_single-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] main" [2863741.121, 2811697.787, 2114528.689, 2631420.543, 2506063.656, 1968766.795, 2009032.459, 2012397.222]
     line "B [02] be283564823909b462f192175d870f5d8b95afd1" [2015740.718, 1988126.264, 2005074.995, 2027224.253, 1964941.61, 2051792.474, 2022193.728, 2013848.379]
     line "C [03] HEAD" [3248158.233, 3294188.627, 3262965.977, 3163352.811, 3197118.629, 2279222.214, 3119169.468, 3203654.473]
@@ -175,51 +175,51 @@ xychart-beta
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = e014845 = feat: improve benchmarking` | 8 | 1,202,131.900 | 1,203,997.896 | 26,637.937 | 2.22% | 1,145,846.862 | 1,240,711.164 | 13.316 | +/-22,273.411 | 0.00% | baseline/usable |
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,251,757.629 | 1,268,271.350 | 54,180.835 | 4.33% | 1,166,946.256 | 1,303,748.552 | 12.804 | +/-45,303.509 | 4.13% | inconclusive/noisy |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,295,250.158 | 1,296,687.542 | 29,207.799 | 2.25% | 1,248,310.071 | 1,332,697.437 | 12.358 | +/-24,422.211 | 7.75% | relevant-improvement/usable |
-| `[04] main = e014845 = feat: improve benchmarking` | 8 | 1,193,967.729 | 1,189,109.474 | 34,591.141 | 2.90% | 1,139,764.287 | 1,238,313.628 | 13.411 | +/-28,923.512 | -0.68% | equivalent/usable |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,252,633.491 | 1,262,393.669 | 30,349.329 | 2.42% | 1,192,193.854 | 1,289,300.197 | 12.780 | +/-25,376.706 | 4.20% | inconclusive/usable |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,312,672.310 | 1,331,896.400 | 36,235.588 | 2.76% | 1,248,844.302 | 1,345,244.102 | 12.197 | +/-30,298.523 | 9.20% | relevant-improvement/usable |
-| `[07] main = e014845 = feat: improve benchmarking` | 8 | 1,212,211.510 | 1,218,804.256 | 47,013.173 | 3.88% | 1,114,207.494 | 1,272,356.395 | 13.217 | +/-39,310.242 | 0.84% | equivalent/noisy |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,231,762.328 | 1,262,018.165 | 62,333.229 | 5.06% | 1,108,687.443 | 1,275,676.437 | 13.021 | +/-52,120.165 | 2.46% | inconclusive/noisy |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,312,707.238 | 1,324,392.241 | 34,746.526 | 2.65% | 1,258,085.183 | 1,345,933.922 | 12.196 | +/-29,053.438 | 9.20% | relevant-improvement/usable |
-| `[10] main = e014845 = feat: improve benchmarking` | 8 | 1,186,262.075 | 1,194,971.469 | 37,583.018 | 3.17% | 1,108,264.027 | 1,224,489.427 | 13.500 | +/-31,425.182 | -1.32% | equivalent/noisy |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,246,716.054 | 1,245,920.518 | 27,921.879 | 2.24% | 1,212,646.316 | 1,283,565.591 | 12.839 | +/-23,346.985 | 3.71% | inconclusive/usable |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,304,134.370 | 1,319,268.676 | 53,617.831 | 4.11% | 1,179,504.986 | 1,354,441.938 | 12.288 | +/-44,832.751 | 8.49% | relevant-improvement/noisy |
-| `[13] main = e014845 = feat: improve benchmarking` | 8 | 1,195,269.835 | 1,211,787.953 | 47,709.728 | 3.99% | 1,083,638.145 | 1,236,529.260 | 13.406 | +/-39,892.669 | -0.57% | equivalent/noisy |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,252,973.469 | 1,259,733.634 | 24,712.671 | 1.97% | 1,207,658.265 | 1,278,194.698 | 12.774 | +/-20,663.593 | 4.23% | inconclusive/usable |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,315,615.565 | 1,313,139.507 | 13,981.278 | 1.06% | 1,299,308.008 | 1,340,760.914 | 12.163 | +/-11,690.498 | 9.44% | relevant-improvement/usable |
-| `[16] main = e014845 = feat: improve benchmarking` | 8 | 1,208,742.995 | 1,198,246.418 | 29,467.983 | 2.44% | 1,177,423.877 | 1,263,792.758 | 13.244 | +/-24,639.765 | 0.55% | equivalent/usable |
+|                                                                                 Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+|                                     `[01] main = e014845 = feat: improve benchmarking` | 8 | 1,202,131.900 | 1,203,997.896 | 26,637.937 | 2.22% | 1,145,846.862 | 1,240,711.164 |   13.316 | +/-22,273.411 |       0.00% |               baseline/usable |
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,251,757.629 | 1,268,271.350 | 54,180.835 | 4.33% | 1,166,946.256 | 1,303,748.552 |   12.804 | +/-45,303.509 |       4.13% |            inconclusive/noisy |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,295,250.158 | 1,296,687.542 | 29,207.799 | 2.25% | 1,248,310.071 | 1,332,697.437 |   12.358 | +/-24,422.211 |       7.75% |   relevant-improvement/usable |
+|                                     `[04] main = e014845 = feat: improve benchmarking` | 8 | 1,193,967.729 | 1,189,109.474 | 34,591.141 | 2.90% | 1,139,764.287 | 1,238,313.628 |   13.411 | +/-28,923.512 |      -0.68% |             equivalent/usable |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,252,633.491 | 1,262,393.669 | 30,349.329 | 2.42% | 1,192,193.854 | 1,289,300.197 |   12.780 | +/-25,376.706 |       4.20% |           inconclusive/usable |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,312,672.310 | 1,331,896.400 | 36,235.588 | 2.76% | 1,248,844.302 | 1,345,244.102 |   12.197 | +/-30,298.523 |       9.20% |   relevant-improvement/usable |
+|                                     `[07] main = e014845 = feat: improve benchmarking` | 8 | 1,212,211.510 | 1,218,804.256 | 47,013.173 | 3.88% | 1,114,207.494 | 1,272,356.395 |   13.217 | +/-39,310.242 |       0.84% |              equivalent/noisy |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,231,762.328 | 1,262,018.165 | 62,333.229 | 5.06% | 1,108,687.443 | 1,275,676.437 |   13.021 | +/-52,120.165 |       2.46% |            inconclusive/noisy |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,312,707.238 | 1,324,392.241 | 34,746.526 | 2.65% | 1,258,085.183 | 1,345,933.922 |   12.196 | +/-29,053.438 |       9.20% |   relevant-improvement/usable |
+|                                     `[10] main = e014845 = feat: improve benchmarking` | 8 | 1,186,262.075 | 1,194,971.469 | 37,583.018 | 3.17% | 1,108,264.027 | 1,224,489.427 |   13.500 | +/-31,425.182 |      -1.32% |              equivalent/noisy |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,246,716.054 | 1,245,920.518 | 27,921.879 | 2.24% | 1,212,646.316 | 1,283,565.591 |   12.839 | +/-23,346.985 |       3.71% |           inconclusive/usable |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,304,134.370 | 1,319,268.676 | 53,617.831 | 4.11% | 1,179,504.986 | 1,354,441.938 |   12.288 | +/-44,832.751 |       8.49% |    relevant-improvement/noisy |
+|                                     `[13] main = e014845 = feat: improve benchmarking` | 8 | 1,195,269.835 | 1,211,787.953 | 47,709.728 | 3.99% | 1,083,638.145 | 1,236,529.260 |   13.406 | +/-39,892.669 |      -0.57% |              equivalent/noisy |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1,252,973.469 | 1,259,733.634 | 24,712.671 | 1.97% | 1,207,658.265 | 1,278,194.698 |   12.774 | +/-20,663.593 |       4.23% |           inconclusive/usable |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 1,315,615.565 | 1,313,139.507 | 13,981.278 | 1.06% | 1,299,308.008 | 1,340,760.914 |   12.163 | +/-11,690.498 |       9.44% |   relevant-improvement/usable |
+|                                     `[16] main = e014845 = feat: improve benchmarking` | 8 | 1,208,742.995 | 1,198,246.418 | 29,467.983 | 2.44% | 1,177,423.877 | 1,263,792.758 |   13.244 | +/-24,639.765 |       0.55% |             equivalent/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 4.11% | 4.69% | 3.41 pp | [1.26%, 6.96%] | 7 / 1 / 0 | inconclusive |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 7.76% | 7.31% | 1.86 pp | [6.20%, 9.32%] | 8 / 0 / 0 | relevant-improvement |
-| `[04] main = e014845 = feat: improve benchmarking` | 8 | -0.68% | -1.09% | 2.00 pp | [-2.35%, 1.00%] | 2 / 6 / 0 | equivalent |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 4.21% | 4.13% | 1.74 pp | [2.76%, 5.66%] | 8 / 0 / 0 | inconclusive |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 9.20% | 9.42% | 2.33 pp | [7.26%, 11.15%] | 8 / 0 / 0 | relevant-improvement |
-| `[07] main = e014845 = feat: improve benchmarking` | 8 | 0.83% | 0.45% | 2.81 pp | [-1.52%, 3.17%] | 5 / 3 / 0 | equivalent |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 2.46% | 3.89% | 4.48 pp | [-1.29%, 6.21%] | 7 / 1 / 0 | inconclusive |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 9.20% | 9.65% | 2.00 pp | [7.53%, 10.88%] | 8 / 0 / 0 | relevant-improvement |
-| `[10] main = e014845 = feat: improve benchmarking` | 8 | -1.33% | -1.87% | 1.97 pp | [-2.97%, 0.32%] | 2 / 6 / 0 | equivalent |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 3.74% | 4.08% | 2.70 pp | [1.48%, 5.99%] | 7 / 1 / 0 | inconclusive |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 8.46% | 8.87% | 2.99 pp | [5.96%, 10.96%] | 8 / 0 / 0 | relevant-improvement |
-| `[13] main = e014845 = feat: improve benchmarking` | 8 | -0.59% | 0.08% | 2.78 pp | [-2.91%, 1.73%] | 5 / 3 / 0 | equivalent |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 4.25% | 4.95% | 1.87 pp | [2.69%, 5.81%] | 8 / 0 / 0 | inconclusive |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 9.48% | 8.75% | 2.20 pp | [7.64%, 11.31%] | 8 / 0 / 0 | relevant-improvement |
-| `[16] main = e014845 = feat: improve benchmarking` | 8 | 0.59% | -0.21% | 3.10 pp | [-2.01%, 3.18%] | 4 / 4 / 0 | equivalent |
+|                                                                  Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |               Effect |
+|---------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|---------------------:|
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           4.11% |             4.69% |           3.41 pp |  [1.26%, 6.96%] |                  7 / 1 / 0 |         inconclusive |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           7.76% |             7.31% |           1.86 pp |  [6.20%, 9.32%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[04] main = e014845 = feat: improve benchmarking` |     8 |          -0.68% |            -1.09% |           2.00 pp | [-2.35%, 1.00%] |                  2 / 6 / 0 |           equivalent |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           4.21% |             4.13% |           1.74 pp |  [2.76%, 5.66%] |                  8 / 0 / 0 |         inconclusive |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           9.20% |             9.42% |           2.33 pp | [7.26%, 11.15%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[07] main = e014845 = feat: improve benchmarking` |     8 |           0.83% |             0.45% |           2.81 pp | [-1.52%, 3.17%] |                  5 / 3 / 0 |           equivalent |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           2.46% |             3.89% |           4.48 pp | [-1.29%, 6.21%] |                  7 / 1 / 0 |         inconclusive |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           9.20% |             9.65% |           2.00 pp | [7.53%, 10.88%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[10] main = e014845 = feat: improve benchmarking` |     8 |          -1.33% |            -1.87% |           1.97 pp | [-2.97%, 0.32%] |                  2 / 6 / 0 |           equivalent |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           3.74% |             4.08% |           2.70 pp |  [1.48%, 5.99%] |                  7 / 1 / 0 |         inconclusive |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           8.46% |             8.87% |           2.99 pp | [5.96%, 10.96%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[13] main = e014845 = feat: improve benchmarking` |     8 |          -0.59% |             0.08% |           2.78 pp | [-2.91%, 1.73%] |                  5 / 3 / 0 |           equivalent |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           4.25% |             4.95% |           1.87 pp |  [2.69%, 5.81%] |                  8 / 0 / 0 |         inconclusive |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           9.48% |             8.75% |           2.20 pp | [7.64%, 11.31%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[16] main = e014845 = feat: improve benchmarking` |     8 |           0.59% |            -0.21% |           3.10 pp | [-2.01%, 3.18%] |                  4 / 4 / 0 |           equivalent |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] main" [1201890.204, 1145846.862, 1206105.587, 1212778.143, 1213882.832, 1195927.663, 1199912.745, 1240711.164]
     line "B [02] be283564823909b462f192175d870f5d8b95afd1" [1248175.518, 1172834.895, 1166946.256, 1288398.814, 1303748.552, 1253459.676, 1283083.023, 1297414.3]
     line "C [03] HEAD" [1283446.784, 1248310.071, 1265052.394, 1300248.985, 1293126.099, 1312370.812, 1326748.68, 1332697.437]
@@ -240,53 +240,53 @@ xychart-beta
 
 ## parallel-update
 
-Scenario: [parallel-update.properties](../scenarios/parallel-update.properties)
+Scenario: [parallel-update.properties](../../../../../benchmark-commits/scenarios/parallel-atomic-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = e014845 = feat: improve benchmarking` | 8 | 10,865,054.816 | 10,969,003.041 | 325,017.460 | 2.99% | 10,366,607.964 | 11,242,261.065 | 2.948 | +/-271,764.574 | 0.00% | baseline/usable |
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 11,066,072.399 | 11,063,509.383 | 85,686.574 | 0.77% | 10,935,360.503 | 11,205,470.507 | 2.892 | +/-71,647.152 | 1.85% | equivalent/very-stable |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11,836,058.270 | 12,052,908.948 | 544,731.125 | 4.60% | 11,114,081.041 | 12,515,251.986 | 2.709 | +/-455,478.983 | 8.94% | inconclusive/noisy |
-| `[04] main = e014845 = feat: improve benchmarking` | 8 | 10,693,221.534 | 10,688,318.960 | 173,733.235 | 1.62% | 10,436,183.213 | 10,959,277.926 | 2.993 | +/-145,267.700 | -1.58% | equivalent/usable |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 10,835,061.216 | 10,894,711.332 | 176,381.720 | 1.63% | 10,513,082.792 | 10,981,179.357 | 2.954 | +/-147,482.240 | -0.28% | equivalent/usable |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11,929,355.677 | 12,070,439.363 | 628,338.055 | 5.27% | 10,996,617.990 | 12,734,500.859 | 2.689 | +/-525,387.233 | 9.80% | inconclusive/noisy |
-| `[07] main = e014845 = feat: improve benchmarking` | 8 | 10,883,639.439 | 10,821,860.176 | 298,688.347 | 2.74% | 10,572,147.443 | 11,562,082.929 | 2.942 | +/-249,749.387 | 0.17% | equivalent/usable |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 10,944,969.207 | 10,935,317.390 | 152,278.728 | 1.39% | 10,726,912.943 | 11,199,406.764 | 2.924 | +/-127,328.432 | 0.74% | equivalent/usable |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 12,051,062.783 | 12,313,120.785 | 569,975.000 | 4.73% | 11,288,060.470 | 12,586,587.363 | 2.661 | +/-476,586.745 | 10.92% | relevant-improvement/noisy |
-| `[10] main = e014845 = feat: improve benchmarking` | 8 | 10,851,577.860 | 10,806,069.224 | 204,048.549 | 1.88% | 10,571,820.518 | 11,217,795.462 | 2.950 | +/-170,615.963 | -0.12% | equivalent/usable |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 10,983,122.873 | 11,059,540.686 | 209,075.641 | 1.90% | 10,645,335.189 | 11,169,834.967 | 2.915 | +/-174,819.385 | 1.09% | equivalent/usable |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11,939,142.388 | 12,115,175.969 | 522,386.950 | 4.38% | 11,088,979.356 | 12,418,451.035 | 2.685 | +/-436,795.817 | 9.89% | relevant-improvement/noisy |
-| `[13] main = e014845 = feat: improve benchmarking` | 8 | 10,824,277.942 | 10,954,135.991 | 269,815.076 | 2.49% | 10,329,489.074 | 11,089,531.960 | 2.958 | +/-225,606.893 | -0.38% | equivalent/usable |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 11,193,417.539 | 11,013,083.459 | 479,187.485 | 4.28% | 10,766,865.265 | 12,010,199.211 | 2.863 | +/-400,674.422 | 3.02% | inconclusive/noisy |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11,480,296.196 | 11,404,811.474 | 385,777.680 | 3.36% | 10,967,412.869 | 12,240,128.212 | 2.790 | +/-322,569.461 | 5.66% | inconclusive/noisy |
-| `[16] main = e014845 = feat: improve benchmarking` | 8 | 10,719,035.125 | 10,743,447.358 | 117,372.524 | 1.09% | 10,500,593.484 | 10,849,007.748 | 2.986 | +/-98,141.478 | -1.34% | equivalent/usable |
+|                                                                                 Commit | n |     Mean ops/s |         Median |      StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------------------------------------------:|--:|---------------:|---------------:|------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|------------------------------:|
+|                                     `[01] main = e014845 = feat: improve benchmarking` | 8 | 10,865,054.816 | 10,969,003.041 | 325,017.460 | 2.99% | 10,366,607.964 | 11,242,261.065 |    2.948 | +/-271,764.574 |       0.00% |               baseline/usable |
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 11,066,072.399 | 11,063,509.383 |  85,686.574 | 0.77% | 10,935,360.503 | 11,205,470.507 |    2.892 |  +/-71,647.152 |       1.85% |        equivalent/very-stable |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11,836,058.270 | 12,052,908.948 | 544,731.125 | 4.60% | 11,114,081.041 | 12,515,251.986 |    2.709 | +/-455,478.983 |       8.94% |            inconclusive/noisy |
+|                                     `[04] main = e014845 = feat: improve benchmarking` | 8 | 10,693,221.534 | 10,688,318.960 | 173,733.235 | 1.62% | 10,436,183.213 | 10,959,277.926 |    2.993 | +/-145,267.700 |      -1.58% |             equivalent/usable |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 10,835,061.216 | 10,894,711.332 | 176,381.720 | 1.63% | 10,513,082.792 | 10,981,179.357 |    2.954 | +/-147,482.240 |      -0.28% |             equivalent/usable |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11,929,355.677 | 12,070,439.363 | 628,338.055 | 5.27% | 10,996,617.990 | 12,734,500.859 |    2.689 | +/-525,387.233 |       9.80% |            inconclusive/noisy |
+|                                     `[07] main = e014845 = feat: improve benchmarking` | 8 | 10,883,639.439 | 10,821,860.176 | 298,688.347 | 2.74% | 10,572,147.443 | 11,562,082.929 |    2.942 | +/-249,749.387 |       0.17% |             equivalent/usable |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 10,944,969.207 | 10,935,317.390 | 152,278.728 | 1.39% | 10,726,912.943 | 11,199,406.764 |    2.924 | +/-127,328.432 |       0.74% |             equivalent/usable |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 12,051,062.783 | 12,313,120.785 | 569,975.000 | 4.73% | 11,288,060.470 | 12,586,587.363 |    2.661 | +/-476,586.745 |      10.92% |    relevant-improvement/noisy |
+|                                     `[10] main = e014845 = feat: improve benchmarking` | 8 | 10,851,577.860 | 10,806,069.224 | 204,048.549 | 1.88% | 10,571,820.518 | 11,217,795.462 |    2.950 | +/-170,615.963 |      -0.12% |             equivalent/usable |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 10,983,122.873 | 11,059,540.686 | 209,075.641 | 1.90% | 10,645,335.189 | 11,169,834.967 |    2.915 | +/-174,819.385 |       1.09% |             equivalent/usable |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11,939,142.388 | 12,115,175.969 | 522,386.950 | 4.38% | 11,088,979.356 | 12,418,451.035 |    2.685 | +/-436,795.817 |       9.89% |    relevant-improvement/noisy |
+|                                     `[13] main = e014845 = feat: improve benchmarking` | 8 | 10,824,277.942 | 10,954,135.991 | 269,815.076 | 2.49% | 10,329,489.074 | 11,089,531.960 |    2.958 | +/-225,606.893 |      -0.38% |             equivalent/usable |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 11,193,417.539 | 11,013,083.459 | 479,187.485 | 4.28% | 10,766,865.265 | 12,010,199.211 |    2.863 | +/-400,674.422 |       3.02% |            inconclusive/noisy |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11,480,296.196 | 11,404,811.474 | 385,777.680 | 3.36% | 10,967,412.869 | 12,240,128.212 |    2.790 | +/-322,569.461 |       5.66% |            inconclusive/noisy |
+|                                     `[16] main = e014845 = feat: improve benchmarking` | 8 | 10,719,035.125 | 10,743,447.358 | 117,372.524 | 1.09% | 10,500,593.484 | 10,849,007.748 |    2.986 |  +/-98,141.478 |      -1.34% |             equivalent/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1.93% | 0.13% | 3.16 pp | [-0.71%, 4.57%] | 4 / 4 / 0 | equivalent |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 9.01% | 9.70% | 5.72 pp | [4.23%, 13.79%] | 8 / 0 / 0 | inconclusive |
-| `[04] main = e014845 = feat: improve benchmarking` | 8 | -1.50% | -1.50% | 3.60 pp | [-4.51%, 1.52%] | 3 / 5 / 0 | equivalent |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | -0.21% | -0.50% | 2.91 pp | [-2.64%, 2.22%] | 3 / 5 / 0 | equivalent |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 9.91% | 10.90% | 7.19 pp | [3.91%, 15.92%] | 7 / 1 / 0 | inconclusive |
-| `[07] main = e014845 = feat: improve benchmarking` | 8 | 0.29% | -0.48% | 5.11 pp | [-3.98%, 4.56%] | 4 / 4 / 0 | equivalent |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 0.82% | -0.04% | 3.54 pp | [-2.14%, 3.78%] | 4 / 4 / 0 | equivalent |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 11.03% | 11.21% | 6.69 pp | [5.43%, 16.62%] | 8 / 0 / 0 | relevant-improvement |
-| `[10] main = e014845 = feat: improve benchmarking` | 8 | -0.04% | -0.16% | 3.74 pp | [-3.16%, 3.08%] | 4 / 4 / 0 | equivalent |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 1.13% | 0.54% | 2.24 pp | [-0.74%, 3.01%] | 4 / 4 / 0 | equivalent |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 9.95% | 9.33% | 5.40 pp | [5.44%, 14.46%] | 8 / 0 / 0 | relevant-improvement |
-| `[13] main = e014845 = feat: improve benchmarking` | 8 | -0.27% | -0.06% | 4.70 pp | [-4.20%, 3.67%] | 4 / 4 / 0 | equivalent |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 8 | 3.12% | 1.18% | 5.80 pp | [-1.73%, 7.97%] | 5 / 3 / 0 | inconclusive |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 8 | 5.69% | 4.72% | 2.87 pp | [3.29%, 8.09%] | 8 / 0 / 0 | inconclusive |
-| `[16] main = e014845 = feat: improve benchmarking` | 8 | -1.25% | -1.82% | 3.61 pp | [-4.27%, 1.76%] | 3 / 5 / 0 | equivalent |
+|                                                                  Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |               Effect |
+|---------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|---------------------:|
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           1.93% |             0.13% |           3.16 pp | [-0.71%, 4.57%] |                  4 / 4 / 0 |           equivalent |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           9.01% |             9.70% |           5.72 pp | [4.23%, 13.79%] |                  8 / 0 / 0 |         inconclusive |
+|                                     `[04] main = e014845 = feat: improve benchmarking` |     8 |          -1.50% |            -1.50% |           3.60 pp | [-4.51%, 1.52%] |                  3 / 5 / 0 |           equivalent |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |          -0.21% |            -0.50% |           2.91 pp | [-2.64%, 2.22%] |                  3 / 5 / 0 |           equivalent |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           9.91% |            10.90% |           7.19 pp | [3.91%, 15.92%] |                  7 / 1 / 0 |         inconclusive |
+|                                     `[07] main = e014845 = feat: improve benchmarking` |     8 |           0.29% |            -0.48% |           5.11 pp | [-3.98%, 4.56%] |                  4 / 4 / 0 |           equivalent |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           0.82% |            -0.04% |           3.54 pp | [-2.14%, 3.78%] |                  4 / 4 / 0 |           equivalent |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |          11.03% |            11.21% |           6.69 pp | [5.43%, 16.62%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[10] main = e014845 = feat: improve benchmarking` |     8 |          -0.04% |            -0.16% |           3.74 pp | [-3.16%, 3.08%] |                  4 / 4 / 0 |           equivalent |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           1.13% |             0.54% |           2.24 pp | [-0.74%, 3.01%] |                  4 / 4 / 0 |           equivalent |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           9.95% |             9.33% |           5.40 pp | [5.44%, 14.46%] |                  8 / 0 / 0 | relevant-improvement |
+|                                     `[13] main = e014845 = feat: improve benchmarking` |     8 |          -0.27% |            -0.06% |           4.70 pp | [-4.20%, 3.67%] |                  4 / 4 / 0 |           equivalent |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |     8 |           3.12% |             1.18% |           5.80 pp | [-1.73%, 7.97%] |                  5 / 3 / 0 |         inconclusive |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |     8 |           5.69% |             4.72% |           2.87 pp |  [3.29%, 8.09%] |                  8 / 0 / 0 |         inconclusive |
+|                                     `[16] main = e014845 = feat: improve benchmarking` |     8 |          -1.25% |            -1.82% |           3.61 pp | [-4.27%, 1.76%] |                  3 / 5 / 0 |           equivalent |
 
 
 ```mermaid
 xychart-beta
     title "parallel-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] main" [10607655.223, 10528580.123, 10878097.356, 11242261.065, 11153859.435, 11083468.632, 10366607.964, 11059908.726]
     line "B [02] be283564823909b462f192175d870f5d8b95afd1" [11205470.507, 11072583.135, 10935360.503, 11142441.49, 11104774.064, 11054435.63, 11019667.769, 10993846.092]
     line "C [03] HEAD" [12045458.96, 12106445.01, 12515251.986, 11312697.488, 12334483.755, 12060358.935, 11114081.041, 11199688.985]
@@ -309,51 +309,51 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = e014845 = feat: improve benchmarking` | 12 | 399,418.455 | 402,669.198 | 7,483.879 | 1.87% | 379,509.985 | 404,903.500 | 15.027 | +/-4,755.062 | 0.00% | baseline/usable |
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 407,627.817 | 409,862.757 | 7,318.656 | 1.80% | 388,237.805 | 415,658.769 | 14.724 | +/-4,650.084 | 2.06% | equivalent/usable |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 452,222.003 | 452,715.487 | 4,317.207 | 0.95% | 444,349.518 | 459,334.064 | 13.269 | +/-2,743.041 | 13.22% | relevant-improvement/very-stable |
-| `[04] main = e014845 = feat: improve benchmarking` | 12 | 401,412.951 | 400,982.224 | 3,647.438 | 0.91% | 396,120.773 | 408,566.551 | 14.948 | +/-2,317.487 | 0.50% | equivalent/very-stable |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 411,322.772 | 412,069.680 | 4,038.927 | 0.98% | 402,919.901 | 415,244.727 | 14.588 | +/-2,566.229 | 2.98% | equivalent/very-stable |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 455,979.308 | 456,697.665 | 4,116.875 | 0.90% | 450,417.153 | 462,992.632 | 13.159 | +/-2,615.755 | 14.16% | relevant-improvement/very-stable |
-| `[07] main = e014845 = feat: improve benchmarking` | 12 | 401,698.683 | 403,351.715 | 5,636.840 | 1.40% | 386,443.045 | 406,869.879 | 14.939 | +/-3,581.502 | 0.57% | equivalent/usable |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 412,503.642 | 410,591.787 | 4,434.127 | 1.07% | 407,477.849 | 419,626.963 | 14.547 | +/-2,817.329 | 3.28% | equivalent/usable |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 450,617.568 | 451,576.792 | 4,769.075 | 1.06% | 436,556.334 | 455,109.093 | 13.316 | +/-3,030.146 | 12.82% | relevant-improvement/usable |
-| `[10] main = e014845 = feat: improve benchmarking` | 12 | 399,811.534 | 401,124.099 | 5,127.587 | 1.28% | 388,199.923 | 406,486.569 | 15.009 | +/-3,257.935 | 0.10% | equivalent/usable |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 407,594.729 | 411,845.646 | 10,742.472 | 2.64% | 380,065.549 | 417,772.636 | 14.730 | +/-6,825.487 | 2.05% | equivalent/usable |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 449,890.311 | 454,155.232 | 10,648.358 | 2.37% | 424,068.922 | 459,766.338 | 13.344 | +/-6,765.690 | 12.64% | relevant-improvement/usable |
-| `[13] main = e014845 = feat: improve benchmarking` | 12 | 401,023.230 | 402,607.533 | 4,708.200 | 1.17% | 388,098.318 | 405,036.548 | 14.964 | +/-2,991.468 | 0.40% | equivalent/usable |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 411,488.205 | 412,730.242 | 5,536.240 | 1.35% | 399,531.549 | 417,890.104 | 14.584 | +/-3,517.583 | 3.02% | equivalent/usable |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 453,638.526 | 454,296.401 | 3,067.143 | 0.68% | 449,177.679 | 457,380.566 | 13.227 | +/-1,948.783 | 13.57% | relevant-improvement/very-stable |
-| `[16] main = e014845 = feat: improve benchmarking` | 12 | 402,443.130 | 403,021.440 | 2,808.384 | 0.70% | 397,459.581 | 406,625.854 | 14.910 | +/-1,784.374 | 0.76% | equivalent/very-stable |
+|                                                                                 Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |       95% CI | vs baseline |    Signal (effect/repeatability) |
+|---------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|-------------:|------------:|---------------------------------:|
+|                                     `[01] main = e014845 = feat: improve benchmarking` | 12 | 399,418.455 | 402,669.198 |  7,483.879 | 1.87% | 379,509.985 | 404,903.500 |   15.027 | +/-4,755.062 |       0.00% |                  baseline/usable |
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 407,627.817 | 409,862.757 |  7,318.656 | 1.80% | 388,237.805 | 415,658.769 |   14.724 | +/-4,650.084 |       2.06% |                equivalent/usable |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 452,222.003 | 452,715.487 |  4,317.207 | 0.95% | 444,349.518 | 459,334.064 |   13.269 | +/-2,743.041 |      13.22% | relevant-improvement/very-stable |
+|                                     `[04] main = e014845 = feat: improve benchmarking` | 12 | 401,412.951 | 400,982.224 |  3,647.438 | 0.91% | 396,120.773 | 408,566.551 |   14.948 | +/-2,317.487 |       0.50% |           equivalent/very-stable |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 411,322.772 | 412,069.680 |  4,038.927 | 0.98% | 402,919.901 | 415,244.727 |   14.588 | +/-2,566.229 |       2.98% |           equivalent/very-stable |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 455,979.308 | 456,697.665 |  4,116.875 | 0.90% | 450,417.153 | 462,992.632 |   13.159 | +/-2,615.755 |      14.16% | relevant-improvement/very-stable |
+|                                     `[07] main = e014845 = feat: improve benchmarking` | 12 | 401,698.683 | 403,351.715 |  5,636.840 | 1.40% | 386,443.045 | 406,869.879 |   14.939 | +/-3,581.502 |       0.57% |                equivalent/usable |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 412,503.642 | 410,591.787 |  4,434.127 | 1.07% | 407,477.849 | 419,626.963 |   14.547 | +/-2,817.329 |       3.28% |                equivalent/usable |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 450,617.568 | 451,576.792 |  4,769.075 | 1.06% | 436,556.334 | 455,109.093 |   13.316 | +/-3,030.146 |      12.82% |      relevant-improvement/usable |
+|                                     `[10] main = e014845 = feat: improve benchmarking` | 12 | 399,811.534 | 401,124.099 |  5,127.587 | 1.28% | 388,199.923 | 406,486.569 |   15.009 | +/-3,257.935 |       0.10% |                equivalent/usable |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 407,594.729 | 411,845.646 | 10,742.472 | 2.64% | 380,065.549 | 417,772.636 |   14.730 | +/-6,825.487 |       2.05% |                equivalent/usable |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 449,890.311 | 454,155.232 | 10,648.358 | 2.37% | 424,068.922 | 459,766.338 |   13.344 | +/-6,765.690 |      12.64% |      relevant-improvement/usable |
+|                                     `[13] main = e014845 = feat: improve benchmarking` | 12 | 401,023.230 | 402,607.533 |  4,708.200 | 1.17% | 388,098.318 | 405,036.548 |   14.964 | +/-2,991.468 |       0.40% |                equivalent/usable |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 411,488.205 | 412,730.242 |  5,536.240 | 1.35% | 399,531.549 | 417,890.104 |   14.584 | +/-3,517.583 |       3.02% |                equivalent/usable |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 453,638.526 | 454,296.401 |  3,067.143 | 0.68% | 449,177.679 | 457,380.566 |   13.227 | +/-1,948.783 |      13.57% | relevant-improvement/very-stable |
+|                                     `[16] main = e014845 = feat: improve benchmarking` | 12 | 402,443.130 | 403,021.440 |  2,808.384 | 0.70% | 397,459.581 | 406,625.854 |   14.910 | +/-1,784.374 |       0.76% |           equivalent/very-stable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2.08% | 2.23% | 2.44 pp | [0.53%, 3.64%] | 11 / 1 / 0 | equivalent |
-| `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 13.26% | 12.64% | 2.52 pp | [11.66%, 14.86%] | 12 / 0 / 0 | relevant-improvement |
-| `[04] main = e014845 = feat: improve benchmarking` | 12 | 0.54% | -0.23% | 2.34 pp | [-0.95%, 2.02%] | 6 / 6 / 0 | equivalent |
-| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 3.02% | 2.48% | 2.61 pp | [1.37%, 4.68%] | 11 / 1 / 0 | equivalent |
-| `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 14.19% | 13.62% | 2.10 pp | [12.86%, 15.53%] | 12 / 0 / 0 | relevant-improvement |
-| `[07] main = e014845 = feat: improve benchmarking` | 12 | 0.60% | 0.57% | 2.09 pp | [-0.73%, 1.92%] | 8 / 4 / 0 | equivalent |
-| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 3.31% | 2.76% | 2.35 pp | [1.82%, 4.81%] | 12 / 0 / 0 | equivalent |
-| `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 12.86% | 11.98% | 2.61 pp | [11.20%, 14.52%] | 12 / 0 / 0 | relevant-improvement |
-| `[10] main = e014845 = feat: improve benchmarking` | 12 | 0.13% | -0.67% | 2.36 pp | [-1.37%, 1.63%] | 5 / 7 / 0 | equivalent |
-| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 2.08% | 2.28% | 3.28 pp | [0.00%, 4.16%] | 9 / 3 / 0 | equivalent |
-| `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 12.69% | 12.89% | 3.86 pp | [10.24%, 15.14%] | 12 / 0 / 0 | relevant-improvement |
-| `[13] main = e014845 = feat: improve benchmarking` | 12 | 0.43% | -0.01% | 2.10 pp | [-0.90%, 1.76%] | 6 / 6 / 0 | equivalent |
-| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` | 12 | 3.06% | 2.94% | 2.46 pp | [1.49%, 4.62%] | 11 / 1 / 0 | equivalent |
-| `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` | 12 | 13.61% | 12.96% | 2.24 pp | [12.19%, 15.04%] | 12 / 0 / 0 | relevant-improvement |
-| `[16] main = e014845 = feat: improve benchmarking` | 12 | 0.79% | 0.18% | 2.24 pp | [-0.63%, 2.22%] | 8 / 4 / 0 | equivalent |
+|                                                                  Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |               Effect |
+|---------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|---------------------:|
+| `[02] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           2.08% |             2.23% |           2.44 pp |   [0.53%, 3.64%] |                 11 / 1 / 0 |           equivalent |
+|         `[03] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |          13.26% |            12.64% |           2.52 pp | [11.66%, 14.86%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[04] main = e014845 = feat: improve benchmarking` |    12 |           0.54% |            -0.23% |           2.34 pp |  [-0.95%, 2.02%] |                  6 / 6 / 0 |           equivalent |
+| `[05] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           3.02% |             2.48% |           2.61 pp |   [1.37%, 4.68%] |                 11 / 1 / 0 |           equivalent |
+|         `[06] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |          14.19% |            13.62% |           2.10 pp | [12.86%, 15.53%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[07] main = e014845 = feat: improve benchmarking` |    12 |           0.60% |             0.57% |           2.09 pp |  [-0.73%, 1.92%] |                  8 / 4 / 0 |           equivalent |
+| `[08] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           3.31% |             2.76% |           2.35 pp |   [1.82%, 4.81%] |                 12 / 0 / 0 |           equivalent |
+|         `[09] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |          12.86% |            11.98% |           2.61 pp | [11.20%, 14.52%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[10] main = e014845 = feat: improve benchmarking` |    12 |           0.13% |            -0.67% |           2.36 pp |  [-1.37%, 1.63%] |                  5 / 7 / 0 |           equivalent |
+| `[11] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           2.08% |             2.28% |           3.28 pp |   [0.00%, 4.16%] |                  9 / 3 / 0 |           equivalent |
+|         `[12] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |          12.69% |            12.89% |           3.86 pp | [10.24%, 15.14%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[13] main = e014845 = feat: improve benchmarking` |    12 |           0.43% |            -0.01% |           2.10 pp |  [-0.90%, 1.76%] |                  6 / 6 / 0 |           equivalent |
+| `[14] be283564823909b462f192175d870f5d8b95afd1 = be28356 = feature: removed read hold` |    12 |           3.06% |             2.94% |           2.46 pp |   [1.49%, 4.62%] |                 11 / 1 / 0 |           equivalent |
+|         `[15] HEAD = 0c6a037 = fix: szenario benchmark must have own target per clone` |    12 |          13.61% |            12.96% |           2.24 pp | [12.19%, 15.04%] |                 12 / 0 / 0 | relevant-improvement |
+|                                     `[16] main = e014845 = feat: improve benchmarking` |    12 |           0.79% |             0.18% |           2.24 pp |  [-0.63%, 2.22%] |                  8 / 4 / 0 |           equivalent |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] main" [391418.573, 402779.606, 404264.876, 404903.5, 404213.603, 397013.716, 397019.464, 401586.311, 379509.985, 402558.79, 402867.69, 404885.344]
     line "B [02] be283564823909b462f192175d870f5d8b95afd1" [409865.616, 415658.769, 409859.898, 406856.807, 413072.252, 410181.607, 413007.535, 407008.507, 400812.067, 388237.805, 412002.093, 404970.847]
     line "C [03] HEAD" [453040.423, 444349.518, 456320.826, 446329.695, 459334.064, 454835.333, 455856.363, 451391.782, 451906.063, 447868.993, 452640.469, 452790.504]

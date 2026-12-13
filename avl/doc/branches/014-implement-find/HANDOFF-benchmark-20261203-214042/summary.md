@@ -23,23 +23,23 @@ scenario=not-calibrated_parallel-read-insert operation=read-insert threads=16 ke
 
 Scenario: [not-calibrated_parallel-find.properties](../../../../benchmark-commits/scenarios/not-calibrated_parallel-find.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] HEAD = 5ddb072 = feat: find implementation` | 8 | 17,820,616.092 | 17,822,390.981 | 650,564.611 | 3.65% | 16,942,549.614 | 19,062,711.496 | 3.595 | +/-543,972.051 | 0.00% | baseline/noisy |
-| `[02] HEAD = 5ddb072 = feat: find implementation` | 8 | 17,398,305.904 | 17,313,019.265 | 277,378.902 | 1.59% | 17,109,859.252 | 17,905,692.564 | 3.679 | +/-231,931.414 | -2.37% | inconclusive/usable |
+|                                            Commit | n |     Mean ops/s |         Median |      StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------:|--:|---------------:|---------------:|------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] HEAD = 5ddb072 = feat: find implementation` | 8 | 17,820,616.092 | 17,822,390.981 | 650,564.611 | 3.65% | 16,942,549.614 | 19,062,711.496 |    3.595 | +/-543,972.051 |       0.00% |                baseline/noisy |
+| `[02] HEAD = 5ddb072 = feat: find implementation` | 8 | 17,398,305.904 | 17,313,019.265 | 277,378.902 | 1.59% | 17,109,859.252 | 17,905,692.564 |    3.679 | +/-231,931.414 |      -2.37% |           inconclusive/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = 5ddb072 = feat: find implementation` | 8 | -2.24% | -3.27% | 4.34 pp | [-5.87%, 1.39%] | 3 / 5 / 0 | inconclusive |
+|                             Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-------------:|
+| `[02] HEAD = 5ddb072 = feat: find implementation` |     8 |          -2.24% |            -3.27% |           4.34 pp | [-5.87%, 1.39%] |                  3 / 5 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "not-calibrated_parallel-find measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] HEAD" [19062711.496, 17866211.555, 18262426.561, 17438277.761, 17281187.027, 17778570.406, 17932994.319, 16942549.614]
     line "B [02] HEAD" [17109859.252, 17151398.233, 17631081.79, 17562377.173, 17905692.564, 17199999.688, 17344565.457, 17281473.073]
 ```
@@ -48,23 +48,23 @@ xychart-beta
 
 Scenario: [not-calibrated_parallel-read-insert.properties](../../../../benchmark-commits/scenarios/not-calibrated_parallel-read-insert.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] HEAD = 5ddb072 = feat: find implementation` | 8 | 3,213,791.832 | 3,260,072.891 | 217,849.021 | 6.78% | 2,860,916.969 | 3,470,073.683 | 4.999 | +/-182,155.280 | 0.00% | baseline/noisy |
-| `[02] HEAD = 5ddb072 = feat: find implementation` | 8 | 2,969,780.300 | 3,056,365.099 | 380,080.300 | 12.80% | 2,170,240.236 | 3,338,714.785 | 5.481 | +/-317,805.575 | -7.59% | inconclusive/noisy |
+|                                            Commit | n |    Mean ops/s |        Median |      StdDev |     CV |           Min |           Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------:|--:|--------------:|--------------:|------------:|-------:|--------------:|--------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] HEAD = 5ddb072 = feat: find implementation` | 8 | 3,213,791.832 | 3,260,072.891 | 217,849.021 |  6.78% | 2,860,916.969 | 3,470,073.683 |    4.999 | +/-182,155.280 |       0.00% |                baseline/noisy |
+| `[02] HEAD = 5ddb072 = feat: find implementation` | 8 | 2,969,780.300 | 3,056,365.099 | 380,080.300 | 12.80% | 2,170,240.236 | 3,338,714.785 |    5.481 | +/-317,805.575 |      -7.59% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = 5ddb072 = feat: find implementation` | 8 | -7.29% | -5.92% | 12.70 pp | [-17.91%, 3.33%] | 2 / 6 / 0 | inconclusive |
+|                             Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-------------:|
+| `[02] HEAD = 5ddb072 = feat: find implementation` |     8 |          -7.29% |            -5.92% |          12.70 pp | [-17.91%, 3.33%] |                  2 / 6 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "not-calibrated_parallel-read-insert measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] HEAD" [3380649.895, 3470073.683, 3230680.415, 3145784.604, 3289465.366, 3388904.447, 2860916.969, 2943859.279]
     line "B [02] HEAD" [3338714.785, 3119817.265, 3321689.773, 2865057.784, 2170240.236, 2992912.932, 2777490.963, 3172318.665]
 ```
@@ -73,23 +73,23 @@ xychart-beta
 
 Scenario: [not-calibrated_single-find.properties](../../../../benchmark-commits/scenarios/not-calibrated_single-find.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] HEAD = 5ddb072 = feat: find implementation` | 12 | 2,889,123.130 | 2,922,846.858 | 291,266.113 | 10.08% | 2,473,000.461 | 3,528,323.796 | 6.986 | +/-185,062.907 | 0.00% | baseline/noisy |
-| `[02] HEAD = 5ddb072 = feat: find implementation` | 12 | 3,076,263.736 | 3,060,357.173 | 321,075.058 | 10.44% | 2,393,692.267 | 3,466,892.417 | 6.572 | +/-204,002.735 | 6.48% | inconclusive/noisy |
+|                                            Commit |  n |    Mean ops/s |        Median |      StdDev |     CV |           Min |           Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------:|---:|--------------:|--------------:|------------:|-------:|--------------:|--------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] HEAD = 5ddb072 = feat: find implementation` | 12 | 2,889,123.130 | 2,922,846.858 | 291,266.113 | 10.08% | 2,473,000.461 | 3,528,323.796 |    6.986 | +/-185,062.907 |       0.00% |                baseline/noisy |
+| `[02] HEAD = 5ddb072 = feat: find implementation` | 12 | 3,076,263.736 | 3,060,357.173 | 321,075.058 | 10.44% | 2,393,692.267 | 3,466,892.417 |    6.572 | +/-204,002.735 |       6.48% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = 5ddb072 = feat: find implementation` | 12 | 7.04% | 11.08% | 11.80 pp | [-0.45%, 14.54%] | 9 / 3 / 0 | inconclusive |
+|                             Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-------------:|
+| `[02] HEAD = 5ddb072 = feat: find implementation` |    12 |           7.04% |            11.08% |          11.80 pp | [-0.45%, 14.54%] |                  9 / 3 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "not-calibrated_single-find measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] HEAD" [3528323.796, 2981654.224, 3110745.592, 2896195.656, 2473000.461, 2627124.588, 2545521.627, 2995603.413, 2625185.722, 2943548.495, 3040428.764, 2902145.221]
     line "B [02] HEAD" [3204651.154, 3399351.458, 3364385.264, 2393692.267, 2830239.81, 2767889.493, 2985343.219, 3466892.417, 3116983.411, 3003730.934, 2951769.155, 3430236.25]
 ```

@@ -51,16 +51,8 @@ class AvlTreeTest {
     }
 
 
-
-    // Hilfsmethode: liest das private Feld 'root' via Reflection
-    private Object getRootObject(AvlSet<?> tree) throws Exception {
-        Field rootField = AvlSet.class.getDeclaredField("root");
-        rootField.setAccessible(true);
-        return rootField.get(tree);
-    }
-
-    // Hilfsmethode: rekursive Inorder-Sammlung via Reflection (unabhängig von den package-methoden)
-    private <D extends Comparable<D>> List<D> collectInOrderReflectively(AvlSet<D> tree) throws Exception {
+    // Helper method: recursively collects in-order via reflection (independent of package methods)
+    private <D extends Comparable<D>> List<D> collectInOrderReflectively(AvlSet<D> tree) {
         AvlTree.AbstractNode<D,D> root = tree.getRoot();
         List<D> out = new ArrayList<>();
         if (root == null) return out;
@@ -69,8 +61,7 @@ class AvlTreeTest {
         return out;
     }
 
-    @SuppressWarnings("unchecked")
-    private <D extends Comparable<D>> void collectInOrderNode(AvlTree.AbstractNode<D,D> nodeObj, List<D> out) throws Exception {
+    private <D extends Comparable<D>> void collectInOrderNode(AvlTree.AbstractNode<D,D> nodeObj, List<D> out) {
         if (nodeObj == null) return;
         AvlTree.AbstractNode<D,D> left = nodeObj.left();
         AvlTree.AbstractNode<D,D> right = nodeObj.right();
@@ -84,17 +75,16 @@ class AvlTreeTest {
         if (right != null) collectInOrderNode(right, out);
     }
 
-    // Hilfsmethode: ruft die package-private Traversal-Methoden via Reflection auf (um deren Code zu decken)
-    private <X extends Comparable<X>> void invokeTraversals(AvlSet<X> tree) throws Exception {
-        // Aufruf (gibt Ausgaben auf stdout, wir rufen nur auf, um die Codezeilen zu decken)
+    // Helper method: invokes package-private traversal methods via reflection (to cover their code)
+    private <X extends Comparable<X>> void invokeTraversals(AvlSet<X> tree) {
+        // Invocation (prints to stdout; called only to cover these lines of code)
         printPreOrder(tree.getRoot());
         System.out.println(" - preOrder");
 
         printInOrder(tree.getRoot());        System.out.println(" - inOrder");
 
-        Iterator<X> i = tree.iterator();
-        while(i.hasNext()){
-            System.out.print( i.next() + "; ");
+        for (X value : tree) {
+            System.out.print(value + "; ");
         }
         System.out.println(" - inOrderIterator A");
         for( X x : tree ){
@@ -120,7 +110,7 @@ class AvlTreeTest {
     }
 
     @Test
-    void testLLRotation() throws Exception {
+    void testLLRotation() {
         AvlSet<Integer> tree = new AvlSet<>();
         // Insert 3,2,1 -> LL case -> right rotation
         tree.insertIntoTree(3);
@@ -131,13 +121,13 @@ class AvlTreeTest {
         List<Integer> actual = collectInOrderReflectively(tree);
         assertEquals(expected, actual);
 
-        // Traversal methods aufrufen (Coverage)
+        // call Traversal methods (Coverage)
         invokeTraversals(tree);
         AvlTreeValidator.validateTree(tree);
     }
 
     @Test
-    void testRRRotation() throws Exception {
+    void testRRRotation() {
         AvlSet<Integer> tree = new AvlSet<>();
         // Insert 1,2,3 -> RR case -> left rotation
         tree.insertIntoTree(1);
@@ -152,7 +142,7 @@ class AvlTreeTest {
     }
 
     @Test
-    void testLRRotation() throws Exception {
+    void testLRRotation() {
         AvlSet<Integer> tree = new AvlSet<>();
         // Insert 3,1,2 -> LR case
         tree.insertIntoTree(3);
@@ -167,7 +157,7 @@ class AvlTreeTest {
     }
 
     @Test
-    void testRLRotation() throws Exception {
+    void testRLRotation() {
         AvlSet<Integer> tree = new AvlSet<>();
         // Insert 1,3,2 -> RL case
         tree.insertIntoTree(1);
@@ -182,7 +172,7 @@ class AvlTreeTest {
     }
 
     @Test
-    void testDuplicateInsertReplaces() throws Exception {
+    void testDuplicateInsertReplaces() {
         AvlSet<String> tree = new AvlSet<>();
         tree.insertIntoTree("b");
         tree.insertIntoTree("a");
@@ -231,7 +221,7 @@ class AvlTreeTest {
     @Test
     void runtimeExceptionFromValueFactoryIsPropagated() {
         AvlMap<Integer, String> map = new AvlMap<>();
-        Integer key = Integer.valueOf(42);
+        Integer key = 42;
         RuntimeException factoryFailure = new RuntimeException("factory failure message");
 
         assertNull(map.findInTree(key), "key should be absent before callback insert");
@@ -252,7 +242,7 @@ class AvlTreeTest {
     @Test
     void runtimeExceptionFromValueUpdateIsPropagated() {
         AvlMap<Integer, String> map = new AvlMap<>();
-        Integer key = Integer.valueOf(42);
+        Integer key = 42;
         map.insertIntoTree(key, "initial-value");
 
         RuntimeException updateFailure = new RuntimeException("update failure message");
@@ -280,40 +270,34 @@ class AvlTreeTest {
         AvlTreeValidator.validateTree(tree);
     }
 
-    //@Test
-    void testDeleteTriggersLLRotation() throws Exception {
+    @Test
+    void testDeleteTriggersLLRotation() {
         AvlSet<Integer> tree = new AvlSet<>();
-        // Aufbau so, dass nach dem Löschen eines rechten Knotens ein left-heavy Fall entsteht (LL)
-        // Sequenz gewählt aus klassischen AVL-Beispielen
+        // Build the tree so deleting a right-side node creates a left-heavy case (LL)
+        // Sequence chosen from classic AVL examples
         int[] inserts = {30, 20, 40, 10, 25, 5, 15, 2};
         for (int v : inserts) tree.insertIntoTree(v);
 
-        // Lösche einen Knoten im rechten Teil, der die Balance auf der linken Seite erzwingen sollte
+        // Delete a node on the right side, which should force the left side out of balance
         tree.deleteFromTree(40);
         tree.deleteFromTree(25);
 
-        // Inorder muss sortiert bleiben
+        // In-order traversal must remain sorted
         List<Integer> expected = Arrays.asList(2,5,10,15,20,30);
         assertEquals(expected, collectInOrderReflectively(tree));
 
-        // Traversals aufrufen, damit auch synchronized-Rotationspfade betreten werden
+        // Invoke traversals so the synchronized rotation paths are also exercised
         invokeTraversals(tree);
         AvlTreeValidator.validateTree(tree);
     }
 
 
-    //@Test
-    void testDeleteTriggersRRRotation() throws Exception {
-        /*AVLTree.SetO<Integer> tree1 = new AVLTree.SetO<>();
-        // Aufbau so, dass nach dem Löschen eines linken Knotens ein right-heavy Fall entsteht (RR)
-        int[] inserts1 = {10, 20, 5, 30, 25, 40, 35, 45};
-        for (int v : inserts1) {
-            System.out.println("insert " + v);
-            tree1.insertIntoTree(v);
-        }*/
+    @Test
+    void testDeleteTriggersRRRotation() {
+
 
         AvlSet<Integer> tree = new AvlSet<>();
-        // Aufbau so, dass nach dem Löschen eines linken Knotens ein right-heavy Fall entsteht (RR)
+        // Build the tree so deleting a left-side node creates a right-heavy case (RR)
         int[] inserts = {10, 20, 5, 30, 25, 40, 35, 45};
         for (int v : inserts) {
             System.out.println("insert " + v);
@@ -321,7 +305,7 @@ class AvlTreeTest {
         }
         AvlTreeValidator.validateTree(tree);
 
-        // Lösche einen Knoten im linken Teil, der die Balance auf der rechten Seite erzwingen sollte
+        // Delete a node on the left side, which should force the right side out of balance
         tree.deleteFromTree(5);
         AvlTreeValidator.validateTree(tree);
         tree.deleteFromTree(20);
@@ -334,15 +318,15 @@ class AvlTreeTest {
     }
 
 
-    //@Test
-    void testDeleteTriggersLRRotation() throws Exception {
+    @Test
+    void testDeleteTriggersLRRotation() {
         AvlSet<Integer> tree = new AvlSet<>();
-        // Aufbau für LR-Fall nach Löschung: linkes Kind hat rechten schweren Teil
+        // Build the tree for the LR case after deletion: the left child has a right-heavy subtree
         int[] inserts = {30, 10, 40, 5, 20, 15, 25, 17};
         for (int v : inserts) tree.insertIntoTree(v);
         AvlTreeValidator.validateTree(tree);
 
-        // Lösche einen Knoten im rechten Bereich, so dass die linke Seite relativ schwerer wird
+        // Delete a node on the right side so that the left side becomes relatively heavier
         tree.deleteFromTree(40);
         AvlTreeValidator.validateTree(tree);
         tree.deleteFromTree(30);
@@ -356,14 +340,14 @@ class AvlTreeTest {
         AvlTreeValidator.validateTree(tree);
     }
 
-    //@Test
-    void testDeleteTriggersRLRotation() throws Exception {
+    @Test
+    void testDeleteTriggersRLRotation() {
         AvlSet<Integer> tree = new AvlSet<>();
-        // Aufbau für RL-Fall nach Löschung: rechtes Kind hat linken schweren Teil
+        // Build the tree for the RL case after deletion: the right child has a left-heavy subtree
         int[] inserts = {30, 10, 40, 5, 20, 15, 25, 22};
         for (int v : inserts) tree.insertIntoTree(v);
 
-        // Lösche einen Knoten im linken Bereich, so dass die rechte Seite relativ schwerer wird
+        // Delete a node on the left side so that the right side becomes relatively heavier
         tree.deleteFromTree(5);
         tree.deleteFromTree(15);
 
@@ -374,11 +358,11 @@ class AvlTreeTest {
         AvlTreeValidator.validateTree(tree);
     }
 
-    //@Test
-    void testDeleteLeafAndOneChildAndTwoChildren() throws Exception {
+    @Test
+    void testDeleteLeafAndOneChildAndTwoChildren() {
         AvlSet<Integer> tree = new AvlSet<>();
 
-        // Aufbau ähnlich zu deinem main-Beispiel
+        // Build the tree similarly to the example in main
         int[] inserts = {3,2,1,4,5,6,7,16,25,19,20,5};
         for (int v : inserts) tree.insertIntoTree(v);
 
@@ -422,8 +406,8 @@ class AvlTreeTest {
 
     }
 
-    //@Test
-    void testDeleteRootAndComplexCase() throws Exception {
+    @Test
+    void testDeleteRootAndComplexCase() {
         AvlSet<Integer> tree = new AvlSet<>();
         // Build a tree where root will be deleted and successor logic used
         int[] inserts = {20,10,30,5,15,12,17};
@@ -444,7 +428,7 @@ class AvlTreeTest {
     }
 
     @Test
-    void smokeTest() throws Exception {
+    void smokeTest() {
         assertDoesNotThrow(AvlTreeTest::smokeTestImplementation);
     }
 
@@ -519,24 +503,10 @@ class AvlTreeTest {
 
     }
 
-
-    @SuppressWarnings("unchecked")
-    private static <K extends Comparable<K>, V> void setRoot(AvlMap<K, V> map,
-                                                             AvlTree.Node<K, V> root) {
-        try {
-            Class<?> abstractTreeClass = AvlTree.AbstractTree.class;
-            Field rootField = abstractTreeClass.getDeclaredField("root");
-            rootField.setAccessible(true);
-            rootField.set(map, root);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException("Unable to set root via reflection", e);
-        }
-    }
-
     //@Test
     void deleteOnNodeWithTwoChildrenUsesDeleteMinAndTriggersRebalanceInRightSubtree() throws NoSuchFieldException, IllegalAccessException {
         /*
-         * Wir konstruieren einen balancierten AvlMap-Teilbaum:
+         * Construct a balanced AvlMap subtree:
          *
          *                50
          *              /    \
@@ -546,52 +516,47 @@ class AvlTreeTest {
          *                      /
          *                     85
          *
-         * - 50 (root) hat left und right -> delete(50) muss den deleteMin-Zweig im rechten Teilbaum (80) nehmen.
-         * - Minimum im rechten Teilbaum von 50 ist 60.
-         * - 60 ist einfaches Blatt, aber unter 90 hängt noch 85, so dass die Höhenverteilung im rechten Teilbaum
-         *   nach dem Entfernen von 60 aus dem 80-Teilbaum eine Rotation nötig machen kann.
+         * - 50 (root) has left and right children -> delete(50) must take the deleteMin branch in the right subtree (80).
+         * - The minimum in the right subtree of 50 is 60.
+         * - 60 is a leaf, but 85 is below 90, so removing 60 from the 80 subtree may
+         *   require a rotation due to the resulting height distribution in the right subtree.
          *
-         * Du kannst mit deiner Invariantenprüfung verifizieren, dass der Startbaum AVL-konform ist,
-         * und dann per Breakpoint beobachten, wie delete(50) -> deleteMinNew() im rechten Teilbaum durchläuft
-         * und auf dem Rückweg rotiert.
+         * Verify that the initial tree satisfies the AVL invariants, then use a breakpoint
+         * to observe delete(50) -> deleteMinNew() traversing the right subtree and rotating on its way back up.
          */
 
-        // Wurzel
+        AvlTree.RootSentinel<Integer, String> rootSentinel =
+                new AvlTree.RootSentinel<>();
+
+        // Root
         AvlTree.MapNode<Integer, String> root =
                 new AvlTree.MapNode<>(null, null, 50, "50", null, 4);
+        rootSentinel.right = root;
 
-        // Linker Teilbaum von 50
+        // Left subtree of 50
         AvlTree.MapNode<Integer, String> n30 =
                 new AvlTree.MapNode<>(root, null, 30, "30", null, 2);
         root.left = n30;
 
-        AvlTree.MapLeafNode<Integer, String> n20 =
-                new AvlTree.MapLeafNode<>(n30, 20, "20");
-        n30.left = n20;
+        n30.left = new AvlTree.MapLeafNode<>(n30, 20, "20");
 
-        AvlTree.MapLeafNode<Integer, String> n40 =
-                new AvlTree.MapLeafNode<>(n30, 40, "40");
-        n30.right = n40;
+        n30.right = new AvlTree.MapLeafNode<>(n30, 40, "40");
 
-        // Rechter oberer Teil
+        // Upper part of the right subtree
         AvlTree.MapNode<Integer, String> n80 =
                 new AvlTree.MapNode<>(root, null, 80, "80", null, 3);
         root.right = n80;
 
-        AvlTree.MapLeafNode<Integer, String> n60 =
-                new AvlTree.MapLeafNode<>(n80, 60, "60");
-        n80.left = n60;
+        n80.left = new AvlTree.MapLeafNode<>(n80, 60, "60");
 
         AvlTree.MapNode<Integer, String> n90 =
                 new AvlTree.MapNode<>(n80, null, 90, "90", null, 2);
         n80.right = n90;
 
-        AvlTree.MapLeafNode<Integer, String> n85 =
-                new AvlTree.MapLeafNode<>(n90, 85, "85");
-        n90.left = n85;
+        n90.left = new AvlTree.MapLeafNode<>(n90, 85, "85");
 
 
-        // Vorbedingungen: find() sollte alle Werte zurückgeben
+        // Preconditions: find() should return all values
         assertEquals("20", root.find(20).value());
         assertEquals("30", root.find(30).value());
         assertEquals("40", root.find(40).value());
@@ -601,27 +566,27 @@ class AvlTreeTest {
         assertEquals("85", root.find(85).value());
         assertEquals("90", root.find(90).value());
 
-        // Optional: hier könntest du deine AVL-Invariantenprüfung auf 'root' anwenden
+        // Optional: apply your AVL invariant check to 'root' here
         // validateAvlInvariants(root);
 
         AvlMap<Integer, String> map = new AvlMap<>();
-        Field rootField = AvlTree.AbstractTree.class.getDeclaredField("root");
+        Field rootField = AvlTree.AbstractTree.class.getDeclaredField("rootSentinel");
         rootField.setAccessible(true);
         rootField.set(map, root);
 
-        // Aktion: delete(50) auf root ausführen
+        // Action: run delete(50) on root
         map.delete(50);
 
-        // delete() kann:
-        // - null liefern, falls nichts zu tun war (soll hier nicht passieren),
-        // - oder den gelöschten Knoten (das ist nicht implementiert todo).
+        // delete() can:
+        // - return null if nothing needed to be done (which should not happen here),
+        // - or return the deleted node (this is not implemented yet).
         AvlTree.AbstractNode<Integer, String> newRoot = map.getRoot();
         assertNotNull(newRoot);
 
-        // 50 muss verschwunden sein
+        // 50 must be gone
         assertNull(newRoot.find(50));
 
-        // Andere Keys müssen noch vorhanden sein
+        // The other keys must still be present
         assertEquals("20", newRoot.find(20).value());
         assertEquals("30", newRoot.find(30).value());
         assertEquals("40", newRoot.find(40).value());
@@ -631,105 +596,49 @@ class AvlTreeTest {
         assertEquals("90", newRoot.find(90).value());
 
         AvlTreeValidator.checkNode(newRoot, null, null);
-        // Optional: jetzt erneut deine AVL-Invariantenprüfung auf newRoot
+        // Optional: apply your AVL invariant check to newRoot again
         // validateAvlInvariants(newRoot);
     }
 
+    /**
+     * Simple smoke test: calling {@link AvlTree.Node#isOverRoot()} directly must not throw any
+     * exception.
+     */
     @Test
-    void deleteOnNodeWithTwoChildrenTriggersRebalanceInRightSubtree_RRCaseCandidate() throws NoSuchFieldException, IllegalAccessException {
-        /*
-         * Baum:
-         *
-         *              50
-         *            /    \
-         *          30      80
-         *         /  \    /  \
-         *       20   40  70   90
-         *      /        /  \    \
-         *     10       60   75   100
-         *                     \
-         *                     77
-         *
-         * - 50 hat zwei Kinder -> delete(50) verwendet deleteMinNew() im rechten Teilbaum (Wurzel 80).
-         * - Minimum im rechten Teilbaum von 50 ist 60 (unter 70).
-         * - 70 hat zwei Kinder 60 und 75; 80 hat links=70, rechts=90.
-         *   Das Entfernen des Minimums im Teilbaum 70 verändert dessen Höhe und kann im Aufstieg an 80
-         *   ein right-heavy-Szenario erzeugen, in dem dein AbstractNodeBuilderRightHeavy.build()
-         *   in den RR-Zweig (rotateLeftNew(newRightA)) geht.
-         *
-         * Du kannst:
-         * - vor und nach delete(50) deine AVL-Invarianten prüfen,
-         * - in deleteMinNew / AbstractNodeBuilderRightHeavy.build() / rotateLeftNew(...) Breakpoints setzen,
-         *   um zu sehen, dass hier die Rotation stattfindet.
-         */
-/*
-        // Blätter im linken Teilbaum
-        AvlTree.MapLeafNode<Integer, String> n10 =
-                new AvlTree.MapLeafNode<>(10, "10");
+    void isOverRootCanBeCalledDirectly() {
+        AvlMap<Integer, String> map = new AvlMap<>();
+        map.insertOrReplace(1, "one");
+        map.insertOrReplace(2, "two");
 
-        AvlTree.MapNode<Integer, String> n20 =
-                new AvlTree.MapNode<>(n10,20, "20", null, 2);
+        AvlTree.Node<Integer, String> root = map.getRoot();
+        assertNotNull(root);
 
-        AvlTree.MapLeafNode<Integer, String> n40 =
-                new AvlTree.MapLeafNode<>(40, "40");
-
-        AvlTree.MapNode<Integer, String> n30 =
-                new AvlTree.MapNode<>(n20, 30, "30", n40, 3);
-
-        // Rechter Teilbaum:
-        // 70 mit Kindern 60 und 75
-        AvlTree.MapLeafNode<Integer, String> n60 =
-                new AvlTree.MapLeafNode<>(60, "60");
-
-        AvlTree.MapLeafNode<Integer, String> n77 =
-                new AvlTree.MapLeafNode<>(77, "77");
-
-        AvlTree.MapNode<Integer, String> n75 =
-                new AvlTree.MapNode<>(null,75, "75", n77, 2);
-
-        AvlTree.MapNode<Integer, String> n70 =
-                new AvlTree.MapNode<>(n60, 70, "70", n75, 3);
-
-        AvlTree.MapLeafNode<Integer, String> n100 =
-                new AvlTree.MapLeafNode<>(100, "100");
-
-        AvlTree.MapNode<Integer, String> n90 =
-                new AvlTree.MapNode<>(null, 90, "90", n100, 2);
-
-        AvlTree.MapNode<Integer, String> n80 =
-                new AvlTree.MapNode<>(n70, 80, "80", n90, 4);
-
-        // Wurzel 50
-        AvlTree.MapNode<Integer, String> root =
-                new AvlTree.MapNode<>(n30, 50, "50", n80, 5);
-
-        // Vorbedingungen: Suchbaumeigenschaft und Erreichbarkeit
-        AvlTreeValidator.checkNode(root, null, null);
-
-        // Optional: hier deine AVL-Invariantenprüfung auf root
-        // validateAvlInvariants(root);
-
-        AvlTree.AvlMap<Integer, String> map = new AvlTree.AvlMap<>();
-        Field rootField = AvlTree.AbstractTree.class.getDeclaredField("root");
-        rootField.setAccessible(true);
-        rootField.set(map, root);
-
-        // Aktion: delete(50)
-        map.deleteRecursiveNEW(50);
-
-        AvlTree.AbstractNode<Integer, String> newRoot = map.getRoot();
-        assertNotNull(newRoot);
-
-        // 50 muss verschwunden sein
-        assertNull(newRoot.find(50));
-
-        // Andere Keys müssen noch vorhanden sein
-        AvlTreeValidator.checkNode(newRoot, null, null);
-
-        // Optional: AVL-Invarianten nachher prüfen
-        // validateAvlInvariants(newRoot);
-        */
+        boolean overRoot = root.isOverRoot();
+        assertFalse(overRoot);
+        // expected result: reaching this point without an exception
     }
 
+    /**
+     * Simple smoke test: setting {@link AvlTree#deletionShapeObserver} and then performing
+     * deletions that exercise the observer-notification code path must not throw any exception.
+     */
+    @Test
+    void deletionShapeObserverCanBeSetAndTriggered() {
+        java.util.function.Consumer<AvlTree.DeletionShape> previousObserver = AvlTree.deletionShapeObserver;
+        java.util.List<AvlTree.DeletionShape> observedShapes = new ArrayList<>();
+        AvlTree.deletionShapeObserver = observedShapes::add;
+        try {
+            AvlMap<Integer, String> map = new AvlMap<>();
+            for (int i = 0; i < 20; i++) {
+                map.insertOrReplace(i, "v" + i);
+            }
+            for (int i = 0; i < 20; i++) {
+                map.remove(i);
+            }
+        } finally {
+            AvlTree.deletionShapeObserver = previousObserver;
+        }
+        // expected result: reaching this point without an exception
+    }
 
 }

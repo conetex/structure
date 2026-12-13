@@ -25,23 +25,23 @@ scenario=single-create operation=insert-or-replace threads=1 keyRange=48000000 p
 
 Scenario: [parallel-atomic-update.properties](../../../../../benchmark-commits/scenarios/parallel-atomic-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 13,799,737.214 | 13,869,335.774 | 286,504.134 | 2.08% | 13,461,891.027 | 14,213,038.067 | 2.320 | +/-239,561.511 | 0.00% | baseline/usable |
-| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | 13,538,092.589 | 13,686,767.907 | 619,556.033 | 4.58% | 12,548,976.302 | 14,205,879.778 | 2.368 | +/-518,044.112 | -1.90% | inconclusive/noisy |
+|                                                                                                      Commit | n |     Mean ops/s |         Median |      StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------:|--:|---------------:|---------------:|------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|------------------------------:|
+|                              `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 13,799,737.214 | 13,869,335.774 | 286,504.134 | 2.08% | 13,461,891.027 | 14,213,038.067 |    2.320 | +/-239,561.511 |       0.00% |               baseline/usable |
+| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | 13,538,092.589 | 13,686,767.907 | 619,556.033 | 4.58% | 12,548,976.302 | 14,205,879.778 |    2.368 | +/-518,044.112 |      -1.90% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | -1.89% | -1.63% | 4.18 pp | [-5.39%, 1.60%] | 2 / 6 / 0 | inconclusive |
+|                                                                                       Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |       Effect |
+|------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-------------:|
+| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` |     8 |          -1.89% |            -1.63% |           4.18 pp | [-5.39%, 1.60%] |                  2 / 6 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-atomic-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 4782200" [13928650.228, 13518818.28, 14213038.067, 14059321.556, 13461891.027, 13935377.041, 13810021.32, 13470780.194]
     line "B [02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b" [12812168.485, 14129740.246, 14011467.335, 13591764.308, 12548976.302, 14205879.778, 13781771.505, 13222972.75]
 ```
@@ -50,23 +50,23 @@ xychart-beta
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 1,481,016.336 | 1,499,007.721 | 55,222.288 | 3.73% | 1,365,138.757 | 1,532,428.632 | 10.817 | +/-46,174.324 | 0.00% | baseline/noisy |
-| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | 1,914,798.851 | 1,936,781.774 | 101,766.095 | 5.31% | 1,727,344.165 | 2,025,206.479 | 8.377 | +/-85,092.104 | 29.29% | relevant-improvement/noisy |
+|                                                                                                      Commit | n |    Mean ops/s |        Median |      StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------:|--:|--------------:|--------------:|------------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+|                              `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 1,481,016.336 | 1,499,007.721 |  55,222.288 | 3.73% | 1,365,138.757 | 1,532,428.632 |   10.817 | +/-46,174.324 |       0.00% |                baseline/noisy |
+| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | 1,914,798.851 | 1,936,781.774 | 101,766.095 | 5.31% | 1,727,344.165 | 2,025,206.479 |    8.377 | +/-85,092.104 |      29.29% |    relevant-improvement/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | 29.33% | 30.95% | 5.92 pp | [24.38%, 34.28%] | 8 / 0 / 0 | relevant-improvement |
+|                                                                                       Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |               Effect |
+|------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|---------------------:|
+| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` |     8 |          29.33% |            30.95% |           5.92 pp | [24.38%, 34.28%] |                  8 / 0 / 0 | relevant-improvement |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 4782200" [1478517.109, 1492518.114, 1365138.757, 1438339.849, 1505497.328, 1516473.475, 1519217.421, 1532428.632]
     line "B [02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b" [1937457.468, 1727344.165, 1817870.343, 1882313.944, 2012556.693, 2025206.479, 1936106.079, 1979535.635]
 ```
@@ -75,23 +75,23 @@ xychart-beta
 
 Scenario: [parallel-replace.properties](../../../../../benchmark-commits/scenarios/parallel-replace.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 15,477,632.926 | 15,767,692.193 | 887,740.592 | 5.74% | 14,105,702.848 | 16,498,237.705 | 2.074 | +/-742,287.641 | 0.00% | baseline/noisy |
-| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | 15,503,690.629 | 15,608,141.104 | 960,927.381 | 6.20% | 13,732,913.627 | 16,536,009.797 | 2.071 | +/-803,483.051 | 0.17% | inconclusive/noisy |
+|                                                                                                      Commit | n |     Mean ops/s |         Median |      StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------:|--:|---------------:|---------------:|------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|------------------------------:|
+|                              `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 15,477,632.926 | 15,767,692.193 | 887,740.592 | 5.74% | 14,105,702.848 | 16,498,237.705 |    2.074 | +/-742,287.641 |       0.00% |                baseline/noisy |
+| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | 15,503,690.629 | 15,608,141.104 | 960,927.381 | 6.20% | 13,732,913.627 | 16,536,009.797 |    2.071 | +/-803,483.051 |       0.17% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 8 | 0.44% | -0.70% | 8.28 pp | [-6.49%, 7.36%] | 4 / 4 / 0 | inconclusive |
+|                                                                                       Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |       Effect |
+|------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-------------:|
+| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` |     8 |           0.44% |            -0.70% |           8.28 pp | [-6.49%, 7.36%] |                  4 / 4 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-replace measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 4782200" [16498237.705, 14310593.636, 15123047.018, 16146992.532, 15544066.871, 14105702.848, 15991317.514, 16101105.28]
     line "B [02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b" [15929047.245, 15117689.322, 13732913.627, 15287234.963, 16536009.797, 16213418.032, 14781784.37, 16431427.673]
 ```
@@ -100,23 +100,23 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 12 | 365,032.293 | 365,506.202 | 22,031.502 | 6.04% | 309,718.233 | 390,284.500 | 16.497 | +/-13,998.243 | 0.00% | baseline/noisy |
-| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 12 | 484,586.212 | 479,126.926 | 28,225.309 | 5.82% | 445,214.517 | 542,657.172 | 12.419 | +/-17,933.626 | 32.75% | relevant-improvement/noisy |
+|                                                                                                      Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+|                              `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 12 | 365,032.293 | 365,506.202 | 22,031.502 | 6.04% | 309,718.233 | 390,284.500 |   16.497 | +/-13,998.243 |       0.00% |                baseline/noisy |
+| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 12 | 484,586.212 | 479,126.926 | 28,225.309 | 5.82% | 445,214.517 | 542,657.172 |   12.419 | +/-17,933.626 |      32.75% |    relevant-improvement/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` | 12 | 33.10% | 33.17% | 9.65 pp | [26.97%, 39.23%] | 12 / 0 / 0 | relevant-improvement |
+|                                                                                       Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |               Effect |
+|------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|---------------------:|
+| `[02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b = 0479b74 = perf: start publication repair at locked parent` |    12 |          33.10% |            33.17% |           9.65 pp | [26.97%, 39.23%] |                 12 / 0 / 0 | relevant-improvement |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] 4782200" [366879.404, 348566.398, 364132.999, 390284.5, 309718.233, 360828.427, 374456.647, 385419.283, 385865.932, 381124.654, 354586.248, 358524.787]
     line "B [02] 0479b740991961e9e22a0c3c45aa9ce6d24a081b" [445214.517, 473192.833, 481897.222, 516396.217, 477946.623, 476281.983, 476811.735, 517074.315, 446801.115, 542657.172, 480307.228, 480453.579]
 ```

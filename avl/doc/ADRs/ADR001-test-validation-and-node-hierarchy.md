@@ -53,11 +53,11 @@ src/test/java/org/conetex/runtime/instrument/collection/test/
 The validator will operate on the minimal structural API of `AvlTree2mfr2.AbstractNode<K,V>`:
 
 ```java
-key()
-value()
-height()
-left()
-right()
+key();
+value();
+height();
+left();
+right();
 ```
 
 It will recursively validate:

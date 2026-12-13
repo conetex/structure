@@ -35,43 +35,43 @@ scenario=single-create operation=insert-or-replace threads=1 keyRange=48000000 p
 
 Scenario: [parallel-atomic-update.properties](../../../../../benchmark-commits/scenarios/parallel-atomic-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = 1719c77 = docs: updated javadoc and comments` | 8 | 14,928,286.731 | 15,363,580.913 | 1,096,967.251 | 7.35% | 13,051,862.841 | 15,842,965.320 | 2.154 | +/-917,233.301 | 0.00% | baseline/noisy |
-| `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | 14,532,973.931 | 15,000,930.147 | 1,186,304.350 | 8.16% | 13,041,350.005 | 15,782,665.593 | 2.215 | +/-991,932.853 | -2.65% | inconclusive/noisy |
-| `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | 13,855,755.052 | 13,449,409.780 | 1,569,553.980 | 11.33% | 11,552,980.942 | 15,759,480.386 | 2.336 | +/-1,312,388.475 | -7.18% | inconclusive/noisy |
-| `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | 14,959,687.674 | 15,331,931.954 | 1,088,519.970 | 7.28% | 12,771,167.302 | 15,858,030.192 | 2.150 | +/-910,170.076 | 0.21% | inconclusive/noisy |
-| `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | 14,677,700.897 | 15,022,554.854 | 1,233,889.141 | 8.41% | 13,192,516.413 | 16,004,572.506 | 2.194 | +/-1,031,721.055 | -1.68% | inconclusive/noisy |
-| `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | 15,133,345.819 | 15,580,146.721 | 1,033,043.134 | 6.83% | 13,408,296.887 | 16,022,799.643 | 2.124 | +/-863,782.910 | 1.37% | inconclusive/noisy |
-| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 15,545,928.664 | 15,764,229.589 | 546,188.575 | 3.51% | 14,461,026.472 | 15,956,606.806 | 2.061 | +/-456,697.636 | 4.14% | inconclusive/noisy |
-| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 14,810,129.559 | 15,606,916.907 | 1,454,384.077 | 9.82% | 13,028,278.897 | 16,146,023.832 | 2.180 | +/-1,216,088.727 | -0.79% | inconclusive/noisy |
-| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 15,370,579.299 | 15,714,869.464 | 637,898.943 | 4.15% | 14,419,921.915 | 16,017,291.467 | 2.085 | +/-533,381.605 | 2.96% | inconclusive/noisy |
-| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 14,673,611.559 | 15,240,794.406 | 1,395,849.133 | 9.51% | 12,849,978.191 | 15,968,851.159 | 2.199 | +/-1,167,144.513 | -1.71% | inconclusive/noisy |
-| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 13,582,699.114 | 13,068,903.457 | 1,590,971.711 | 11.71% | 11,050,014.125 | 15,929,160.633 | 2.385 | +/-1,330,296.992 | -9.01% | inconclusive/noisy |
-| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 13,717,623.560 | 13,836,403.672 | 1,860,762.247 | 13.56% | 10,945,446.833 | 15,777,788.000 | 2.372 | +/-1,555,883.366 | -8.11% | inconclusive/noisy |
+|                                                                                Commit | n |     Mean ops/s |         Median |        StdDev |     CV |            Min |            Max | Mean sec |           95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------:|--:|---------------:|---------------:|--------------:|-------:|---------------:|---------------:|---------:|-----------------:|------------:|------------------------------:|
+|                            `[01] main = 1719c77 = docs: updated javadoc and comments` | 8 | 14,928,286.731 | 15,363,580.913 | 1,096,967.251 |  7.35% | 13,051,862.841 | 15,842,965.320 |    2.154 |   +/-917,233.301 |       0.00% |                baseline/noisy |
+|                            `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | 14,532,973.931 | 15,000,930.147 | 1,186,304.350 |  8.16% | 13,041,350.005 | 15,782,665.593 |    2.215 |   +/-991,932.853 |      -2.65% |            inconclusive/noisy |
+|                            `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | 13,855,755.052 | 13,449,409.780 | 1,569,553.980 | 11.33% | 11,552,980.942 | 15,759,480.386 |    2.336 | +/-1,312,388.475 |      -7.18% |            inconclusive/noisy |
+|                            `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | 14,959,687.674 | 15,331,931.954 | 1,088,519.970 |  7.28% | 12,771,167.302 | 15,858,030.192 |    2.150 |   +/-910,170.076 |       0.21% |            inconclusive/noisy |
+|                            `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | 14,677,700.897 | 15,022,554.854 | 1,233,889.141 |  8.41% | 13,192,516.413 | 16,004,572.506 |    2.194 | +/-1,031,721.055 |      -1.68% |            inconclusive/noisy |
+|                            `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | 15,133,345.819 | 15,580,146.721 | 1,033,043.134 |  6.83% | 13,408,296.887 | 16,022,799.643 |    2.124 |   +/-863,782.910 |       1.37% |            inconclusive/noisy |
+| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 15,545,928.664 | 15,764,229.589 |   546,188.575 |  3.51% | 14,461,026.472 | 15,956,606.806 |    2.061 |   +/-456,697.636 |       4.14% |            inconclusive/noisy |
+| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 14,810,129.559 | 15,606,916.907 | 1,454,384.077 |  9.82% | 13,028,278.897 | 16,146,023.832 |    2.180 | +/-1,216,088.727 |      -0.79% |            inconclusive/noisy |
+| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 15,370,579.299 | 15,714,869.464 |   637,898.943 |  4.15% | 14,419,921.915 | 16,017,291.467 |    2.085 |   +/-533,381.605 |       2.96% |            inconclusive/noisy |
+| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 14,673,611.559 | 15,240,794.406 | 1,395,849.133 |  9.51% | 12,849,978.191 | 15,968,851.159 |    2.199 | +/-1,167,144.513 |      -1.71% |            inconclusive/noisy |
+| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 13,582,699.114 | 13,068,903.457 | 1,590,971.711 | 11.71% | 11,050,014.125 | 15,929,160.633 |    2.385 | +/-1,330,296.992 |      -9.01% |            inconclusive/noisy |
+| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 13,717,623.560 | 13,836,403.672 | 1,860,762.247 | 13.56% | 10,945,446.833 | 15,777,788.000 |    2.372 | +/-1,555,883.366 |      -8.11% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | -2.31% | -1.76% | 9.34 pp | [-10.12%, 5.50%] | 2 / 6 / 0 | inconclusive |
-| `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | -6.26% | -10.96% | 16.44 pp | [-20.01%, 7.48%] | 2 / 6 / 0 | inconclusive |
-| `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | 0.90% | -1.28% | 12.47 pp | [-9.53%, 11.33%] | 3 / 5 / 0 | inconclusive |
-| `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | -0.99% | 0.75% | 13.19 pp | [-12.01%, 10.04%] | 5 / 3 / 0 | inconclusive |
-| `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | 2.05% | 0.59% | 12.31 pp | [-8.25%, 12.34%] | 5 / 3 / 0 | inconclusive |
-| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 4.59% | 3.73% | 8.00 pp | [-2.10%, 11.28%] | 6 / 2 / 0 | inconclusive |
-| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 0.14% | 0.68% | 16.03 pp | [-13.27%, 13.54%] | 4 / 4 / 0 | inconclusive |
-| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 3.45% | 1.67% | 8.70 pp | [-3.82%, 10.73%] | 5 / 3 / 0 | inconclusive |
-| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | -1.62% | 0.08% | 7.03 pp | [-7.51%, 4.26%] | 4 / 4 / 0 | inconclusive |
-| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | -8.95% | -9.60% | 8.97 pp | [-16.45%, -1.45%] | 2 / 6 / 0 | inconclusive |
-| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | -7.83% | -9.31% | 13.41 pp | [-19.04%, 3.38%] | 1 / 7 / 0 | inconclusive |
+|                                                                 Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+|                            `[02] main = 1719c77 = docs: updated javadoc and comments` |     8 |          -2.31% |            -1.76% |           9.34 pp |  [-10.12%, 5.50%] |                  2 / 6 / 0 | inconclusive |
+|                            `[03] main = 1719c77 = docs: updated javadoc and comments` |     8 |          -6.26% |           -10.96% |          16.44 pp |  [-20.01%, 7.48%] |                  2 / 6 / 0 | inconclusive |
+|                            `[04] main = 1719c77 = docs: updated javadoc and comments` |     8 |           0.90% |            -1.28% |          12.47 pp |  [-9.53%, 11.33%] |                  3 / 5 / 0 | inconclusive |
+|                            `[05] main = 1719c77 = docs: updated javadoc and comments` |     8 |          -0.99% |             0.75% |          13.19 pp | [-12.01%, 10.04%] |                  5 / 3 / 0 | inconclusive |
+|                            `[06] main = 1719c77 = docs: updated javadoc and comments` |     8 |           2.05% |             0.59% |          12.31 pp |  [-8.25%, 12.34%] |                  5 / 3 / 0 | inconclusive |
+| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           4.59% |             3.73% |           8.00 pp |  [-2.10%, 11.28%] |                  6 / 2 / 0 | inconclusive |
+| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           0.14% |             0.68% |          16.03 pp | [-13.27%, 13.54%] |                  4 / 4 / 0 | inconclusive |
+| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           3.45% |             1.67% |           8.70 pp |  [-3.82%, 10.73%] |                  5 / 3 / 0 | inconclusive |
+| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |          -1.62% |             0.08% |           7.03 pp |   [-7.51%, 4.26%] |                  4 / 4 / 0 | inconclusive |
+| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |          -8.95% |            -9.60% |           8.97 pp | [-16.45%, -1.45%] |                  2 / 6 / 0 | inconclusive |
+| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |          -7.83% |            -9.31% |          13.41 pp |  [-19.04%, 3.38%] |                  1 / 7 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-atomic-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] main" [15466512.801, 15260649.024, 13051862.841, 15842965.32, 15705446.703, 15752655.738, 13385245.778, 14960955.646]
     line "B [02] main" [13073231.052, 13324654.542, 13041350.005, 15438399.652, 14808730.209, 15601630.312, 15193130.084, 15782665.593]
     line "C [03] main" [12854213.933, 13047005.916, 15289105.519, 15759480.386, 12779134.74, 11552980.942, 15712305.333, 13851813.644]
@@ -90,43 +90,43 @@ xychart-beta
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,515,798.791 | 1,523,352.558 | 30,310.376 | 2.00% | 1,463,224.317 | 1,552,292.118 | 10.559 | +/-25,344.135 | 0.00% | baseline/usable |
-| `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,529,154.326 | 1,535,319.695 | 40,595.170 | 2.65% | 1,449,104.148 | 1,577,001.483 | 10.470 | +/-33,943.804 | 0.88% | equivalent/usable |
-| `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,525,980.286 | 1,553,875.417 | 51,755.826 | 3.39% | 1,447,851.078 | 1,570,003.467 | 10.496 | +/-43,275.829 | 0.67% | equivalent/noisy |
-| `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,538,702.334 | 1,547,409.803 | 46,200.739 | 3.00% | 1,446,857.381 | 1,590,336.037 | 10.407 | +/-38,630.922 | 1.51% | equivalent/noisy |
-| `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,557,884.846 | 1,554,011.939 | 25,428.672 | 1.63% | 1,521,748.077 | 1,607,495.688 | 10.273 | +/-21,262.280 | 2.78% | inconclusive/usable |
-| `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,535,825.814 | 1,535,645.134 | 27,824.915 | 1.81% | 1,504,361.596 | 1,580,397.149 | 10.421 | +/-23,265.908 | 1.32% | equivalent/usable |
-| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,528,624.563 | 1,528,587.852 | 32,878.329 | 2.15% | 1,480,966.064 | 1,568,002.971 | 10.471 | +/-27,491.339 | 0.85% | equivalent/usable |
-| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,530,587.518 | 1,533,788.631 | 31,982.113 | 2.09% | 1,484,295.651 | 1,569,964.060 | 10.458 | +/-26,741.965 | 0.98% | equivalent/usable |
-| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,555,326.547 | 1,561,695.849 | 39,236.074 | 2.52% | 1,480,008.270 | 1,600,440.953 | 10.293 | +/-32,807.391 | 2.61% | equivalent/usable |
-| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,549,836.145 | 1,556,191.688 | 24,078.678 | 1.55% | 1,505,263.842 | 1,582,565.196 | 10.326 | +/-20,133.477 | 2.25% | equivalent/usable |
-| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,561,100.758 | 1,568,518.925 | 47,476.184 | 3.04% | 1,452,725.190 | 1,605,565.742 | 10.258 | +/-39,697.390 | 2.99% | inconclusive/noisy |
-| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,568,162.875 | 1,582,013.995 | 28,499.601 | 1.82% | 1,511,421.453 | 1,591,968.455 | 10.206 | +/-23,830.049 | 3.45% | inconclusive/usable |
+|                                                                                Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+|                            `[01] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,515,798.791 | 1,523,352.558 | 30,310.376 | 2.00% | 1,463,224.317 | 1,552,292.118 |   10.559 | +/-25,344.135 |       0.00% |               baseline/usable |
+|                            `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,529,154.326 | 1,535,319.695 | 40,595.170 | 2.65% | 1,449,104.148 | 1,577,001.483 |   10.470 | +/-33,943.804 |       0.88% |             equivalent/usable |
+|                            `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,525,980.286 | 1,553,875.417 | 51,755.826 | 3.39% | 1,447,851.078 | 1,570,003.467 |   10.496 | +/-43,275.829 |       0.67% |              equivalent/noisy |
+|                            `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,538,702.334 | 1,547,409.803 | 46,200.739 | 3.00% | 1,446,857.381 | 1,590,336.037 |   10.407 | +/-38,630.922 |       1.51% |              equivalent/noisy |
+|                            `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,557,884.846 | 1,554,011.939 | 25,428.672 | 1.63% | 1,521,748.077 | 1,607,495.688 |   10.273 | +/-21,262.280 |       2.78% |           inconclusive/usable |
+|                            `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1,535,825.814 | 1,535,645.134 | 27,824.915 | 1.81% | 1,504,361.596 | 1,580,397.149 |   10.421 | +/-23,265.908 |       1.32% |             equivalent/usable |
+| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,528,624.563 | 1,528,587.852 | 32,878.329 | 2.15% | 1,480,966.064 | 1,568,002.971 |   10.471 | +/-27,491.339 |       0.85% |             equivalent/usable |
+| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,530,587.518 | 1,533,788.631 | 31,982.113 | 2.09% | 1,484,295.651 | 1,569,964.060 |   10.458 | +/-26,741.965 |       0.98% |             equivalent/usable |
+| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,555,326.547 | 1,561,695.849 | 39,236.074 | 2.52% | 1,480,008.270 | 1,600,440.953 |   10.293 | +/-32,807.391 |       2.61% |             equivalent/usable |
+| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,549,836.145 | 1,556,191.688 | 24,078.678 | 1.55% | 1,505,263.842 | 1,582,565.196 |   10.326 | +/-20,133.477 |       2.25% |             equivalent/usable |
+| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,561,100.758 | 1,568,518.925 | 47,476.184 | 3.04% | 1,452,725.190 | 1,605,565.742 |   10.258 | +/-39,697.390 |       2.99% |            inconclusive/noisy |
+| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1,568,162.875 | 1,582,013.995 | 28,499.601 | 1.82% | 1,511,421.453 | 1,591,968.455 |   10.206 | +/-23,830.049 |       3.45% |           inconclusive/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | 0.89% | 1.42% | 2.52 pp | [-1.21%, 3.00%] | 5 / 3 / 0 | equivalent |
-| `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | 0.71% | 2.48% | 3.90 pp | [-2.56%, 3.97%] | 5 / 3 / 0 | equivalent |
-| `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1.52% | 1.39% | 2.65 pp | [-0.70%, 3.73%] | 5 / 3 / 0 | equivalent |
-| `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | 2.81% | 1.71% | 2.70 pp | [0.56%, 5.07%] | 8 / 0 / 0 | inconclusive |
-| `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | 1.37% | 0.49% | 3.24 pp | [-1.34%, 4.08%] | 5 / 3 / 0 | equivalent |
-| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 0.91% | -0.51% | 3.83 pp | [-2.30%, 4.11%] | 3 / 5 / 0 | equivalent |
-| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1.01% | -0.12% | 3.07 pp | [-1.56%, 3.58%] | 3 / 5 / 0 | equivalent |
-| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 2.62% | 2.19% | 2.16 pp | [0.81%, 4.42%] | 8 / 0 / 0 | equivalent |
-| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 2.28% | 1.21% | 2.68 pp | [0.05%, 4.52%] | 7 / 1 / 0 | equivalent |
-| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 3.04% | 3.23% | 4.27 pp | [-0.53%, 6.62%] | 7 / 1 / 0 | inconclusive |
-| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 3.49% | 3.40% | 2.86 pp | [1.10%, 5.88%] | 7 / 1 / 0 | inconclusive |
+|                                                                 Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-------------:|
+|                            `[02] main = 1719c77 = docs: updated javadoc and comments` |     8 |           0.89% |             1.42% |           2.52 pp | [-1.21%, 3.00%] |                  5 / 3 / 0 |   equivalent |
+|                            `[03] main = 1719c77 = docs: updated javadoc and comments` |     8 |           0.71% |             2.48% |           3.90 pp | [-2.56%, 3.97%] |                  5 / 3 / 0 |   equivalent |
+|                            `[04] main = 1719c77 = docs: updated javadoc and comments` |     8 |           1.52% |             1.39% |           2.65 pp | [-0.70%, 3.73%] |                  5 / 3 / 0 |   equivalent |
+|                            `[05] main = 1719c77 = docs: updated javadoc and comments` |     8 |           2.81% |             1.71% |           2.70 pp |  [0.56%, 5.07%] |                  8 / 0 / 0 | inconclusive |
+|                            `[06] main = 1719c77 = docs: updated javadoc and comments` |     8 |           1.37% |             0.49% |           3.24 pp | [-1.34%, 4.08%] |                  5 / 3 / 0 |   equivalent |
+| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           0.91% |            -0.51% |           3.83 pp | [-2.30%, 4.11%] |                  3 / 5 / 0 |   equivalent |
+| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           1.01% |            -0.12% |           3.07 pp | [-1.56%, 3.58%] |                  3 / 5 / 0 |   equivalent |
+| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           2.62% |             2.19% |           2.16 pp |  [0.81%, 4.42%] |                  8 / 0 / 0 |   equivalent |
+| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           2.28% |             1.21% |           2.68 pp |  [0.05%, 4.52%] |                  7 / 1 / 0 |   equivalent |
+| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           3.04% |             3.23% |           4.27 pp | [-0.53%, 6.62%] |                  7 / 1 / 0 | inconclusive |
+| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           3.49% |             3.40% |           2.86 pp |  [1.10%, 5.88%] |                  7 / 1 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] main" [1547597.228, 1525346.434, 1483295.428, 1552292.118, 1523791.804, 1507929.689, 1463224.317, 1522913.311]
     line "B [02] main" [1556838.323, 1577001.483, 1449104.148, 1526591.963, 1557837.547, 1544047.427, 1524228.875, 1497584.845]
     line "C [03] main" [1465454.135, 1566842.495, 1566955.709, 1482984.569, 1570003.467, 1541804.452, 1447851.078, 1565946.382]
@@ -145,43 +145,43 @@ xychart-beta
 
 Scenario: [parallel-replace.properties](../../../../../benchmark-commits/scenarios/parallel-replace.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = 1719c77 = docs: updated javadoc and comments` | 8 | 19,023,091.213 | 19,257,080.897 | 723,645.211 | 3.80% | 17,378,721.775 | 19,624,711.731 | 1.684 | +/-605,078.671 | 0.00% | baseline/noisy |
-| `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | 18,890,261.010 | 19,007,014.002 | 713,626.054 | 3.78% | 17,640,133.784 | 19,671,336.232 | 1.696 | +/-596,701.115 | -0.70% | inconclusive/noisy |
-| `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | 18,905,471.628 | 18,891,144.716 | 482,407.413 | 2.55% | 18,034,200.057 | 19,531,036.618 | 1.694 | +/-403,366.776 | -0.62% | equivalent/usable |
-| `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | 17,994,453.918 | 17,733,280.826 | 971,081.403 | 5.40% | 16,773,021.601 | 19,559,698.952 | 1.783 | +/-811,973.375 | -5.41% | inconclusive/noisy |
-| `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | 18,869,139.855 | 18,969,493.631 | 504,495.860 | 2.67% | 18,163,320.491 | 19,549,432.022 | 1.697 | +/-421,836.114 | -0.81% | equivalent/usable |
-| `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | 18,400,269.555 | 18,486,199.930 | 667,669.078 | 3.63% | 17,132,998.326 | 19,283,043.197 | 1.741 | +/-558,274.016 | -3.27% | inconclusive/noisy |
-| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 18,841,689.872 | 19,237,696.945 | 1,062,995.620 | 5.64% | 16,732,620.198 | 20,048,104.173 | 1.703 | +/-888,827.794 | -0.95% | inconclusive/noisy |
-| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 18,796,863.137 | 19,022,465.493 | 695,776.316 | 3.70% | 17,479,895.116 | 19,601,065.636 | 1.705 | +/-581,775.989 | -1.19% | inconclusive/noisy |
-| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 19,224,460.782 | 19,368,180.717 | 495,704.039 | 2.58% | 18,436,343.426 | 19,770,429.480 | 1.666 | +/-414,484.801 | 1.06% | inconclusive/usable |
-| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 19,111,570.855 | 19,171,585.691 | 563,269.979 | 2.95% | 17,930,502.828 | 19,823,584.962 | 1.676 | +/-470,980.315 | 0.47% | inconclusive/usable |
-| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 18,929,574.935 | 19,002,194.243 | 572,041.303 | 3.02% | 18,188,409.413 | 19,804,535.424 | 1.692 | +/-478,314.492 | -0.49% | equivalent/noisy |
-| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 18,757,594.222 | 18,808,698.917 | 602,738.485 | 3.21% | 17,764,022.503 | 19,682,514.884 | 1.708 | +/-503,982.056 | -1.40% | equivalent/noisy |
+|                                                                                Commit | n |     Mean ops/s |         Median |        StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------:|--:|---------------:|---------------:|--------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|------------------------------:|
+|                            `[01] main = 1719c77 = docs: updated javadoc and comments` | 8 | 19,023,091.213 | 19,257,080.897 |   723,645.211 | 3.80% | 17,378,721.775 | 19,624,711.731 |    1.684 | +/-605,078.671 |       0.00% |                baseline/noisy |
+|                            `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | 18,890,261.010 | 19,007,014.002 |   713,626.054 | 3.78% | 17,640,133.784 | 19,671,336.232 |    1.696 | +/-596,701.115 |      -0.70% |            inconclusive/noisy |
+|                            `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | 18,905,471.628 | 18,891,144.716 |   482,407.413 | 2.55% | 18,034,200.057 | 19,531,036.618 |    1.694 | +/-403,366.776 |      -0.62% |             equivalent/usable |
+|                            `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | 17,994,453.918 | 17,733,280.826 |   971,081.403 | 5.40% | 16,773,021.601 | 19,559,698.952 |    1.783 | +/-811,973.375 |      -5.41% |            inconclusive/noisy |
+|                            `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | 18,869,139.855 | 18,969,493.631 |   504,495.860 | 2.67% | 18,163,320.491 | 19,549,432.022 |    1.697 | +/-421,836.114 |      -0.81% |             equivalent/usable |
+|                            `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | 18,400,269.555 | 18,486,199.930 |   667,669.078 | 3.63% | 17,132,998.326 | 19,283,043.197 |    1.741 | +/-558,274.016 |      -3.27% |            inconclusive/noisy |
+| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 18,841,689.872 | 19,237,696.945 | 1,062,995.620 | 5.64% | 16,732,620.198 | 20,048,104.173 |    1.703 | +/-888,827.794 |      -0.95% |            inconclusive/noisy |
+| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 18,796,863.137 | 19,022,465.493 |   695,776.316 | 3.70% | 17,479,895.116 | 19,601,065.636 |    1.705 | +/-581,775.989 |      -1.19% |            inconclusive/noisy |
+| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 19,224,460.782 | 19,368,180.717 |   495,704.039 | 2.58% | 18,436,343.426 | 19,770,429.480 |    1.666 | +/-414,484.801 |       1.06% |           inconclusive/usable |
+| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 19,111,570.855 | 19,171,585.691 |   563,269.979 | 2.95% | 17,930,502.828 | 19,823,584.962 |    1.676 | +/-470,980.315 |       0.47% |           inconclusive/usable |
+| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 18,929,574.935 | 19,002,194.243 |   572,041.303 | 3.02% | 18,188,409.413 | 19,804,535.424 |    1.692 | +/-478,314.492 |      -0.49% |              equivalent/noisy |
+| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 18,757,594.222 | 18,808,698.917 |   602,738.485 | 3.21% | 17,764,022.503 | 19,682,514.884 |    1.708 | +/-503,982.056 |      -1.40% |              equivalent/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] main = 1719c77 = docs: updated javadoc and comments` | 8 | -0.57% | -0.19% | 5.53 pp | [-5.19%, 4.05%] | 4 / 4 / 0 | inconclusive |
-| `[03] main = 1719c77 = docs: updated javadoc and comments` | 8 | -0.47% | -0.99% | 5.12 pp | [-4.75%, 3.81%] | 3 / 5 / 0 | equivalent |
-| `[04] main = 1719c77 = docs: updated javadoc and comments` | 8 | -5.30% | -5.66% | 5.87 pp | [-10.21%, -0.40%] | 2 / 6 / 0 | inconclusive |
-| `[05] main = 1719c77 = docs: updated javadoc and comments` | 8 | -0.67% | -1.45% | 5.01 pp | [-4.86%, 3.52%] | 2 / 6 / 0 | equivalent |
-| `[06] main = 1719c77 = docs: updated javadoc and comments` | 8 | -3.23% | -2.95% | 2.71 pp | [-5.50%, -0.96%] | 1 / 7 / 0 | inconclusive |
-| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | -0.76% | -1.06% | 7.89 pp | [-7.36%, 5.84%] | 4 / 4 / 0 | inconclusive |
-| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | -0.98% | -1.16% | 6.85 pp | [-6.71%, 4.75%] | 3 / 5 / 0 | inconclusive |
-| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 1.23% | 0.70% | 5.76 pp | [-3.58%, 6.05%] | 5 / 3 / 0 | inconclusive |
-| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | 0.63% | 0.98% | 5.57 pp | [-4.03%, 5.28%] | 4 / 4 / 0 | inconclusive |
-| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | -0.39% | -0.52% | 4.32 pp | [-4.00%, 3.23%] | 3 / 5 / 0 | equivalent |
-| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 8 | -1.34% | -1.47% | 2.78 pp | [-3.66%, 0.98%] | 3 / 5 / 0 | equivalent |
+|                                                                 Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+|                            `[02] main = 1719c77 = docs: updated javadoc and comments` |     8 |          -0.57% |            -0.19% |           5.53 pp |   [-5.19%, 4.05%] |                  4 / 4 / 0 | inconclusive |
+|                            `[03] main = 1719c77 = docs: updated javadoc and comments` |     8 |          -0.47% |            -0.99% |           5.12 pp |   [-4.75%, 3.81%] |                  3 / 5 / 0 |   equivalent |
+|                            `[04] main = 1719c77 = docs: updated javadoc and comments` |     8 |          -5.30% |            -5.66% |           5.87 pp | [-10.21%, -0.40%] |                  2 / 6 / 0 | inconclusive |
+|                            `[05] main = 1719c77 = docs: updated javadoc and comments` |     8 |          -0.67% |            -1.45% |           5.01 pp |   [-4.86%, 3.52%] |                  2 / 6 / 0 |   equivalent |
+|                            `[06] main = 1719c77 = docs: updated javadoc and comments` |     8 |          -3.23% |            -2.95% |           2.71 pp |  [-5.50%, -0.96%] |                  1 / 7 / 0 | inconclusive |
+| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |          -0.76% |            -1.06% |           7.89 pp |   [-7.36%, 5.84%] |                  4 / 4 / 0 | inconclusive |
+| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |          -0.98% |            -1.16% |           6.85 pp |   [-6.71%, 4.75%] |                  3 / 5 / 0 | inconclusive |
+| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           1.23% |             0.70% |           5.76 pp |   [-3.58%, 6.05%] |                  5 / 3 / 0 | inconclusive |
+| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |           0.63% |             0.98% |           5.57 pp |   [-4.03%, 5.28%] |                  4 / 4 / 0 | inconclusive |
+| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |          -0.39% |            -0.52% |           4.32 pp |   [-4.00%, 3.23%] |                  3 / 5 / 0 |   equivalent |
+| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |     8 |          -1.34% |            -1.47% |           2.78 pp |   [-3.66%, 0.98%] |                  3 / 5 / 0 |   equivalent |
 
 
 ```mermaid
 xychart-beta
     title "parallel-replace measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] main" [19268014.163, 19624711.731, 17378721.775, 19287716.678, 19246147.631, 18715974.213, 19071775.495, 19591668.018]
     line "B [02] main" [18312686.256, 19671336.232, 19268840.244, 19507198.187, 18491300.565, 18745187.759, 17640133.784, 19485405.054]
     line "C [03] main" [18976953.617, 19531036.618, 19252200.03, 18799235.271, 19329441.149, 18805335.814, 18034200.057, 18515370.466]
@@ -200,43 +200,43 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] main = 1719c77 = docs: updated javadoc and comments` | 12 | 504,873.886 | 504,308.233 | 6,324.314 | 1.25% | 493,012.833 | 513,449.915 | 11.886 | +/-4,018.304 | 0.00% | baseline/usable |
-| `[02] main = 1719c77 = docs: updated javadoc and comments` | 12 | 498,485.349 | 500,411.934 | 6,974.784 | 1.40% | 485,625.301 | 508,688.355 | 12.039 | +/-4,431.596 | -1.27% | equivalent/usable |
-| `[03] main = 1719c77 = docs: updated javadoc and comments` | 12 | 495,723.105 | 498,765.962 | 8,425.889 | 1.70% | 478,508.634 | 507,529.762 | 12.107 | +/-5,353.591 | -1.81% | equivalent/usable |
-| `[04] main = 1719c77 = docs: updated javadoc and comments` | 12 | 498,504.845 | 498,099.692 | 9,464.157 | 1.90% | 477,359.085 | 511,599.866 | 12.040 | +/-6,013.279 | -1.26% | equivalent/usable |
-| `[05] main = 1719c77 = docs: updated javadoc and comments` | 12 | 496,385.834 | 497,917.536 | 8,819.950 | 1.78% | 472,122.820 | 505,124.730 | 12.091 | +/-5,603.967 | -1.68% | equivalent/usable |
-| `[06] main = 1719c77 = docs: updated javadoc and comments` | 12 | 498,471.998 | 499,608.990 | 10,302.498 | 2.07% | 470,716.444 | 509,085.591 | 12.042 | +/-6,545.939 | -1.27% | equivalent/usable |
-| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 504,335.233 | 506,054.216 | 7,598.028 | 1.51% | 485,751.287 | 515,366.759 | 11.899 | +/-4,827.589 | -0.11% | equivalent/usable |
-| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 506,497.948 | 509,332.367 | 8,628.228 | 1.70% | 484,320.245 | 514,424.991 | 11.849 | +/-5,482.151 | 0.32% | equivalent/usable |
-| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 506,982.901 | 510,242.750 | 10,542.930 | 2.08% | 480,027.753 | 518,086.673 | 11.840 | +/-6,698.703 | 0.42% | equivalent/usable |
-| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 508,060.961 | 511,018.732 | 11,382.738 | 2.24% | 474,772.380 | 517,779.245 | 11.815 | +/-7,232.295 | 0.63% | equivalent/usable |
-| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 508,653.464 | 512,386.168 | 10,528.734 | 2.07% | 483,507.717 | 518,421.432 | 11.801 | +/-6,689.684 | 0.75% | equivalent/usable |
-| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 507,214.047 | 507,196.293 | 4,988.778 | 0.98% | 497,261.716 | 516,492.447 | 11.830 | +/-3,169.740 | 0.46% | equivalent/very-stable |
+|                                                                                Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |       95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|-------------:|------------:|------------------------------:|
+|                            `[01] main = 1719c77 = docs: updated javadoc and comments` | 12 | 504,873.886 | 504,308.233 |  6,324.314 | 1.25% | 493,012.833 | 513,449.915 |   11.886 | +/-4,018.304 |       0.00% |               baseline/usable |
+|                            `[02] main = 1719c77 = docs: updated javadoc and comments` | 12 | 498,485.349 | 500,411.934 |  6,974.784 | 1.40% | 485,625.301 | 508,688.355 |   12.039 | +/-4,431.596 |      -1.27% |             equivalent/usable |
+|                            `[03] main = 1719c77 = docs: updated javadoc and comments` | 12 | 495,723.105 | 498,765.962 |  8,425.889 | 1.70% | 478,508.634 | 507,529.762 |   12.107 | +/-5,353.591 |      -1.81% |             equivalent/usable |
+|                            `[04] main = 1719c77 = docs: updated javadoc and comments` | 12 | 498,504.845 | 498,099.692 |  9,464.157 | 1.90% | 477,359.085 | 511,599.866 |   12.040 | +/-6,013.279 |      -1.26% |             equivalent/usable |
+|                            `[05] main = 1719c77 = docs: updated javadoc and comments` | 12 | 496,385.834 | 497,917.536 |  8,819.950 | 1.78% | 472,122.820 | 505,124.730 |   12.091 | +/-5,603.967 |      -1.68% |             equivalent/usable |
+|                            `[06] main = 1719c77 = docs: updated javadoc and comments` | 12 | 498,471.998 | 499,608.990 | 10,302.498 | 2.07% | 470,716.444 | 509,085.591 |   12.042 | +/-6,545.939 |      -1.27% |             equivalent/usable |
+| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 504,335.233 | 506,054.216 |  7,598.028 | 1.51% | 485,751.287 | 515,366.759 |   11.899 | +/-4,827.589 |      -0.11% |             equivalent/usable |
+| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 506,497.948 | 509,332.367 |  8,628.228 | 1.70% | 484,320.245 | 514,424.991 |   11.849 | +/-5,482.151 |       0.32% |             equivalent/usable |
+| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 506,982.901 | 510,242.750 | 10,542.930 | 2.08% | 480,027.753 | 518,086.673 |   11.840 | +/-6,698.703 |       0.42% |             equivalent/usable |
+| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 508,060.961 | 511,018.732 | 11,382.738 | 2.24% | 474,772.380 | 517,779.245 |   11.815 | +/-7,232.295 |       0.63% |             equivalent/usable |
+| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 508,653.464 | 512,386.168 | 10,528.734 | 2.07% | 483,507.717 | 518,421.432 |   11.801 | +/-6,689.684 |       0.75% |             equivalent/usable |
+| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 507,214.047 | 507,196.293 |  4,988.778 | 0.98% | 497,261.716 | 516,492.447 |   11.830 | +/-3,169.740 |       0.46% |        equivalent/very-stable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] main = 1719c77 = docs: updated javadoc and comments` | 12 | -1.25% | -0.86% | 2.00 pp | [-2.52%, 0.02%] | 3 / 9 / 0 | equivalent |
-| `[03] main = 1719c77 = docs: updated javadoc and comments` | 12 | -1.79% | -1.61% | 2.42 pp | [-3.33%, -0.26%] | 3 / 9 / 0 | equivalent |
-| `[04] main = 1719c77 = docs: updated javadoc and comments` | 12 | -1.25% | -1.49% | 1.89 pp | [-2.46%, -0.05%] | 4 / 8 / 0 | equivalent |
-| `[05] main = 1719c77 = docs: updated javadoc and comments` | 12 | -1.67% | -1.25% | 2.10 pp | [-3.00%, -0.33%] | 2 / 10 / 0 | equivalent |
-| `[06] main = 1719c77 = docs: updated javadoc and comments` | 12 | -1.25% | -0.87% | 2.41 pp | [-2.78%, 0.28%] | 2 / 10 / 0 | equivalent |
-| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | -0.10% | 0.26% | 1.78 pp | [-1.23%, 1.04%] | 7 / 5 / 0 | equivalent |
-| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 0.34% | 0.51% | 2.47 pp | [-1.22%, 1.91%] | 7 / 5 / 0 | equivalent |
-| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 0.43% | 0.99% | 2.15 pp | [-0.94%, 1.79%] | 7 / 5 / 0 | equivalent |
-| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 0.66% | 0.96% | 2.94 pp | [-1.21%, 2.52%] | 8 / 4 / 0 | equivalent |
-| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 0.77% | 1.16% | 2.86 pp | [-1.04%, 2.59%] | 9 / 3 / 0 | equivalent |
-| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` | 12 | 0.48% | 0.31% | 1.53 pp | [-0.49%, 1.45%] | 6 / 6 / 0 | equivalent |
+|                                                                 Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |     Effect |
+|--------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-----------:|
+|                            `[02] main = 1719c77 = docs: updated javadoc and comments` |    12 |          -1.25% |            -0.86% |           2.00 pp |  [-2.52%, 0.02%] |                  3 / 9 / 0 | equivalent |
+|                            `[03] main = 1719c77 = docs: updated javadoc and comments` |    12 |          -1.79% |            -1.61% |           2.42 pp | [-3.33%, -0.26%] |                  3 / 9 / 0 | equivalent |
+|                            `[04] main = 1719c77 = docs: updated javadoc and comments` |    12 |          -1.25% |            -1.49% |           1.89 pp | [-2.46%, -0.05%] |                  4 / 8 / 0 | equivalent |
+|                            `[05] main = 1719c77 = docs: updated javadoc and comments` |    12 |          -1.67% |            -1.25% |           2.10 pp | [-3.00%, -0.33%] |                 2 / 10 / 0 | equivalent |
+|                            `[06] main = 1719c77 = docs: updated javadoc and comments` |    12 |          -1.25% |            -0.87% |           2.41 pp |  [-2.78%, 0.28%] |                 2 / 10 / 0 | equivalent |
+| `[07] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |    12 |          -0.10% |             0.26% |           1.78 pp |  [-1.23%, 1.04%] |                  7 / 5 / 0 | equivalent |
+| `[08] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |    12 |           0.34% |             0.51% |           2.47 pp |  [-1.22%, 1.91%] |                  7 / 5 / 0 | equivalent |
+| `[09] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |    12 |           0.43% |             0.99% |           2.15 pp |  [-0.94%, 1.79%] |                  7 / 5 / 0 | equivalent |
+| `[10] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |    12 |           0.66% |             0.96% |           2.94 pp |  [-1.21%, 2.52%] |                  8 / 4 / 0 | equivalent |
+| `[11] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |    12 |           0.77% |             1.16% |           2.86 pp |  [-1.04%, 2.59%] |                  9 / 3 / 0 | equivalent |
+| `[12] 010-get-synchronized-again = 86032bb = feat: added synchronized to repair path` |    12 |           0.48% |             0.31% |           1.53 pp |  [-0.49%, 1.45%] |                  6 / 6 / 0 | equivalent |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] main" [512006.506, 501671.784, 507752.694, 513418.896, 504491.721, 504124.744, 513449.915, 503500.389, 498824.582, 493012.833, 507471.443, 498761.119]
     line "B [02] main" [504785.9, 500208.766, 508688.355, 485625.301, 503066.344, 504190.826, 491771.89, 492915.385, 490239.239, 502777.093, 500615.102, 496939.984]
     line "C [03] main" [497482.535, 507529.762, 478508.634, 484438.98, 500049.388, 492001.539, 502609.524, 500173.773, 502423.561, 500722.593, 489474.412, 493262.56]

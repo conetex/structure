@@ -228,6 +228,7 @@ public class Ki010DuplicateInsertTest {
             executor.awaitTermination(5, TimeUnit.SECONDS);
         }
 
+
         // The pause at 80 and the completed transplant are verified above.
         // A correct invalidation may restart at the root rather than recover at 80,
         // so no particular post-transplant traversal path is required.
@@ -236,7 +237,7 @@ public class Ki010DuplicateInsertTest {
 
         // Phase 1: Traverse the entire reachable tree from RootSentinel without stopping at the first BST violation
         TraversalDiagnostics diag = collectReachableTree(tree);
-        String diagnosticReport = formatDiagnostics(tree, originalNode60, diag);
+        String diagnosticReport = formatDiagnostics(originalNode60, diag);
         System.out.println(diagnosticReport);
 
         // Phase 2: Assert structural invariants in order (duplicate / key-60 checks BEFORE BST ordering)
@@ -331,7 +332,6 @@ public class Ki010DuplicateInsertTest {
     }
 
     private static String formatDiagnostics(
-            TestTree<HookKey, Integer> tree,
             Node<HookKey, Integer> originalNode60,
             TraversalDiagnostics diag) {
         StringBuilder sb = new StringBuilder();

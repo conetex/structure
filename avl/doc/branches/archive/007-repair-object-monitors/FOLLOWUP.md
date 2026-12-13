@@ -14,14 +14,14 @@ The benchmark used each revision twice and included only the calibrated scenario
 
 ## Result summary
 
-| Scenario | Candidate effect | Paired 95% CI | Direction |
-|---|---:|---:|---|
-| `parallel-update`, candidate entry 02 | `+15.17%` | `[+13.27%, +17.07%]` | 8 positive / 0 negative |
-| `parallel-update`, candidate entry 04 | `+14.80%` | `[+12.78%, +16.81%]` | 8 positive / 0 negative |
-| `parallel-create`, candidate entry 02 | `-3.62%` | `[-4.70%, -2.55%]` | 0 positive / 8 negative |
-| `parallel-create`, candidate entry 04 | `-4.23%` | `[-6.04%, -2.41%]` | 0 positive / 8 negative |
-| `single-create`, candidate entry 02 | `-1.76%` | `[-2.73%, -0.79%]` | 2 positive / 10 negative |
-| `single-create`, candidate entry 04 | `-2.07%` | `[-4.32%, +0.17%]` | 1 positive / 11 negative |
+| Scenario                              | Candidate effect |        Paired 95% CI | Direction                |
+|---------------------------------------|-----------------:|---------------------:|--------------------------|
+| `parallel-update`, candidate entry 02 |        `+15.17%` | `[+13.27%, +17.07%]` | 8 positive / 0 negative  |
+| `parallel-update`, candidate entry 04 |        `+14.80%` | `[+12.78%, +16.81%]` | 8 positive / 0 negative  |
+| `parallel-create`, candidate entry 02 |         `-3.62%` |   `[-4.70%, -2.55%]` | 0 positive / 8 negative  |
+| `parallel-create`, candidate entry 04 |         `-4.23%` |   `[-6.04%, -2.41%]` | 0 positive / 8 negative  |
+| `single-create`, candidate entry 02   |         `-1.76%` |   `[-2.73%, -0.79%]` | 2 positive / 10 negative |
+| `single-create`, candidate entry 04   |         `-2.07%` |   `[-4.32%, +0.17%]` | 1 positive / 11 negative |
 
 The duplicate baseline entries were close to one another, especially for the parallel scenarios. The run is therefore plausible enough to support the qualitative conclusions below.
 

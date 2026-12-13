@@ -25,23 +25,23 @@ scenario=single-create operation=insert-or-replace threads=1 keyRange=48000000 p
 
 Scenario: [parallel-atomic-update.properties](../../../../../benchmark-commits/scenarios/parallel-atomic-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 13,512,148.991 | 13,862,195.522 | 1,040,818.319 | 7.70% | 11,425,174.479 | 14,453,902.215 | 2.382 | +/-870,284.160 | 0.00% | baseline/noisy |
-| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 14,041,438.072 | 14,284,063.531 | 505,273.970 | 3.60% | 13,104,662.434 | 14,493,367.360 | 2.282 | +/-422,486.734 | 3.92% | inconclusive/noisy |
+|                                                                         Commit | n |     Mean ops/s |         Median |        StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------:|--:|---------------:|---------------:|--------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 13,512,148.991 | 13,862,195.522 | 1,040,818.319 | 7.70% | 11,425,174.479 | 14,453,902.215 |    2.382 | +/-870,284.160 |       0.00% |                baseline/noisy |
+|       `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 14,041,438.072 | 14,284,063.531 |   505,273.970 | 3.60% | 13,104,662.434 | 14,493,367.360 |    2.282 | +/-422,486.734 |       3.92% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 4.55% | 0.69% | 10.14 pp | [-3.93%, 13.03%] | 4 / 4 / 0 | inconclusive |
+|                                                    Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |       Effect |
+|-------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-------------:|
+| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` |     8 |           4.55% |             0.69% |          10.14 pp | [-3.93%, 13.03%] |                  4 / 4 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-atomic-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 4782200" [14281603.862, 14338413.717, 13142813.466, 14054742.784, 14453902.215, 11425174.479, 13669648.259, 12730893.147]
     line "B [02] c4e88bb" [14076035.4, 13406826.765, 13104662.434, 14290687.317, 14277439.745, 14297610.025, 14493367.36, 14384875.526]
 ```
@@ -50,23 +50,23 @@ xychart-beta
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 1,492,857.527 | 1,489,354.235 | 24,996.519 | 1.67% | 1,446,905.530 | 1,525,856.060 | 10.720 | +/-20,900.933 | 0.00% | baseline/usable |
-| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 1,913,048.798 | 1,937,175.581 | 54,127.080 | 2.83% | 1,817,799.605 | 1,958,475.976 | 8.370 | +/-45,258.562 | 28.15% | relevant-improvement/usable |
+|                                                                         Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 1,492,857.527 | 1,489,354.235 | 24,996.519 | 1.67% | 1,446,905.530 | 1,525,856.060 |   10.720 | +/-20,900.933 |       0.00% |               baseline/usable |
+|       `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 1,913,048.798 | 1,937,175.581 | 54,127.080 | 2.83% | 1,817,799.605 | 1,958,475.976 |    8.370 | +/-45,258.562 |      28.15% |   relevant-improvement/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 28.15% | 28.83% | 2.96 pp | [25.67%, 30.62%] | 8 / 0 / 0 | relevant-improvement |
+|                                                    Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |               Effect |
+|-------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|---------------------:|
+| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` |     8 |          28.15% |            28.83% |           2.96 pp | [25.67%, 30.62%] |                  8 / 0 / 0 | relevant-improvement |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 4782200" [1497484.81, 1489689.769, 1483728.932, 1446905.53, 1489018.701, 1525856.06, 1524383.273, 1485793.143]
     line "B [02] c4e88bb" [1941360.973, 1838728.312, 1944770.889, 1817799.605, 1932990.189, 1953404.18, 1916860.26, 1958475.976]
 ```
@@ -75,23 +75,23 @@ xychart-beta
 
 Scenario: [parallel-replace.properties](../../../../../benchmark-commits/scenarios/parallel-replace.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 15,811,837.372 | 15,923,452.503 | 438,679.327 | 2.77% | 15,045,077.638 | 16,381,763.902 | 2.025 | +/-366,803.372 | 0.00% | baseline/usable |
-| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 16,390,996.257 | 16,673,648.570 | 880,508.873 | 5.37% | 14,441,546.959 | 17,182,008.804 | 1.958 | +/-736,240.812 | 3.66% | inconclusive/noisy |
+|                                                                         Commit | n |     Mean ops/s |         Median |      StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------:|--:|---------------:|---------------:|------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 8 | 15,811,837.372 | 15,923,452.503 | 438,679.327 | 2.77% | 15,045,077.638 | 16,381,763.902 |    2.025 | +/-366,803.372 |       0.00% |               baseline/usable |
+|       `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 16,390,996.257 | 16,673,648.570 | 880,508.873 | 5.37% | 14,441,546.959 | 17,182,008.804 |    1.958 | +/-736,240.812 |       3.66% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 8 | 3.77% | 4.69% | 6.91 pp | [-2.00%, 9.54%] | 6 / 2 / 0 | inconclusive |
+|                                                    Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |       Effect |
+|-------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-------------:|
+| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` |     8 |           3.77% |             4.69% |           6.91 pp | [-2.00%, 9.54%] |                  6 / 2 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-replace measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 4782200" [16008896.944, 15527232.266, 15458373.378, 16147794.302, 16381763.902, 16087552.482, 15045077.638, 15838008.062]
     line "B [02] c4e88bb" [16721833.913, 16811389.969, 17182008.804, 16942566.658, 16625463.227, 14441546.959, 16578324.059, 15824836.468]
 ```
@@ -100,23 +100,23 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 12 | 408,565.146 | 410,657.184 | 6,527.711 | 1.60% | 395,866.489 | 416,697.392 | 14.689 | +/-4,147.537 | 0.00% | baseline/usable |
-| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 12 | 501,809.952 | 503,287.433 | 8,597.207 | 1.71% | 481,868.176 | 517,126.265 | 11.960 | +/-5,462.441 | 22.82% | relevant-improvement/usable |
+|                                                                         Commit |  n |  Mean ops/s |      Median |    StdDev |    CV |         Min |         Max | Mean sec |       95% CI | vs baseline | Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------:|---:|------------:|------------:|----------:|------:|------------:|------------:|---------:|-------------:|------------:|------------------------------:|
+| `[01] 4782200 = 4782200 = fix: keep repair obligations visible (leaks L1, L2)` | 12 | 408,565.146 | 410,657.184 | 6,527.711 | 1.60% | 395,866.489 | 416,697.392 |   14.689 | +/-4,147.537 |       0.00% |               baseline/usable |
+|       `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 12 | 501,809.952 | 503,287.433 | 8,597.207 | 1.71% | 481,868.176 | 517,126.265 |   11.960 | +/-5,462.441 |      22.82% |   relevant-improvement/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` | 12 | 22.83% | 22.99% | 1.51 pp | [21.87%, 23.79%] | 12 / 0 / 0 | relevant-improvement |
+|                                                    Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |               Effect |
+|-------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|---------------------:|
+| `[02] c4e88bb = c4e88bb = perf: stop repair at first unchanged ancestor` |    12 |          22.83% |            22.99% |           1.51 pp | [21.87%, 23.79%] |                 12 / 0 / 0 | relevant-improvement |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] 4782200" [399636.632, 410966.003, 413993.311, 404687.817, 416697.392, 403083.091, 415625.13, 407423.326, 411952.415, 410348.365, 395866.489, 412501.782]
     line "B [02] c4e88bb" [497733.979, 507342.862, 517126.265, 492671.483, 504659.844, 504015.377, 500353.233, 502007.801, 507140.294, 504240.626, 481868.176, 502559.489]
 ```

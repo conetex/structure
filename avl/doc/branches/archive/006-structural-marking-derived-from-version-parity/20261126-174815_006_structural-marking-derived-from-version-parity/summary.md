@@ -25,27 +25,27 @@ scenario=single-create threads=1 keyRange=48000000 prefilled=false operations=60
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 1,295,507.261 | 1,309,718.890 | 50,139.568 | 3.87% | 1,177,641.025 | 1,334,707.771 | 12.368 | +/-41,924.389 | 0.00% | baseline/noisy |
-| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 1,325,600.782 | 1,336,608.237 | 46,444.936 | 3.50% | 1,215,118.163 | 1,362,562.896 | 12.084 | +/-38,835.108 | 2.32% | inconclusive/noisy |
-| `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 1,320,840.729 | 1,319,212.157 | 17,369.794 | 1.32% | 1,297,733.108 | 1,350,499.647 | 12.115 | +/-14,523.819 | 1.96% | inconclusive/usable |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 1,327,359.931 | 1,326,855.549 | 14,949.903 | 1.13% | 1,304,560.501 | 1,346,991.229 | 12.055 | +/-12,500.417 | 2.46% | inconclusive/usable |
+|                                                                                                                        Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+|                                          `[01] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 1,295,507.261 | 1,309,718.890 | 50,139.568 | 3.87% | 1,177,641.025 | 1,334,707.771 |   12.368 | +/-41,924.389 |       0.00% |                baseline/noisy |
+| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 1,325,600.782 | 1,336,608.237 | 46,444.936 | 3.50% | 1,215,118.163 | 1,362,562.896 |   12.084 | +/-38,835.108 |       2.32% |            inconclusive/noisy |
+|                                          `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 1,320,840.729 | 1,319,212.157 | 17,369.794 | 1.32% | 1,297,733.108 | 1,350,499.647 |   12.115 | +/-14,523.819 |       1.96% |           inconclusive/usable |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 1,327,359.931 | 1,326,855.549 | 14,949.903 | 1.13% | 1,304,560.501 | 1,346,991.229 |   12.055 | +/-12,500.417 |       2.46% |           inconclusive/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 2.49% | 1.71% | 6.02 pp | [-2.55%, 7.52%] | 7 / 1 / 0 | inconclusive |
-| `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 2.09% | 0.96% | 4.17 pp | [-1.40%, 5.58%] | 5 / 3 / 0 | inconclusive |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 2.61% | 1.53% | 4.74 pp | [-1.35%, 6.58%] | 6 / 2 / 0 | inconclusive |
+|                                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |       Effect |
+|------------------------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-------------:|
+| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |     8 |           2.49% |             1.71% |           6.02 pp | [-2.55%, 7.52%] |                  7 / 1 / 0 | inconclusive |
+|                                          `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` |     8 |           2.09% |             0.96% |           4.17 pp | [-1.40%, 5.58%] |                  5 / 3 / 0 | inconclusive |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |     8 |           2.61% |             1.53% |           4.74 pp | [-1.35%, 6.58%] |                  6 / 2 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 005_decouplingStructureAndValueLock" [1321309.559, 1288165.205, 1306649.258, 1312788.521, 1295255.278, 1334707.771, 1327541.469, 1177641.025]
     line "B [02] 006_structural-marking-derived-from-version-parity" [1328591.789, 1340244.483, 1337352.412, 1326933.676, 1215118.163, 1335864.061, 1362562.896, 1358138.776]
     line "C [03] 005_decouplingStructureAndValueLock" [1305641.589, 1321852.93, 1337948.43, 1309816.742, 1297733.108, 1326662.003, 1350499.647, 1316571.383]
@@ -54,29 +54,29 @@ xychart-beta
 
 ## parallel-update
 
-Scenario: [parallel-update.properties](../scenarios/parallel-update.properties)
+Scenario: [parallel-update.properties](../../../../../benchmark-commits/scenarios/parallel-atomic-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 12,351,117.230 | 12,868,445.003 | 1,325,975.808 | 10.74% | 9,946,050.447 | 13,711,602.158 | 2.620 | +/-1,108,719.669 | 0.00% | baseline/noisy |
-| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 11,659,584.720 | 12,266,342.339 | 1,347,275.667 | 11.56% | 9,108,891.129 | 12,958,098.127 | 2.781 | +/-1,126,529.626 | -5.60% | inconclusive/noisy |
-| `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 12,880,305.104 | 13,050,757.869 | 900,658.981 | 6.99% | 10,717,550.022 | 13,598,960.699 | 2.497 | +/-753,089.401 | 4.28% | inconclusive/noisy |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 12,137,585.704 | 12,605,522.455 | 1,142,950.668 | 9.42% | 9,809,848.953 | 13,083,320.884 | 2.659 | +/-955,682.508 | -1.73% | inconclusive/noisy |
+|                                                                                                                        Commit | n |     Mean ops/s |         Median |        StdDev |     CV |            Min |            Max | Mean sec |           95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------------------------:|--:|---------------:|---------------:|--------------:|-------:|---------------:|---------------:|---------:|-----------------:|------------:|------------------------------:|
+|                                          `[01] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 12,351,117.230 | 12,868,445.003 | 1,325,975.808 | 10.74% |  9,946,050.447 | 13,711,602.158 |    2.620 | +/-1,108,719.669 |       0.00% |                baseline/noisy |
+| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 11,659,584.720 | 12,266,342.339 | 1,347,275.667 | 11.56% |  9,108,891.129 | 12,958,098.127 |    2.781 | +/-1,126,529.626 |      -5.60% |            inconclusive/noisy |
+|                                          `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 12,880,305.104 | 13,050,757.869 |   900,658.981 |  6.99% | 10,717,550.022 | 13,598,960.699 |    2.497 |   +/-753,089.401 |       4.28% |            inconclusive/noisy |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | 12,137,585.704 | 12,605,522.455 | 1,142,950.668 |  9.42% |  9,809,848.953 | 13,083,320.884 |    2.659 |   +/-955,682.508 |      -1.73% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | -5.45% | -3.80% | 7.04 pp | [-11.33%, 0.44%] | 1 / 7 / 0 | inconclusive |
-| `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 8 | 5.19% | 1.12% | 12.62 pp | [-5.37%, 15.74%] | 4 / 4 / 0 | inconclusive |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 8 | -0.95% | -3.73% | 13.10 pp | [-11.91%, 10.00%] | 1 / 7 / 0 | inconclusive |
+|                                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|------------------------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |     8 |          -5.45% |            -3.80% |           7.04 pp |  [-11.33%, 0.44%] |                  1 / 7 / 0 | inconclusive |
+|                                          `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` |     8 |           5.19% |             1.12% |          12.62 pp |  [-5.37%, 15.74%] |                  4 / 4 / 0 | inconclusive |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |     8 |          -0.95% |            -3.73% |          13.10 pp | [-11.91%, 10.00%] |                  1 / 7 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 005_decouplingStructureAndValueLock" [13059343.944, 12163856.575, 13711602.158, 13270312.068, 10781096.506, 9946050.447, 12677546.061, 13199130.078]
     line "B [02] 006_structural-marking-derived-from-version-parity" [12502886.897, 12705265.475, 11046902.906, 12084891.985, 10421948.545, 9108891.129, 12447792.693, 12958098.127]
     line "C [03] 005_decouplingStructureAndValueLock" [13027271.167, 13063442.609, 13038073.129, 13598960.699, 10717550.022, 13446035.199, 13012281.316, 13138826.69]
@@ -87,27 +87,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 12 | 400,740.000 | 404,273.777 | 13,109.450 | 3.27% | 377,769.970 | 417,117.078 | 14.987 | +/-8,329.403 | 0.00% | baseline/noisy |
-| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 394,437.285 | 406,481.848 | 26,475.900 | 6.71% | 317,237.186 | 411,890.075 | 15.286 | +/-16,822.098 | -1.57% | equivalent/noisy |
-| `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 12 | 396,874.857 | 406,883.232 | 20,693.140 | 5.21% | 351,472.557 | 414,783.518 | 15.158 | +/-13,147.882 | -0.96% | equivalent/noisy |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 394,202.514 | 397,164.261 | 13,503.375 | 3.43% | 365,678.951 | 409,855.357 | 15.237 | +/-8,579.693 | -1.63% | equivalent/noisy |
+|                                                                                                                        Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|------------------------------------------------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+|                                          `[01] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 12 | 400,740.000 | 404,273.777 | 13,109.450 | 3.27% | 377,769.970 | 417,117.078 |   14.987 |  +/-8,329.403 |       0.00% |                baseline/noisy |
+| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 394,437.285 | 406,481.848 | 26,475.900 | 6.71% | 317,237.186 | 411,890.075 |   15.286 | +/-16,822.098 |      -1.57% |              equivalent/noisy |
+|                                          `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 12 | 396,874.857 | 406,883.232 | 20,693.140 | 5.21% | 351,472.557 | 414,783.518 |   15.158 | +/-13,147.882 |      -0.96% |              equivalent/noisy |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | 394,202.514 | 397,164.261 | 13,503.375 | 3.43% | 365,678.951 | 409,855.357 |   15.237 |  +/-8,579.693 |      -1.63% |              equivalent/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | -1.62% | -0.46% | 5.08 pp | [-4.85%, 1.61%] | 5 / 7 / 0 | equivalent |
-| `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` | 12 | -0.99% | -0.46% | 3.36 pp | [-3.13%, 1.14%] | 5 / 7 / 0 | equivalent |
-| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` | 12 | -1.58% | -1.54% | 3.39 pp | [-3.74%, 0.58%] | 5 / 7 / 0 | equivalent |
+|                                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |     Effect |
+|------------------------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-----------:|
+| `[02] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |    12 |          -1.62% |            -0.46% |           5.08 pp | [-4.85%, 1.61%] |                  5 / 7 / 0 | equivalent |
+|                                          `[03] 005_decouplingStructureAndValueLock = 3b64d22 = refactor: added nodeValueLock` |    12 |          -0.99% |            -0.46% |           3.36 pp | [-3.13%, 1.14%] |                  5 / 7 / 0 | equivalent |
+| `[04] 006_structural-marking-derived-from-version-parity = ea468b0 = refactor: derive structural marking from version parity` |    12 |          -1.58% |            -1.54% |           3.39 pp | [-3.74%, 0.58%] |                  5 / 7 / 0 | equivalent |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] 005_decouplingStructureAndValueLock" [377769.97, 405699.376, 387457.49, 396220.317, 379249.574, 402014.985, 406964.519, 415988.256, 417117.078, 410335.009, 407215.246, 402848.177]
     line "B [02] 006_structural-marking-derived-from-version-parity" [317237.186, 398096.134, 395762.5, 376304.757, 387946.317, 410236.896, 407753.204, 406872.734, 407377.077, 407679.574, 406090.961, 411890.075]
     line "C [03] 005_decouplingStructureAndValueLock" [351472.557, 396947.138, 399795.973, 365088.009, 378321.304, 406873.556, 411924.769, 410710.171, 412118.286, 407570.093, 414783.518, 406892.907]

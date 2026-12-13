@@ -17,25 +17,25 @@ scenario=smoke threads=2 keyRange=400 prefilled=false operations=1600 baseSeed=1
 
 ## smoke
 
-Scenario: [smoke.properties](../../scenarios/smoke.properties)
+Scenario: [smoke.properties](../../../../../benchmark-commits/scenarios/smoke.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] HEAD = e014845 = feat: improve benchmarking` | 4 | 213,847.246 | 213,812.589 | 40,591.603 | 18.98% | 178,251.134 | 249,512.671 | 0.008 | +/-64,581.240 | 0.00% | baseline/noisy |
-| `[02] HEAD = e014845 = feat: improve benchmarking` | 4 | 212,121.864 | 208,090.091 | 24,010.833 | 11.32% | 190,958.132 | 241,349.142 | 0.008 | +/-38,201.235 | -0.81% | inconclusive/noisy |
+|                                             Commit | n |  Mean ops/s |      Median |     StdDev |     CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------:|--:|------------:|------------:|-----------:|-------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] HEAD = e014845 = feat: improve benchmarking` | 4 | 213,847.246 | 213,812.589 | 40,591.603 | 18.98% | 178,251.134 | 249,512.671 |    0.008 | +/-64,581.240 |       0.00% |                baseline/noisy |
+| `[02] HEAD = e014845 = feat: improve benchmarking` | 4 | 212,121.864 | 208,090.091 | 24,010.833 | 11.32% | 190,958.132 | 241,349.142 |    0.008 | +/-38,201.235 |      -0.81% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = e014845 = feat: improve benchmarking` | 4 | 2.40% | -1.33% | 25.53 pp | [-38.22%, 43.02%] | 2 / 2 / 0 | inconclusive |
+|                              Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|---------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+| `[02] HEAD = e014845 = feat: improve benchmarking` |     4 |           2.40% |            -1.33% |          25.53 pp | [-38.22%, 43.02%] |                  2 / 2 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "smoke measured throughput"
     x-axis "round" ["1", "2", "3", "4"]
-    y-axis "ops/s"
+    
     line "A [01] HEAD" [179143.247, 178251.134, 248481.931, 249512.671]
     line "B [02] HEAD" [194038.177, 241349.142, 190958.132, 222142.004]
 ```

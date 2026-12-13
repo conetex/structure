@@ -1,7 +1,7 @@
 package com.conetex.structure.avl.test;
 
 import com.conetex.structure.avl.AvlTree;
-import com.conetex.structure.avl.analysis.AvlTreeConcurrencyRotationAnalyse;
+import com.conetex.structure.avl.analysis.AvlTreeConcurrencyRotationAnalyseTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.IdentityHashMap;
@@ -20,37 +20,16 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static com.conetex.structure.avl.analysis.AvlTreeConcurrencyRotationAnalyse.countBalanceErrors;
+import static com.conetex.structure.avl.analysis.AvlTreeConcurrencyRotationAnalyseTest.countBalanceErrors;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class AvlTreeConcurrencyInsertWithRotationStressTest {
+public class AvlTreeConcurrencyInsertWithRotationStressTest {
 
-    private static final int DEFAULT_INSERT_THREADS = 8;
-    private static final int DEFAULT_UNBALANCE_THREADS = 6;
-    private static final int DEFAULT_REBALANCE_THREADS = 3;
-    private static final int DEFAULT_PREFILL_KEY_COUNT = 250_000;
-    private static final int DEFAULT_OPERATIONS_PER_INSERT_THREAD = 500_000;
-    private static final long DEFAULT_TIMEOUT_SECONDS = 360;
+
 
     public static final boolean PRINT_DEBUG_INFOS = false;
 
-    @Test
-    void scenarioDefault() throws InterruptedException {
-        int insertThreads = Integer.getInteger("avl.insert.threads", DEFAULT_INSERT_THREADS);
-        int unbalanceThreads = Integer.getInteger("avl.unbalance.threads", DEFAULT_UNBALANCE_THREADS);
-        int rebalanceThreads = Integer.getInteger("avl.rebalance.threads", DEFAULT_REBALANCE_THREADS);
-        int operationsInsertPerThread = Integer.getInteger("avl.stress.operations", DEFAULT_OPERATIONS_PER_INSERT_THREAD);
-        int prefillKeyCount = Integer.getInteger("avl.stress.prefill", DEFAULT_PREFILL_KEY_COUNT);
-        long timeoutSeconds = Long.getLong("avl.stress.timeout.seconds", DEFAULT_TIMEOUT_SECONDS);
 
-        boolean skipRepairState = InstrumentedAvlTreeSupport.getSkipRepair();
-        InstrumentedAvlTreeSupport.setSkipRepair(true);
-        try {
-            runStressTest(insertThreads, unbalanceThreads, rebalanceThreads, operationsInsertPerThread, prefillKeyCount, timeoutSeconds);
-        } finally {
-            InstrumentedAvlTreeSupport.setSkipRepair(skipRepairState);
-        }
-    }
 
     @Test
     void scenarioUnbalanceOnly() throws InterruptedException {
@@ -75,18 +54,9 @@ class AvlTreeConcurrencyInsertWithRotationStressTest {
         runStressTest(insertThreads, unbalanceThreads, rebalanceThreads, operationsInsertPerThread, prefillKeyCount, timeoutSeconds);
     }
 
-    @Test
-    void scenarioInsertUnbalanceRebalance() throws InterruptedException {
-        int insertThreads = 8;
-        int unbalanceThreads = 6;
-        int rebalanceThreads = 3;
-        int operationsInsertPerThread = 500_000;
-        int prefillKeyCount = 250_000;
-        long timeoutSeconds = 360;
-        runStressTest(insertThreads, unbalanceThreads, rebalanceThreads, operationsInsertPerThread, prefillKeyCount, timeoutSeconds);
-    }
 
-    void runStressTest(int insertThreads, int unbalanceThreads, int rebalanceThreads,
+
+    public static void runStressTest(int insertThreads, int unbalanceThreads, int rebalanceThreads,
                        int operationsInsertPerThread, int prefillKeyCount, long timeoutSeconds) throws InterruptedException {
         InstrumentedAvlTreeSupport.setSkipRepair(true);
         // deliberately unbalanced trees, relies on heal-on-pass
@@ -99,193 +69,196 @@ class AvlTreeConcurrencyInsertWithRotationStressTest {
         }
     }
 
-        @SuppressWarnings("resource")
-    void runStressTestImpl(int insertThreads, int unbalanceThreads, int rebalanceThreads,
+    @SuppressWarnings("resource")
+    static void runStressTestImpl(int insertThreads, int unbalanceThreads, int rebalanceThreads,
                        int operationsInsertPerThread, int prefillKeyCount, long timeoutSeconds) throws InterruptedException {
-            if (insertThreads < 0 || unbalanceThreads < 0 || rebalanceThreads < 0
-                    || operationsInsertPerThread < 0 || timeoutSeconds <= 0) {
-                throw new IllegalArgumentException("Thread counts, operation count, and timeout must be positive");
-            }
-            if (insertThreads + unbalanceThreads + rebalanceThreads == 0) {
-                throw new IllegalArgumentException("At least one worker thread is required");
-            }
-
-            RotationStressTreeSupport.StressMap<Integer, String> map = new RotationStressTreeSupport.StressMap<>();
-            List<List<AvlTree.Node<Integer, String>>> nodeListsPerUnbalanceThread = new ArrayList<>();
-            for (int i = 0; i < unbalanceThreads; i++) {
-                nodeListsPerUnbalanceThread.add(Collections.synchronizedList(new ArrayList<>()));
-            }
-            List<List<AvlTree.Node<Integer, String>>> nodeListsPerRebalanceThread = new ArrayList<>();
-            for (int i = 0; i < rebalanceThreads; i++) {
-                nodeListsPerRebalanceThread.add(Collections.synchronizedList(new ArrayList<>()));
-            }
-            Set<AvlTree.Node<Integer, String>> distributedNodes = ConcurrentHashMap.newKeySet();
-            AtomicInteger nextNodeList = new AtomicInteger();
-            Set<AvlTree.Node<Integer, String>> distributedRebalanceNodes = ConcurrentHashMap.newKeySet();
-            AtomicInteger nextRebalanceNodeList = new AtomicInteger();
-
-            List<Integer> prefillKeys = new ArrayList<>(prefillKeyCount);
-            for (int key = 0; key < prefillKeyCount; key++) {
-                prefillKeys.add(key);
-            }
-            Collections.shuffle(prefillKeys, new Random(42));
-            for (int key : prefillKeys) {
-                map.insertIntoTree(key, "seed-" + key);
-                addNodeToNodeLists(map, key, nodeListsPerUnbalanceThread, distributedNodes, nextNodeList);
-                addNodeToNodeLists(map, key, nodeListsPerRebalanceThread,
-                        distributedRebalanceNodes, nextRebalanceNodeList);
-            }
-
-            InstrumentedAvlTreeSupport.resetRotationCounters();
-            int workerCount = insertThreads + unbalanceThreads + rebalanceThreads;
-            final int keyRange = Math.max(Math.multiplyExact(Math.multiplyExact(insertThreads, operationsInsertPerThread), 2), 16);
-            CountDownLatch start = new CountDownLatch(1);
-            AtomicInteger remainingInsertThreads = new AtomicInteger(insertThreads);
-            ConcurrentLinkedQueue<Throwable> failures = new ConcurrentLinkedQueue<>();
-            ExecutorService executor = Executors.newFixedThreadPool(workerCount);
-
-            for (int threadId = 0; threadId < insertThreads; threadId++) {
-                final int id = threadId;
-                executor.submit(() -> {
-                    try {
-                        start.await();
-                        ThreadLocalRandom random = ThreadLocalRandom.current();
-                        for (int i = 0; i < operationsInsertPerThread; i++) {
-                            if (Thread.currentThread().isInterrupted()) {
-                                System.err.println("insert Thread.currentThread().isInterrupted() " + Thread.currentThread());
-                                break;
-                            }
-                            int key = random.nextInt(keyRange);
-                            map.insert(key,
-                                    () -> "insert-" + id + "-" + key,
-                                    existing -> existing);
-                            addNodeToNodeLists(map, key, nodeListsPerUnbalanceThread, distributedNodes, nextNodeList);
-                            addNodeToNodeLists(map, key, nodeListsPerRebalanceThread,
-                                    distributedRebalanceNodes, nextRebalanceNodeList);
-                        }
-                        System.out.println("insert Thread done " + Thread.currentThread());
-                    } catch (Throwable failure) {
-                        System.err.println("failure-Message: " + failure.getMessage());
-                        failures.add(failure);
-                    } finally {
-                        remainingInsertThreads.decrementAndGet();
-                    }
-                });
-            }
-
-            for (int threadId = 0; threadId < unbalanceThreads; threadId++) {
-                final int id = threadId;
-                executor.submit(() -> {
-                    try {
-                        start.await();
-                        ThreadLocalRandom random = ThreadLocalRandom.current();
-                        List<AvlTree.Node<Integer, String>> nodeList = nodeListsPerUnbalanceThread.get(id);
-                        int iteration = 0;
-                        int cursor = 0;
-                        AtomicInteger remainingInsertThreadsThreadForDec = new AtomicInteger(operationsInsertPerThread);
-                        AtomicInteger remainingInsertThreadsThread = remainingInsertThreads;
-                        if (insertThreads == 0) {
-                            remainingInsertThreadsThread = remainingInsertThreadsThreadForDec;
-                        }
-                        while (remainingInsertThreadsThread.get() > 0) {
-                            if (Thread.currentThread().isInterrupted()) {
-                                System.err.println("unbalance Thread.currentThread().isInterrupted() " + Thread.currentThread());
-                                break;
-                            }
-                            remainingInsertThreadsThreadForDec.decrementAndGet();
-                            AvlTree.Node<Integer, String> node = null;
-                            synchronized (nodeList) {
-                                if (!nodeList.isEmpty()) {
-                                    if (cursor >= nodeList.size()) {
-                                        if (PRINT_DEBUG_INFOS) {
-                                            System.out.println("unbalance stress " + Thread.currentThread() + " on " + nodeList.size() + " nodes - iteration " + (iteration++));
-                                        }
-                                        cursor = 0;
-                                    }
-                                    node = nodeList.get(cursor++);
-                                }
-                            }
-                            if (node != null && node.parent instanceof AvlTree.Node<?, ?> || node.parent instanceof RotationStressTreeSupport.StressNode<?, ?>) {
-                                ((RotationStressTreeSupport.StressNode<Integer, String>) node).unbalanceRepairWithWriteLocks(node,
-                                        random.nextBoolean(), random.nextBoolean());
-                            } else {
-                                Thread.yield();
-                            }
-                        }
-                        System.out.println("unbalance Thread done " + Thread.currentThread());
-                    } catch (Throwable failure) {
-                        System.err.println("failure-Message: " + failure.getMessage());
-                        failures.add(failure);
-                    }
-                });
-            }
-
-            for (int threadId = 0; threadId < rebalanceThreads; threadId++) {
-                final int id = threadId;
-                executor.submit(() -> {
-                    try {
-                        start.await();
-                        List<AvlTree.Node<Integer, String>> nodeList =
-                                nodeListsPerRebalanceThread.get(id);
-                        int cursor = 0;
-                        AtomicInteger fallbackRemaining = new AtomicInteger(operationsInsertPerThread);
-                        AtomicInteger remaining = insertThreads == 0
-                                ? fallbackRemaining : remainingInsertThreads;
-                        while (remaining.get() > 0) {
-                            if (Thread.currentThread().isInterrupted()) {
-                                System.err.println("rebalance Thread.currentThread().isInterrupted() " + Thread.currentThread());
-                                break;
-                            }
-                            if (insertThreads == 0) {
-                                fallbackRemaining.decrementAndGet();
-                            }
-                            AvlTree.Node<Integer, String> node = null;
-                            synchronized (nodeList) {
-                                if (!nodeList.isEmpty()) {
-                                    if (cursor >= nodeList.size()) {
-                                        cursor = 0;
-                                    }
-                                    node = nodeList.get(cursor++);
-                                }
-                            }
-                            if (node != null && node.parent instanceof AvlTree.Node<?, ?>) {
-                                node.rebalanceRepairWithWriteLocksImpl(node);
-                            } else {
-                                Thread.yield();
-                            }
-                        }
-                        System.out.println("rebalance Thread done " + Thread.currentThread());
-                    } catch (Throwable failure) {
-                        System.err.println("failure-Message: " + failure.getMessage());
-                        failures.add(failure);
-                    }
-                });
-            }
-
-            executor.shutdown();
-            start.countDown();
-            boolean finished = executor.awaitTermination(timeoutSeconds, TimeUnit.SECONDS);
-            if (!finished) {
-                executor.shutdownNow();
-                finished = executor.awaitTermination(30, TimeUnit.SECONDS);
-            }
-
-            assertTrue(finished, "Worker threads are still running after cancellation; tree will not be validated");
-
-            AtomicInteger balanceAfter = countBalanceErrors(map);
-            List<AvlTreeConcurrencyRotationAnalyse.IterationStats> rotationStats = new ArrayList<>();
-            rotationStats.add(new AvlTreeConcurrencyRotationAnalyse.IterationStats(
-                    1,
-                    InstrumentedAvlTreeSupport.getRotateLeftLockedCount(),
-                    InstrumentedAvlTreeSupport.getRotateRightLockedCount(),
-                    InstrumentedAvlTreeSupport.getRotateLeftRightLockedCount(),
-                    InstrumentedAvlTreeSupport.getRotateRightLeftLockedCount(),
-                    balanceAfter.get()));
-            AvlTreeConcurrencyRotationAnalyse.printStatisticsTable(rotationStats);
-            // Check only the global BST ordering; imbalance and stale height metadata are allowed.
-            validateTree(map);
-            assertTrue(failures.isEmpty(), () -> "Worker failed: " + failures.peek());
+        if (insertThreads < 0 || unbalanceThreads < 0 || rebalanceThreads < 0
+                || operationsInsertPerThread < 0 || timeoutSeconds <= 0) {
+            throw new IllegalArgumentException("Thread counts, operation count, and timeout must be positive");
         }
+        if (insertThreads + unbalanceThreads + rebalanceThreads == 0) {
+            throw new IllegalArgumentException("At least one worker thread is required");
+        }
+
+        RotationStressTreeSupport.StressMap<Integer, String> map = new RotationStressTreeSupport.StressMap<>();
+        List<List<AvlTree.Node<Integer, String>>> nodeListsPerUnbalanceThread = new ArrayList<>();
+        for (int i = 0; i < unbalanceThreads; i++) {
+            nodeListsPerUnbalanceThread.add(Collections.synchronizedList(new ArrayList<>()));
+        }
+        List<List<AvlTree.Node<Integer, String>>> nodeListsPerRebalanceThread = new ArrayList<>();
+        for (int i = 0; i < rebalanceThreads; i++) {
+            nodeListsPerRebalanceThread.add(Collections.synchronizedList(new ArrayList<>()));
+        }
+        Set<AvlTree.Node<Integer, String>> distributedNodes = ConcurrentHashMap.newKeySet();
+        AtomicInteger nextNodeList = new AtomicInteger();
+        Set<AvlTree.Node<Integer, String>> distributedRebalanceNodes = ConcurrentHashMap.newKeySet();
+        AtomicInteger nextRebalanceNodeList = new AtomicInteger();
+
+        List<Integer> prefillKeys = new ArrayList<>(prefillKeyCount);
+        for (int key = 0; key < prefillKeyCount; key++) {
+            prefillKeys.add(key);
+        }
+        Collections.shuffle(prefillKeys, new Random(42));
+        for (int key : prefillKeys) {
+            map.insertIntoTree(key, "seed-" + key);
+            addNodeToNodeLists(map, key, nodeListsPerUnbalanceThread, distributedNodes, nextNodeList);
+            addNodeToNodeLists(map, key, nodeListsPerRebalanceThread,
+                    distributedRebalanceNodes, nextRebalanceNodeList);
+        }
+
+        InstrumentedAvlTreeSupport.resetRotationCounters();
+        int workerCount = insertThreads + unbalanceThreads + rebalanceThreads;
+        final int keyRange = Math.max(Math.multiplyExact(Math.multiplyExact(insertThreads, operationsInsertPerThread), 2), 16);
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger remainingInsertThreads = new AtomicInteger(insertThreads);
+        ConcurrentLinkedQueue<Throwable> failures = new ConcurrentLinkedQueue<>();
+        ExecutorService executor = Executors.newFixedThreadPool(workerCount);
+
+        for (int threadId = 0; threadId < insertThreads; threadId++) {
+            final int id = threadId;
+            executor.submit(() -> {
+                try {
+                    start.await();
+                    ThreadLocalRandom random = ThreadLocalRandom.current();
+                    for (int i = 0; i < operationsInsertPerThread; i++) {
+                        if (Thread.currentThread().isInterrupted()) {
+                            System.err.println("insert Thread.currentThread().isInterrupted() " + Thread.currentThread());
+                            break;
+                        }
+                        int key = random.nextInt(keyRange);
+                        map.insertOrUpdate(key,
+                                () -> "insert-" + id + "-" + key,
+                                existing -> existing);
+                        addNodeToNodeLists(map, key, nodeListsPerUnbalanceThread, distributedNodes, nextNodeList);
+                        addNodeToNodeLists(map, key, nodeListsPerRebalanceThread,
+                                distributedRebalanceNodes, nextRebalanceNodeList);
+                    }
+                    System.out.println("insert Thread done " + Thread.currentThread());
+                } catch (Throwable failure) {
+                    System.err.println("failure-Message: " + failure.getMessage());
+                    failures.add(failure);
+                } finally {
+                    remainingInsertThreads.decrementAndGet();
+                }
+            });
+        }
+
+        for (int threadId = 0; threadId < unbalanceThreads; threadId++) {
+            final int id = threadId;
+            executor.submit(() -> {
+                try {
+                    start.await();
+                    ThreadLocalRandom random = ThreadLocalRandom.current();
+                    List<AvlTree.Node<Integer, String>> nodeList = nodeListsPerUnbalanceThread.get(id);
+                    int iteration = 0;
+                    int cursor = 0;
+                    AtomicInteger remainingInsertThreadsThreadForDec = new AtomicInteger(operationsInsertPerThread);
+                    AtomicInteger remainingInsertThreadsThread = remainingInsertThreads;
+                    if (insertThreads == 0) {
+                        remainingInsertThreadsThread = remainingInsertThreadsThreadForDec;
+                    }
+                    while (remainingInsertThreadsThread.get() > 0) {
+                        if (Thread.currentThread().isInterrupted()) {
+                            System.err.println("unbalance Thread.currentThread().isInterrupted() " + Thread.currentThread());
+                            break;
+                        }
+                        remainingInsertThreadsThreadForDec.decrementAndGet();
+                        AvlTree.Node<Integer, String> node = null;
+                        synchronized (nodeList) {
+                            if (!nodeList.isEmpty()) {
+                                if (cursor >= nodeList.size()) {
+                                    if (PRINT_DEBUG_INFOS) {
+                                        System.out.println("unbalance stress " + Thread.currentThread() + " on " + nodeList.size() + " nodes - iteration " + (iteration++));
+                                    }
+                                    cursor = 0;
+                                }
+                                node = nodeList.get(cursor++);
+                            }
+                        }
+                        if (node != null && (
+                                node.parent instanceof AvlTree.Node<?, ?> ||
+                                node.parent instanceof RotationStressTreeSupport.StressNode<?, ?>)
+                        ) {
+                            ((RotationStressTreeSupport.StressNode<Integer, String>) node).unbalanceRepairWithWriteLocks(node,
+                                    random.nextBoolean(), random.nextBoolean());
+                        } else {
+                            Thread.yield();
+                        }
+                    }
+                    System.out.println("unbalance Thread done " + Thread.currentThread());
+                } catch (Throwable failure) {
+                    System.err.println("failure-Message: " + failure.getMessage());
+                    failures.add(failure);
+                }
+            });
+        }
+
+        for (int threadId = 0; threadId < rebalanceThreads; threadId++) {
+            final int id = threadId;
+            executor.submit(() -> {
+                try {
+                    start.await();
+                    List<AvlTree.Node<Integer, String>> nodeList =
+                            nodeListsPerRebalanceThread.get(id);
+                    int cursor = 0;
+                    AtomicInteger fallbackRemaining = new AtomicInteger(operationsInsertPerThread);
+                    AtomicInteger remaining = insertThreads == 0
+                            ? fallbackRemaining : remainingInsertThreads;
+                    while (remaining.get() > 0) {
+                        if (Thread.currentThread().isInterrupted()) {
+                            System.err.println("rebalance Thread.currentThread().isInterrupted() " + Thread.currentThread());
+                            break;
+                        }
+                        if (insertThreads == 0) {
+                            fallbackRemaining.decrementAndGet();
+                        }
+                        AvlTree.Node<Integer, String> node = null;
+                        synchronized (nodeList) {
+                            if (!nodeList.isEmpty()) {
+                                if (cursor >= nodeList.size()) {
+                                    cursor = 0;
+                                }
+                                node = nodeList.get(cursor++);
+                            }
+                        }
+                        if (node != null && node.parent instanceof AvlTree.Node<?, ?>) {
+                            node.rebalanceRepairWithWriteLocksImpl(node);
+                        } else {
+                            Thread.yield();
+                        }
+                    }
+                    System.out.println("rebalance Thread done " + Thread.currentThread());
+                } catch (Throwable failure) {
+                    System.err.println("failure-Message: " + failure.getMessage());
+                    failures.add(failure);
+                }
+            });
+        }
+
+        executor.shutdown();
+        start.countDown();
+        boolean finished = executor.awaitTermination(timeoutSeconds, TimeUnit.SECONDS);
+        if (!finished) {
+            executor.shutdownNow();
+            finished = executor.awaitTermination(30, TimeUnit.SECONDS);
+        }
+
+        assertTrue(finished, "Worker threads are still running after cancellation; tree will not be validated");
+
+        AtomicInteger balanceAfter = countBalanceErrors(map);
+        List<AvlTreeConcurrencyRotationAnalyseTest.IterationStats> rotationStats = new ArrayList<>();
+        rotationStats.add(new AvlTreeConcurrencyRotationAnalyseTest.IterationStats(
+                1,
+                InstrumentedAvlTreeSupport.getRotateLeftLockedCount(),
+                InstrumentedAvlTreeSupport.getRotateRightLockedCount(),
+                InstrumentedAvlTreeSupport.getRotateLeftRightLockedCount(),
+                InstrumentedAvlTreeSupport.getRotateRightLeftLockedCount(),
+                balanceAfter.get()));
+        AvlTreeConcurrencyRotationAnalyseTest.printStatisticsTable(rotationStats);
+        // Check only the global BST ordering; imbalance and stale height metadata are allowed.
+        validateTree(map);
+        assertTrue(failures.isEmpty(), () -> "Worker failed: " + failures.peek());
+    }
 
     private static void addNodeToNodeLists(
             RotationStressTreeSupport.StressMap<Integer, String> map,

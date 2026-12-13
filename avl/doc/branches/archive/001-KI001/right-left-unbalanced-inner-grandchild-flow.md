@@ -8,15 +8,15 @@ The historical regression method is no longer present in the current test class.
 
 ## Structural roles
 
-| Role | Key | Meaning |
-|---|---:|---|
-| `R` | 20 | Original root of the foreign Right-Left rotation |
-| `H` | 60 | Right-heavy child of `R`; later rotated down |
-| `I` | 40 | Inner grandchild and pivot of the double rotation |
-| `A` | 10 | Left subtree of `R` |
-| `IL` | 30 | Tall left subtree of `I`, height 3 |
-| `IR` | 50 | Short right subtree of `I`, height 1 |
-| `HR` | 80 | Tall right subtree of `H`, height 3 |
+| Role | Key | Meaning                                           |
+|------|----:|---------------------------------------------------|
+| `R`  |  20 | Original root of the foreign Right-Left rotation  |
+| `H`  |  60 | Right-heavy child of `R`; later rotated down      |
+| `I`  |  40 | Inner grandchild and pivot of the double rotation |
+| `A`  |  10 | Left subtree of `R`                               |
+| `IL` |  30 | Tall left subtree of `I`, height 3                |
+| `IR` |  50 | Short right subtree of `I`, height 1              |
+| `HR` |  80 | Tall right subtree of `H`, height 3               |
 
 ## Initial state
 

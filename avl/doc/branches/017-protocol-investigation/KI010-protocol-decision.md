@@ -47,7 +47,7 @@ The intent is to preserve optimistic reader progress during path acquisition and
 1. Deterministic deep-successor false-negative regression.
 2. Deterministic deep-predecessor false-negative regression.
 3. Deterministic `Ki010DuplicateInsertTest` with successor 60 and inward child 62; assert exactly one reachable key 60, original identity, BST order and reciprocal links.
-4. Deterministic overlapping rotation and delete/delete interleavings; structural invariants and operation results.
+4. Deterministic overlapping rotation and delete/delete interleaving; structural invariants and operation results.
 5. Bounded reproducible mixed insert/delete/lookup stress; then performance and contention comparison with a pinned baseline commit.
 
 Stop and revisit the design if any correctness or progress counterexample is found. No production implementation or validation of this chosen variant has yet been reported.

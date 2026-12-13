@@ -9,16 +9,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Deterministic checks for optimistic tree-level traversal while extreme deletion retires nodes.
  *
  * <p>The query key blocks inside {@code compareTo}, after optimistic traversal has validated the
- * current-to-parent edge but before it performs the final version rechecks. A concurrent delete
+ * current-to-parent edge, but before it performs the final version rechecks. A concurrent delete
  * then retires the sampled node (and, in one test, its immediate parent) before the traversal is
  * allowed to continue. This places the reader on the exact stale-snapshot boundary without adding
  * production-only test hooks.</p>
@@ -32,7 +29,7 @@ class AvlTreeOptimisticTraversalRetirementTest {
         Fixture fixture = fixture();
         CountDownLatch comparedAtCandidate = new CountDownLatch(1);
         CountDownLatch releaseComparison = new CountDownLatch(1);
-        SearchKey query = SearchKey.blocking(20, 20, comparedAtCandidate, releaseComparison);
+        SearchKey query = SearchKey.blocking(comparedAtCandidate, releaseComparison);
         AtomicReference<AvlTree.Node<SearchKey, String>> found = new AtomicReference<>();
         AtomicReference<Throwable> findFailure = new AtomicReference<>();
 
@@ -66,7 +63,7 @@ class AvlTreeOptimisticTraversalRetirementTest {
         Fixture fixture = fixture();
         CountDownLatch comparedAtCandidate = new CountDownLatch(1);
         CountDownLatch releaseComparison = new CountDownLatch(1);
-        SearchKey query = SearchKey.blocking(20, 20, comparedAtCandidate, releaseComparison);
+        SearchKey query = SearchKey.blocking(comparedAtCandidate, releaseComparison);
         AtomicReference<String> foundValue = new AtomicReference<>();
         AtomicReference<Throwable> findFailure = new AtomicReference<>();
 
@@ -108,7 +105,7 @@ class AvlTreeOptimisticTraversalRetirementTest {
         Fixture fixture = fixture();
         CountDownLatch comparedAtCandidate = new CountDownLatch(1);
         CountDownLatch releaseComparison = new CountDownLatch(1);
-        SearchKey insertedKey = SearchKey.blocking(20, 20, comparedAtCandidate, releaseComparison);
+        SearchKey insertedKey = SearchKey.blocking(comparedAtCandidate, releaseComparison);
         AtomicReference<Throwable> insertFailure = new AtomicReference<>();
 
         Thread inserter = new Thread(() -> runCapturing(
@@ -128,7 +125,7 @@ class AvlTreeOptimisticTraversalRetirementTest {
 
             assertNull(insertFailure.get(), "shared optimistic search must recover without failing publication");
             AvlTree.Node<SearchKey, String> inserted = fixture.map.findNodeInTree(key(20));
-            assertTrue(inserted != null, "inserted key must be reachable after recovery");
+            assertNotNull(inserted, "inserted key must be reachable after recovery");
             assertEquals("value-20", fixture.map.findInTree(key(20)));
             assertSame(fixture.rightRoot, fixture.map.findNodeInTree(key(70)));
             validateTree(fixture.map);
@@ -210,7 +207,7 @@ class AvlTreeOptimisticTraversalRetirementTest {
 
     private static void join(Thread thread) throws InterruptedException {
         thread.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
-        assertTrue(!thread.isAlive(), "worker did not terminate: " + thread.getName());
+        assertFalse(thread.isAlive(), "worker did not terminate: " + thread.getName());
     }
 
     private static void joinQuietly(Thread thread) {
@@ -250,11 +247,9 @@ class AvlTreeOptimisticTraversalRetirementTest {
         }
 
         private static SearchKey blocking(
-                int value,
-                int pauseWhenComparingTo,
                 CountDownLatch comparisonReached,
                 CountDownLatch releaseComparison) {
-            return new SearchKey(value, pauseWhenComparingTo, comparisonReached, releaseComparison);
+            return new SearchKey(20, 20, comparisonReached, releaseComparison);
         }
 
         @Override

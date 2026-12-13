@@ -95,10 +95,10 @@ class AvlTreeExtremeDescendantContractTest {
                 root(map, null, 20, onlyChild, 2);
 
         System.out.println( "----------------------------------" );
-        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> String.valueOf(n.key) + "|" + n.height) );
+        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height) );
         System.out.println( "----------------------------------" );
         AvlTree.Node<Integer, String> removed = map.rootSentinel.deleteSmallestDescendant();
-        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> String.valueOf(n.key) + "|" + n.height) );
+        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height) );
 
         assertSame(toDelete, removed);
         assertDetached(toDelete, 20);

@@ -148,7 +148,7 @@ Record accurately:
 - exact build and JUnit commands/results from this task;
 - explicit distinction between tests executed by the agent and tests not executed.
 
-Do not mark all concurrency phases complete merely because the approved focused tests pass. Leave untested delete-vs-insert, delete-vs-rotation, optimistic-read interleavings, or stress scenarios open as applicable. Preserve the historical notes and chronology; annotate/correct only the current status narrative where appropriate.
+Do not mark all concurrency phases complete merely because the approved focused tests pass. Leave untested delete-vs-insert, delete-vs-rotation, optimistic-read interleaving, or stress scenarios open as applicable. Preserve the historical notes and chronology; annotate/correct only the current status narrative where appropriate.
 
 The documentation is written in English per `../../../../../CONTRIBUTING.md`.
 

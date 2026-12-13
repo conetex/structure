@@ -23,27 +23,27 @@ scenario=single-create operation=insert-or-replace threads=1 keyRange=48000000 p
 
 Scenario: [parallel-create.properties](../scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 69275c6 = 69275c6 = docs: record repair continuation findings` | 8 | 518,088.550 | 395,718.973 | 359,188.187 | 69.33% | 332,310.851 | 1,401,584.090 | 37.514 | +/-300,336.556 | 0.00% | baseline/noisy |
-| `[02] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 8 | 496,160.903 | 425,129.441 | 198,042.420 | 39.91% | 359,543.427 | 961,196.850 | 35.310 | +/-165,593.916 | -4.23% | inconclusive/noisy |
-| `[03] 69275c6 = 69275c6 = docs: record repair continuation findings` | 8 | 512,060.240 | 375,578.279 | 358,891.041 | 70.09% | 367,280.087 | 1,397,331.146 | 37.922 | +/-300,088.096 | -1.16% | inconclusive/noisy |
-| `[04] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 8 | 603,612.745 | 377,017.017 | 456,421.946 | 75.62% | 319,597.895 | 1,413,781.319 | 36.702 | +/-381,638.930 | 16.51% | inconclusive/noisy |
+|                                                               Commit | n |  Mean ops/s |      Median |      StdDev |     CV |         Min |           Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------------------------:|--:|------------:|------------:|------------:|-------:|------------:|--------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] 69275c6 = 69275c6 = docs: record repair continuation findings` | 8 | 518,088.550 | 395,718.973 | 359,188.187 | 69.33% | 332,310.851 | 1,401,584.090 |   37.514 | +/-300,336.556 |       0.00% |                baseline/noisy |
+|    `[02] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 8 | 496,160.903 | 425,129.441 | 198,042.420 | 39.91% | 359,543.427 |   961,196.850 |   35.310 | +/-165,593.916 |      -4.23% |            inconclusive/noisy |
+| `[03] 69275c6 = 69275c6 = docs: record repair continuation findings` | 8 | 512,060.240 | 375,578.279 | 358,891.041 | 70.09% | 367,280.087 | 1,397,331.146 |   37.922 | +/-300,088.096 |      -1.16% |            inconclusive/noisy |
+|    `[04] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 8 | 603,612.745 | 377,017.017 | 456,421.946 | 75.62% | 319,597.895 | 1,413,781.319 |   36.702 | +/-381,638.930 |      16.51% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 8 | 13.87% | 6.15% | 49.78 pp | [-27.75%, 55.49%] | 4 / 4 / 0 | inconclusive |
-| `[03] 69275c6 = 69275c6 = docs: record repair continuation findings` | 8 | 24.39% | -6.66% | 111.31 pp | [-68.68%, 117.47%] | 2 / 6 / 0 | inconclusive |
-| `[04] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 8 | 28.94% | -6.82% | 109.07 pp | [-62.26%, 120.15%] | 1 / 7 / 0 | inconclusive |
+|                                                Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |             95% CI | Positive / negative / zero |       Effect |
+|---------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-------------------:|---------------------------:|-------------:|
+|    `[02] 1d92338 = 1d92338 = perf: reduce work per repair iteration` |     8 |          13.87% |             6.15% |          49.78 pp |  [-27.75%, 55.49%] |                  4 / 4 / 0 | inconclusive |
+| `[03] 69275c6 = 69275c6 = docs: record repair continuation findings` |     8 |          24.39% |            -6.66% |         111.31 pp | [-68.68%, 117.47%] |                  2 / 6 / 0 | inconclusive |
+|    `[04] 1d92338 = 1d92338 = perf: reduce work per repair iteration` |     8 |          28.94% |            -6.82% |         109.07 pp | [-62.26%, 120.15%] |                  1 / 7 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 69275c6" [354883.724, 390293.581, 401144.364, 406634.354, 468114.487, 332310.851, 389742.946, 1401584.09]
     line "B [02] 1d92338" [544334.743, 385380.511, 455556.743, 359543.427, 961196.85, 394702.139, 382179.132, 486393.682]
     line "C [03] 69275c6" [1397331.146, 367280.087, 371334.485, 372499.212, 378657.345, 369448.635, 384081.789, 455849.22]
@@ -54,27 +54,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 69275c6 = 69275c6 = docs: record repair continuation findings` | 12 | 341,370.227 | 373,237.103 | 91,271.487 | 26.74% | 183,794.390 | 435,530.547 | 19.304 | +/-57,991.527 | 0.00% | baseline/noisy |
-| `[02] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 12 | 342,051.093 | 377,207.495 | 81,296.503 | 23.77% | 181,516.059 | 423,652.092 | 18.915 | +/-51,653.682 | 0.20% | inconclusive/noisy |
-| `[03] 69275c6 = 69275c6 = docs: record repair continuation findings` | 12 | 363,616.447 | 374,594.861 | 56,719.346 | 15.60% | 199,083.339 | 410,045.917 | 17.096 | +/-36,037.996 | 6.52% | inconclusive/noisy |
-| `[04] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 12 | 370,036.208 | 376,833.455 | 54,228.483 | 14.65% | 205,703.706 | 414,372.731 | 16.742 | +/-34,455.367 | 8.40% | inconclusive/noisy |
+|                                                               Commit |  n |  Mean ops/s |      Median |     StdDev |     CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------------------------:|---:|------------:|------------:|-----------:|-------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] 69275c6 = 69275c6 = docs: record repair continuation findings` | 12 | 341,370.227 | 373,237.103 | 91,271.487 | 26.74% | 183,794.390 | 435,530.547 |   19.304 | +/-57,991.527 |       0.00% |                baseline/noisy |
+|    `[02] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 12 | 342,051.093 | 377,207.495 | 81,296.503 | 23.77% | 181,516.059 | 423,652.092 |   18.915 | +/-51,653.682 |       0.20% |            inconclusive/noisy |
+| `[03] 69275c6 = 69275c6 = docs: record repair continuation findings` | 12 | 363,616.447 | 374,594.861 | 56,719.346 | 15.60% | 199,083.339 | 410,045.917 |   17.096 | +/-36,037.996 |       6.52% |            inconclusive/noisy |
+|    `[04] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 12 | 370,036.208 | 376,833.455 | 54,228.483 | 14.65% | 205,703.706 | 414,372.731 |   16.742 | +/-34,455.367 |       8.40% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 12 | 1.64% | -0.94% | 12.22 pp | [-6.12%, 9.41%] | 5 / 7 / 0 | inconclusive |
-| `[03] 69275c6 = 69275c6 = docs: record repair continuation findings` | 12 | 12.74% | -0.72% | 32.58 pp | [-7.96%, 33.44%] | 4 / 8 / 0 | inconclusive |
-| `[04] 1d92338 = 1d92338 = perf: reduce work per repair iteration` | 12 | 15.74% | 1.29% | 37.74 pp | [-8.24%, 39.72%] | 7 / 5 / 0 | inconclusive |
+|                                                Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |       Effect |
+|---------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-------------:|
+|    `[02] 1d92338 = 1d92338 = perf: reduce work per repair iteration` |    12 |           1.64% |            -0.94% |          12.22 pp |  [-6.12%, 9.41%] |                  5 / 7 / 0 | inconclusive |
+| `[03] 69275c6 = 69275c6 = docs: record repair continuation findings` |    12 |          12.74% |            -0.72% |          32.58 pp | [-7.96%, 33.44%] |                  4 / 8 / 0 | inconclusive |
+|    `[04] 1d92338 = 1d92338 = perf: reduce work per repair iteration` |    12 |          15.74% |             1.29% |          37.74 pp | [-8.24%, 39.72%] |                  7 / 5 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] 69275c6" [183794.39, 367747.16, 389628.512, 435530.547, 410130.69, 414141.462, 196772.951, 369412.5, 381390.064, 377061.705, 201574.615, 369258.131]
     line "B [02] 1d92338" [181516.059, 378076.124, 344480.344, 423652.092, 417396.331, 395501.909, 193803.708, 351439.764, 378938.043, 384734.642, 278735.238, 376338.866]
     line "C [03] 69275c6" [326251.031, 381412.73, 376032.635, 407591.188, 408404.855, 410045.917, 367507.492, 378165.372, 368185.225, 373157.087, 199083.339, 367560.495]

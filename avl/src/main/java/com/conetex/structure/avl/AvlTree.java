@@ -787,7 +787,7 @@ public final class AvlTree {
          * and the caller must derive a new parent and retry
          */
         private static <A extends Comparable<A>, B> LocalRepairResult<A, B> repairLocalIterationWithParentMonitor(
-                Node<A, B> current, Node<A, B> parent) {
+                Node<A, B> current, final Node<A, B> parent) {
             synchronized (parent) {
                 assert Thread.holdsLock(parent);
                 if (!parent.isStructureLockedByCurrentThread()) {
@@ -813,7 +813,7 @@ public final class AvlTree {
          * and the caller must retry
          */
         private static <A extends Comparable<A>, B> LocalRepairResult<A, B> repairLocalIterationWithParentAndCurrentMonitors(
-                Node<A, B> current, Node<A, B> parent) {
+                final Node<A, B> current, Node<A, B> parent) {
             assert Thread.holdsLock(parent);
             synchronized (current) {
                 assert Thread.holdsLock(current);
@@ -1325,7 +1325,7 @@ Descending for these cases would therefore be unnecessary work.
             this.lockStructureStable();
             ExtremeDeletionCommit<K, V> commit;
             try {
-                commit = deleteExtremeDescendantLocked(null, smallest);
+                commit = deleteExtremeDescendantLocked(smallest);
             } finally {
                 this.unlockStructure();
             }
@@ -1432,7 +1432,7 @@ Descending for these cases would therefore be unnecessary work.
                 }
             }
         }
-        private ExtremeDeletionCommit<K, V> deleteExtremeDescendantLocked(Node<K, V> nodeToBeReplacedByExtracted, boolean smallest) {
+        private ExtremeDeletionCommit<K, V> deleteExtremeDescendantLocked(boolean smallest) {
             int retryCount = 0;
             int dir = smallest ? -1 : 1;
             AbstractTree.OptimisticInsertTraversalState<K, V> state = new AbstractTree.OptimisticInsertTraversalState<>();
@@ -1472,14 +1472,6 @@ Descending for these cases would therefore be unnecessary work.
                         state.resume = false;
                         continue;
                     }
-                    if (nodeToBeReplacedByExtracted != null
-                            && (candidate.key.compareTo(this.key) < 0) != smallest) {
-                        // Replace mode needs the extreme of the preferred side. That side emptied
-                        // concurrently and the search fell back to the opposite side. The caller
-                        // re-evaluates: the receiver itself may now be the direct neighbor.
-                        return null;
-                    }
-
                     candidate.lockStructureStable();
                     try {
                         Node<K, V> outwardChild = smallest ? candidate.left : candidate.right;
@@ -1494,7 +1486,7 @@ Descending for these cases would therefore be unnecessary work.
                         candidateParent.lockedMarkStructureOn();
                         candidate.lockedMarkStructureOn();
                         try {
-                            candidateParent.extractExtremeChildLocked(nodeToBeReplacedByExtracted, candidate);
+                            candidateParent.extractExtremeChildLocked(null, candidate);
                         } finally {
                             candidate.lockedMarkStructureOff();
                             candidateParent.lockedMarkStructureOff();
@@ -1830,8 +1822,8 @@ Descending for these cases would therefore be unnecessary work.
 
     public static class RootSentinel<K extends Comparable<K>, V> extends Node<K, V> {
 
-        protected RootSentinel(Node<K, V> parent, Node<K, V> left, K key, V value, Node<K, V> right, int height) {
-            super(parent, left, key, value, right, height);
+        public RootSentinel() {
+            super(null, null, null, null, null, 1);
         }
 
         @Override
@@ -1848,12 +1840,18 @@ Descending for these cases would therefore be unnecessary work.
 
     }
 
+    /** Diagnostic hook, normally null. Enable only in a separate, untimed workload pass. */
+    public enum DeletionShape { LEAF, ONE_CHILD, DIRECT_SUCCESSOR, DEEP_SUCCESSOR,
+        DIRECT_PREDECESSOR, DEEP_PREDECESSOR }
+
+    public static volatile java.util.function.Consumer<DeletionShape> deletionShapeObserver;
+
     public static abstract class AbstractTree<K extends Comparable<K>, V> {
 
-        public volatile RootSentinel<K, V> rootSentinel;
+        public final RootSentinel<K, V> rootSentinel;
 
         public AbstractTree() {
-            this(new RootSentinel<>(null, null, null, null, null, 1));
+            this(new RootSentinel<>());
         }
 
         /**
@@ -2123,6 +2121,7 @@ Descending for these cases would therefore be unnecessary work.
             OptimisticInsertTraversalState<K, V> state =
                     new OptimisticInsertTraversalState<>();
             if (!optimisticSearch(keyToDelete, state)) {
+                diagnoseDeleteMiss(keyToDelete, state, "initial-negative");
                 return null;
             }
             int retryCount = 0;
@@ -2138,6 +2137,7 @@ Descending for these cases would therefore be unnecessary work.
                     // search can reveal a node that holds it now.
                     state.resume = false;
                     if (!optimisticSearch(keyToDelete, state)) {
+                        diagnoseDeleteMiss(keyToDelete, state, "retired-candidate-negative");
                         return null;
                     }
                     retryCount++;
@@ -2145,6 +2145,7 @@ Descending for these cases would therefore be unnecessary work.
                 }
                 Node<K, V> candidateParent = (Node<K, V>) observedParent;
                 Node<K, V> repairStartPoint;
+                DeletionShape committedShape;
                 candidateParent.lockStructureStable();
                 try {
                     // A changed candidate.parent requires the old parent's lock, so this check is
@@ -2179,6 +2180,7 @@ Descending for these cases would therefore be unnecessary work.
                                 candidateParent.lockedMarkStructureOff();
                             }
                             repairStartPoint = candidateParent;
+                            committedShape = child == null ? DeletionShape.LEAF : DeletionShape.ONE_CHILD;
                         } else {
                             // 2 children: replaced by the successor, or by the predecessor if the
                             // left subtree is strictly higher. Both children are stable while the
@@ -2217,18 +2219,16 @@ Descending for these cases would therefore be unnecessary work.
                                         candidateParent.lockedMarkStructureOff();
                                     }
                                     repairStartPoint = sideRoot;
+                                    committedShape = smallest ? DeletionShape.DIRECT_SUCCESSOR
+                                            : DeletionShape.DIRECT_PREDECESSOR;
                                 } else {
                                     // Deeper neighbor: sideRoot must be unlocked here, it may become
                                     // the extracted node's parent and is locked again by the search path.
                                     Node.ExtremeDeletionCommit<K, V> commit =
                                             sideRoot.transplantExtremeWithStableSpine(candidate, smallest);
-                                    if (commit == null) {
-                                        // The inner side of sideRoot emptied concurrently; re-evaluate
-                                        // while candidate and its parent are still owned.
-                                        AbstractTree.retryAfterPublicationValidation(++retryCount);
-                                        continue;
-                                    }
                                     repairStartPoint = commit.formerParent;
+                                    committedShape = smallest ? DeletionShape.DEEP_SUCCESSOR
+                                            : DeletionShape.DEEP_PREDECESSOR;
                                 }
                             } finally {
                                 sideRoot.unlockStructure();
@@ -2241,11 +2241,53 @@ Descending for these cases would therefore be unnecessary work.
                 } finally {
                     candidateParent.unlockStructure();
                 }
+                // Only successful, committed deletions are classified. No classification
+                // happens during optimistic search or a failed/retried attempt.
+                java.util.function.Consumer<DeletionShape> observer = deletionShapeObserver;
+                if (observer != null) observer.accept(committedShape);
                 // All locks are released before shared repair starts.
                 repairStartPoint.rebalanceRepairWithWriteLocksImpl(repairStartPoint);
                 return candidate;
             }
 
+        }
+
+        private static final java.util.concurrent.atomic.AtomicBoolean deleteNegativeDiagnosticEmitted =
+                new java.util.concurrent.atomic.AtomicBoolean();
+
+        /** Diagnostic-only second search on a reported delete miss. Does not alter the result.
+         * Captures the first negative delete result for any key. A positive
+         * second lookup is evidence of an unstable negative observation,
+         * not a captured interleaving. Intended only for temporary diagnostics.
+         */
+        private void diagnoseDeleteMiss(K key, OptimisticInsertTraversalState<K, V> state,
+                                        String branch) {
+            if (!Boolean.getBoolean("avl.enableDeleteDiagnostics")) {
+                return;
+            }
+            // Capture the first negative Delete result for any key, without JVM flags.
+            // Only one thread performs the extra search and emits a diagnostic line.
+            if (!deleteNegativeDiagnosticEmitted.compareAndSet(false, true)) return;
+            Node<K, V> parent = state.expectedParent;
+            Node<K, V> current = state.current;
+            long parentVersion = parent == null ? -1 : parent.structureVersion;
+            int parentRsg = parent == null ? 0 : parent.rangeShrinkGeneration;
+            long currentVersion = current == null ? -1 : current.structureVersion;
+            int currentRsg = current == null ? 0 : current.rangeShrinkGeneration;
+            Node<K, V> second = findNodeInTree(key);
+            System.err.println("AVL_DELETE_NEGATIVE key=" + key
+                    + " branch=" + branch
+                    + " thread=" + Thread.currentThread().getName()
+                    + " parentKey=" + (parent == null ? "null" : parent.key)
+                    + " expectedParentVersion=" + state.expectedParentVersion
+                    + " observedParentVersion=" + parentVersion
+                    + " expectedParentRsg=" + state.expectedParentRangeShrinkGeneration
+                    + " observedParentRsg=" + parentRsg
+                    + " currentKey=" + (current == null ? "null" : current.key)
+                    + " currentVersion=" + currentVersion
+                    + " currentRsg=" + currentRsg
+                    + " secondSearch=" + (second == null ? "NOT_FOUND" : "FOUND")
+                    + " secondIdentity=" + (second == null ? "null" : System.identityHashCode(second)));
         }
 
         private static boolean isNotExpectedChild(Node<?, ?> parent, Node<?, ?> child, boolean expectedLeft) {

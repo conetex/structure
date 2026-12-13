@@ -39,7 +39,7 @@ This annotation supplements the historical insert-only assessment above; it does
 
 The production early exit is **conditional**, not an unconditional stop at the first unchanged height and not a stop after the first rotation. A run can stop at a `consistentUnchanged` node only when the run has already changed something, the previous iteration ascended to that node, and no obligation was deferred. `consistentUnchanged` requires both equal recomputed/stored height and a valid AVL balance. A rotation may be followed by another rotation at a higher ancestor in the same repair invocation; deferral keeps the run ascending conservatively.
 
-For the implemented extreme-descendant deletion shape, the existing repair loop and its conditional early exit were validated by the deletion-shaped multi-rotation cases, the cursor-retirement handoff interleavings, mutation/lookup interleavings, the bounded stress test, the optimistic traversal-retirement tests, and the project's existing tests. The project owner reported all old and new tests green on 2026-12-06. This is evidence for the implemented scope and exercised schedules, not a proof for arbitrary deletion or every possible execution.
+For the implemented extreme-descendant deletion shape, the existing repair loop and its conditional early exit were validated by the deletion-shaped multi-rotation cases, the cursor-retirement handoff interleaving, mutation/lookup interleaving, the bounded stress test, the optimistic traversal-retirement tests, and the project's existing tests. The project owner reported all old and new tests green on 2026-12-06. This is evidence for the implemented scope and exercised schedules, not a proof for arbitrary deletion or every possible execution.
 
 ### Remaining scope of KI005
 

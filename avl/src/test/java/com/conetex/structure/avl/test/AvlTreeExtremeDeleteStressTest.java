@@ -36,8 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>The test asserts that real overlap happened: inserts and both delete directions must have
  * committed operations, and successful deletions must have been observed while insert workers were
- * active. Key choice is seeded; thread scheduling is not. Deterministic insert/delete interleavings
- * are covered by {@link AvlTreeExtremeDeleteInterleavingsTest}.</p>
+ * active. Key choice is seeded; thread scheduling is not. Deterministic insert/delete interleaving
+ * are covered by {@link AvlTreeExtremeDeleteInterleavingTest}.</p>
  */
 class AvlTreeExtremeDeleteStressTest {
 

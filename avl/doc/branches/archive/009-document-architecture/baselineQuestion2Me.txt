@@ -1,22 +1,20 @@
-sage mir
-a.) wie der insert-repair-pfad durch den baum läuft
-b.) was die abbruchbedingungen für repair sind
-c.) wie am knoten insert vrs repair/balance priorisiert ist
+Tell me:
+a.) how the insert-repair path moves through the tree
+b.) what the repair termination conditions are
+c.) how insert is prioritized against repair/balance at a node
 
-Kontext: Alles
+Context: everything
 
 --------------------------------------------------------
 
-a) insert läuft von oben nach unten, tiefer in den binärbaum. die richtung wird durch vergleich des keys bestimmt:
-linkes kind ist kleiner, rechtes kind größer. wenn ein blatt mit gleichem key vorhanden ist wird der
- wert des blattes geupdatet oder ersetzt. wenn das kind nicht vorhanden ist, bedeutet dies dass der
- key im baum noch nicht vorhanden ist. dann wird ein neues blatt angelegt. die elternknoten des blattes
-  haben nun eine neue höhe, dies wird durch die reparatur-operation von unten nach oben propagiert.
-  wenn dabei festgestellt wird, dass ein knoten unbalanciert ist, wird durch rotation rebalanciert.
+a) Insert proceeds from the top down into the binary tree. The direction is determined by comparing keys:
+the left child is smaller and the right child is larger. If a leaf with the same key exists, its
+value is updated or replaced. If the child does not exist, the key is not yet in the tree, so a new
+leaf is created. The leaf's ancestors now have a new height, which is propagated from the bottom up
+by the repair operation. If a node is found to be unbalanced, it is rebalanced by rotation.
 
-b) Um ehrlich zu sein, kenne ich sie nicht präzise. Ursprünglich reichte es aus, zu prüfen, ob die
-höhe des elternknotens gleich bleibt. Wenn ja, dann abbruch. War der knoten nicht mehr balanciert,
-wurde erst rebalanciert und dann auch repaire abgebrochen (höhe des elternknotens bleibt ja durch
-rebalancieren gleich)
+b) To be honest, I do not know the conditions precisely. Originally, it was enough to check whether
+the parent's height stayed the same. If so, repair stopped. If the node was no longer balanced,
+it was rebalanced and repair then stopped as well (the parent's height remains unchanged after rebalancing).
 
-c) repair/balance hat vorrang vor insert. insert lockt nicht. insert muss retry machen.
+c) Repair/balance has priority over insert. Insert does not lock; it must retry.

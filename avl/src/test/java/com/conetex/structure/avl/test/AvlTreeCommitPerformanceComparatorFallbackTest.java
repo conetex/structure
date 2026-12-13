@@ -1,6 +1,6 @@
 package com.conetex.structure.avl.test;
 
-import com.conetex.structure.avl.benchmark.AvlTreeCommitsPerformanceComparator;
+import com.conetex.structure.avl.benchmark.AvlTreeCommitsPerformanceComparatorTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -20,7 +20,7 @@ class AvlTreeCommitPerformanceComparatorFallbackTest {
         try {
             System.setProperty("benchmark.measurementIterations", "1");
             System.clearProperty("benchmark.scenarios");
-            AvlTreeCommitsPerformanceComparator benchmark = new AvlTreeCommitsPerformanceComparator();
+            AvlTreeCommitsPerformanceComparatorTest benchmark = new AvlTreeCommitsPerformanceComparatorTest();
             benchmark.runTraversalStateBenchmark();
 
             System.setProperty("benchmark.scenarios", "  ");
@@ -30,7 +30,7 @@ class AvlTreeCommitPerformanceComparatorFallbackTest {
             assertThrows(IllegalArgumentException.class, benchmark::runTraversalStateBenchmark);
 
             System.clearProperty("benchmark.scenarios");
-            assertThrows(IllegalArgumentException.class, () -> AvlTreeCommitsPerformanceComparator.main(new String[0]));
+            assertThrows(IllegalArgumentException.class, () -> AvlTreeCommitsPerformanceComparatorTest.main(new String[0]));
         } finally {
             restoreProperty("benchmark.scenarios", oldScenarios);
             restoreProperty("benchmark.measurementIterations", oldIterations);

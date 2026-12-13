@@ -23,27 +23,27 @@ scenario=single-create operation=insert-or-replace threads=1 keyRange=48000000 p
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 680,412.037 | 650,512.626 | 138,816.596 | 20.40% | 534,086.269 | 997,527.895 | 24.217 | +/-116,072.020 | 0.00% | baseline/noisy |
-| `[02] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 606,945.914 | 589,203.433 | 75,401.474 | 12.42% | 533,026.292 | 748,896.732 | 26.691 | +/-63,047.227 | -10.80% | inconclusive/noisy |
-| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 689,105.883 | 620,146.008 | 241,309.344 | 35.02% | 503,252.432 | 1,273,620.050 | 24.858 | +/-201,771.717 | 1.28% | inconclusive/noisy |
-| `[04] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 743,947.400 | 665,797.974 | 259,337.344 | 34.86% | 548,798.570 | 1,363,317.444 | 23.059 | +/-216,845.898 | 9.34% | inconclusive/noisy |
+|                                                                                                        Commit | n |  Mean ops/s |      Median |      StdDev |     CV |         Min |           Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------------------------------:|--:|------------:|------------:|------------:|-------:|------------:|--------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 680,412.037 | 650,512.626 | 138,816.596 | 20.40% | 534,086.269 |   997,527.895 |   24.217 | +/-116,072.020 |       0.00% |                baseline/noisy |
+|           `[02] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 606,945.914 | 589,203.433 |  75,401.474 | 12.42% | 533,026.292 |   748,896.732 |   26.691 |  +/-63,047.227 |     -10.80% |            inconclusive/noisy |
+| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 689,105.883 | 620,146.008 | 241,309.344 | 35.02% | 503,252.432 | 1,273,620.050 |   24.858 | +/-201,771.717 |       1.28% |            inconclusive/noisy |
+|           `[04] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 743,947.400 | 665,797.974 | 259,337.344 | 34.86% | 548,798.570 | 1,363,317.444 |   23.059 | +/-216,845.898 |       9.34% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | -9.22% | -10.33% | 12.52 pp | [-19.69%, 1.25%] | 1 / 7 / 0 | inconclusive |
-| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | -0.15% | -1.29% | 14.77 pp | [-12.50%, 12.20%] | 4 / 4 / 0 | inconclusive |
-| `[04] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 7.41% | 3.52% | 13.52 pp | [-3.89%, 18.71%] | 6 / 2 / 0 | inconclusive |
+|                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+|           `[02] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` |     8 |          -9.22% |           -10.33% |          12.52 pp |  [-19.69%, 1.25%] |                  1 / 7 / 0 | inconclusive |
+| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` |     8 |          -0.15% |            -1.29% |          14.77 pp | [-12.50%, 12.20%] |                  4 / 4 / 0 | inconclusive |
+|           `[04] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` |     8 |           7.41% |             3.52% |          13.52 pp |  [-3.89%, 18.71%] |                  6 / 2 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] f811cea8ba317ab885a79bb05d69935019ed416d" [679704.426, 650156.471, 650706.948, 997527.895, 534086.269, 581193.004, 650318.304, 699602.981]
     line "B [02] d18efe063aa1210ce9119127db589d9310af9d03" [533026.292, 543419.085, 551441.017, 748896.732, 600415.914, 577990.951, 615215.97, 685161.35]
     line "C [03] f811cea8ba317ab885a79bb05d69935019ed416d" [647998.864, 663675.165, 503252.432, 1273620.05, 574310.661, 609697.877, 613740.235, 626551.78]
@@ -54,27 +54,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 403,165.486 | 410,823.316 | 38,906.569 | 9.65% | 320,081.038 | 445,580.354 | 15.029 | +/-24,720.221 | 0.00% | baseline/noisy |
-| `[02] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 398,265.635 | 406,726.323 | 30,376.457 | 7.63% | 320,844.974 | 436,531.334 | 15.156 | +/-19,300.410 | -1.22% | equivalent/noisy |
-| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 405,734.887 | 409,410.331 | 27,661.181 | 6.82% | 353,870.482 | 444,233.631 | 14.854 | +/-17,575.194 | 0.64% | inconclusive/noisy |
-| `[04] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 412,132.361 | 409,913.315 | 13,286.310 | 3.22% | 392,208.732 | 439,844.927 | 14.572 | +/-8,441.776 | 2.22% | inconclusive/noisy |
+|                                                                                                        Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 403,165.486 | 410,823.316 | 38,906.569 | 9.65% | 320,081.038 | 445,580.354 |   15.029 | +/-24,720.221 |       0.00% |                baseline/noisy |
+|           `[02] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 398,265.635 | 406,726.323 | 30,376.457 | 7.63% | 320,844.974 | 436,531.334 |   15.156 | +/-19,300.410 |      -1.22% |              equivalent/noisy |
+| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 405,734.887 | 409,410.331 | 27,661.181 | 6.82% | 353,870.482 | 444,233.631 |   14.854 | +/-17,575.194 |       0.64% |            inconclusive/noisy |
+|           `[04] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 412,132.361 | 409,913.315 | 13,286.310 | 3.22% | 392,208.732 | 439,844.927 |   14.572 |  +/-8,441.776 |       2.22% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | -0.90% | -1.39% | 5.63 pp | [-4.47%, 2.68%] | 3 / 9 / 0 | equivalent |
-| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 1.25% | 0.64% | 9.24 pp | [-4.62%, 7.12%] | 7 / 5 / 0 | inconclusive |
-| `[04] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 3.13% | -0.97% | 10.87 pp | [-3.78%, 10.03%] | 4 / 8 / 0 | inconclusive |
+|                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-------------:|
+|           `[02] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` |    12 |          -0.90% |            -1.39% |           5.63 pp |  [-4.47%, 2.68%] |                  3 / 9 / 0 |   equivalent |
+| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` |    12 |           1.25% |             0.64% |           9.24 pp |  [-4.62%, 7.12%] |                  7 / 5 / 0 | inconclusive |
+|           `[04] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` |    12 |           3.13% |            -0.97% |          10.87 pp | [-3.78%, 10.03%] |                  4 / 8 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] f811cea8ba317ab885a79bb05d69935019ed416d" [320081.038, 406799.982, 412719.73, 401227.365, 415557.276, 427086.522, 420927.609, 407121.292, 408926.902, 330482.174, 441475.593, 445580.354]
     line "B [02] d18efe063aa1210ce9119127db589d9310af9d03" [320844.974, 397380.2, 402118.545, 387904.624, 411334.1, 423216.954, 413908.573, 419813.442, 377084.353, 377352.192, 436531.334, 411698.326]
     line "C [03] f811cea8ba317ab885a79bb05d69935019ed416d" [353870.482, 380284.555, 408141.498, 406253.261, 365044.879, 402605.029, 423669.688, 410679.164, 419257.213, 412250.001, 444233.631, 442529.247]

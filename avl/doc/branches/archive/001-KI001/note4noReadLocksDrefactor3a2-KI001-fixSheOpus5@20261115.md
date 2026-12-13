@@ -132,10 +132,10 @@ Before the move, both checks were performed unlocked in
 how often the unlocked precheck reported "valid" while the node was already
 invalid by the time its lock was acquired — per run of 128,000 inserts:
 
-| Check | Hits per run |
-|---|---|
-| inner grandchild | 10–50 |
-| heavy child | 0–10, median 2–3 |
+| Check            | Hits per run     |
+|------------------|------------------|
+| inner grandchild | 10–50            |
+| heavy child      | 0–10, median 2–3 |
 
 For the heavy child roughly 40 % of those were stale height with correct
 balance only — hence restricting that check to balance.
@@ -185,14 +185,6 @@ These corrections belong in the known-issue document.
 
 ## 6. Performance
 
-### Topic1TraversalStateBenchmark
-
-<INSERT MEASUREMENTS>
-
-### AvlTreePerformanceTest
-
-<INSERT MEASUREMENTS>
-
 ### Assessment of direction suppression
 
 Four runs per variant showed alternating signs, including the single-threaded
@@ -222,10 +214,6 @@ prefill) showed −19 % for the variant without suppression in Topic1 S3, but on
   characterized the window between a direction-suppressed attempt and the
   unrestricted retry; that window no longer exists. Remaining content is covered
   by `foreignRotationCanMoveAndBalanceSelectedOuterParentBeforePausedRepairResumes`.
-
-### Renamed tests
-
-<INSERT LIST>
 
 ### Recurring repair patterns
 
@@ -357,8 +345,8 @@ height 2. Those were measurement artifacts, not defects.
 3. `AvlTreeConcurrentInsertRotationInterleavingTest` — complete
 4. `a1_concurrentMapInsertSharedQueueHighParallelFastMulti3`, repeated
 5. `b_concurrentMapInsertKeepsAllKeys`, `bc_concurrentMapSizeInvariants`
-6. `Topic1TraversalStateBenchmark`, paired against the previous state
-7. `AvlTreeImplementationsPerformance`
+6. `Topic1TraversalStateBenchmarkTest`, paired against the previous state
+7. `AvlTreeImplementationsPerformanceTest`
 
 Useful commands:
 

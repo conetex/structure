@@ -9,13 +9,13 @@
 
 The failed experiment did not fail because stopping early is impossible. It failed because repair lost obligations: some paths wrote a height or child pointer without passing the obligation to the node's parent. The unconditional ascent to the root had masked these leaks.
 
-| Leak | Where the obligation was lost | Fix |
-|---|---|---|
-| L1 | second-child publication corrected the target height without starting repair | repair starts whenever the target height changes (`4782200`) |
-| L2 | `rebalanceWithLockedChildren` wrote `current.height` before descending to an invalid rotation input | height is written only on the no-rotation path (`4782200`) |
-| L3 | rotation followed by a retry of `current`: the outer parent stays unchecked | run is marked *deferred* (`c4e88bb`) |
-| L4 | descent to the pivot: the later stop checks only the pivot's parent, not the postponed `current` | run is marked *deferred* (`c4e88bb`) |
-| L5 | continuation to the new local root after a rotation | stop requires *ascended* (`c4e88bb`) |
+| Leak | Where the obligation was lost                                                                       | Fix                                                          |
+|------|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| L1   | second-child publication corrected the target height without starting repair                        | repair starts whenever the target height changes (`4782200`) |
+| L2   | `rebalanceWithLockedChildren` wrote `current.height` before descending to an invalid rotation input | height is written only on the no-rotation path (`4782200`)   |
+| L3   | rotation followed by a retry of `current`: the outer parent stays unchecked                         | run is marked *deferred* (`c4e88bb`)                         |
+| L4   | descent to the pivot: the later stop checks only the pivot's parent, not the postponed `current`    | run is marked *deferred* (`c4e88bb`)                         |
+| L5   | continuation to the new local root after a rotation                                                 | stop requires *ascended* (`c4e88bb`)                         |
 
 **Termination rule** (`rebalanceRepairWithWriteLocksImpl`): A run stops at a node that is consistent and unchanged only if all of these hold:
 

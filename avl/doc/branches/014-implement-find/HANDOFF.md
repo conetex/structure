@@ -28,15 +28,15 @@
 - `src/test/java/module-info.java`: fixed so the test module path starts. `mvn clean test` previously failed with `InvalidModuleDescriptorException: Package com.conetex.structure.avl not found in module`.
 - Harness classes renamed:
 
-  | Old | New |
-  |---|---|
-  | `AvlTreeScenario` | `AvlTreeCommitsPerformanceComparator` |
-  | `AvlTreePerformanceTest` | `AvlTreeImplementationsPerformance` |
-  | `AvlTreeScenarioTest` | `AvlTreeCommitPerformanceComparatorTest` |
+  | Old                           | New                                              |
+  |-------------------------------|--------------------------------------------------|
+  | `AvlTreeScenario`             | `AvlTreeCommitsPerformanceComparatorTest`        |
+  | `AvlTreePerformanceTest`      | `AvlTreeImplementationsPerformanceTest`          |
+  | `AvlTreeScenarioTest`         | `AvlTreeCommitPerformanceComparatorTest`         |
   | `AvlTreeScenarioFallbackTest` | `AvlTreeCommitPerformanceComparatorFallbackTest` |
 
 - `../../../benchmark-commits` and `../../../avl/benchmark-commits` use the new names.
-- `AvlTreeConcurrencyRotationAnalyse` and `AvlTreeCommitsPerformanceComparator` / `AvlTreeImplementationsPerformance` are only run on explicit request (system properties `analysis.rotation`, `benchmark.performance`, `benchmark.scenarios`); a plain `mvn test` skips them. German comments and one output label in these files were translated.
+- `AvlTreeConcurrencyRotationAnalyseTest` and `AvlTreeCommitsPerformanceComparatorTest` / `AvlTreeImplementationsPerformanceTest` are only run on explicit request (system properties `analysis.rotation`, `benchmark.implementations`, `benchmark.scenarios`); a plain `mvn test` skips them. German comments and one output label in these files were translated.
 
 ### Documentation
 

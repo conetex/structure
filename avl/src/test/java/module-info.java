@@ -9,6 +9,9 @@ module com.conetex.structure.avl.test {
     opens com.conetex.structure.avl.test
             to org.junit.platform.commons, org.junit.jupiter.api;
 
+    opens com.conetex.structure.avl.test.stress
+            to org.junit.platform.commons, org.junit.jupiter.api;
+
     opens com.conetex.structure.avl.analysis
             to org.junit.platform.commons, org.junit.jupiter.api;
 

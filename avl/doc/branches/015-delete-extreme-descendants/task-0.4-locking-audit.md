@@ -46,7 +46,7 @@ Let `C` be a repair cursor and `P` its live parent. A second extreme-descendant 
 - set `C.parent = null` before releasing `C`;
 - start repair at `P` after releasing the mutation locks.
 
-There are two relevant interleavings:
+There are two relevant interleaving:
 
 **Repair wins the locks first.** The old repair owns `P` and `C`, completes its local iteration, and releases both. The delete waits, then revalidates the extreme path and commits. The old repair may have selected an ancestor, may be retrying `C`, or (when the one-child candidate's child is an invalid rotation input) may have selected a node in the surviving child subtree. The delete must not assume which case occurred: it revalidates the current path under its locks. If the old cursor is the candidate `C` and the delete later retires it, the delete's own repair at `P` takes over; if the cursor is in the surviving subtree, it remains live and its parent-link validation/retry follows the transplanted root's new parent. Both runs serialize through the existing node locks.
 

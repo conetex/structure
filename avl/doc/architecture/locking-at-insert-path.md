@@ -86,16 +86,16 @@ Parent/current remain stable-owned while repair calculates continuation, includi
 
 ## Ownership map
 
-| Work | Mechanism |
-|---|---|
-| Value update | `nodeValueLock` |
-| Repair contention damping | `synchronized(parent/current/descendants)` |
-| Stable repair view | `lockStructureStable()` |
-| Publication | `lockStructureStable()` + mark around the pointer write |
-| Mutation visibility | `structureVersion` parity, odd only during pointer writes (I2) |
-| Rotation descendants | stable structure ownership; marked only if their pointers change |
-| Optimistic search | validation only |
-| Test support | `lockStructureWrite()` (no production caller) |
+| Work                      | Mechanism                                                        |
+|---------------------------|------------------------------------------------------------------|
+| Value update              | `nodeValueLock`                                                  |
+| Repair contention damping | `synchronized(parent/current/descendants)`                       |
+| Stable repair view        | `lockStructureStable()`                                          |
+| Publication               | `lockStructureStable()` + mark around the pointer write          |
+| Mutation visibility       | `structureVersion` parity, odd only during pointer writes (I2)   |
+| Rotation descendants      | stable structure ownership; marked only if their pointers change |
+| Optimistic search         | validation only                                                  |
+| Test support              | `lockStructureWrite()` (no production caller)                    |
 
 ## Final insert-path conclusion
 

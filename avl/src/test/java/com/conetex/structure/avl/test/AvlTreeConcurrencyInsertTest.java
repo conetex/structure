@@ -15,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class AvlTreeConcurrencyInsertTest {
 
     /*
-    TODO wir brauchen test, bei denen sich die threads keys-ranges teilen
-    wir brauchen tests bei denen die verzögerung zufälliger ist
+    TODO: add tests where threads share key ranges
+    TODO: add tests with more randomized delays
      */
 
 
@@ -127,12 +127,8 @@ public class AvlTreeConcurrencyInsertTest {
         Set<Integer> benchmark = Collections.synchronizedSet(new TreeSet<>());
 
         final AvlMap<Integer, String> map = new InstrumentedAvlTreeSupport.TestMap<>();
-        //int numThreads = 64;
-        //int keysPerThread = 6400; // Jeder Thread bearbeitet 2000 Keys
         int numThreads = 128;
-        int keysPerThread = 1000; // Jeder Thread bearbeitet 2000 Keys
-        //int numThreads = 4;
-        //int keysPerThread = 3200; // Jeder Thread bearbeitet 2000 Keys
+        int keysPerThread = 1000; // Each thread processes 2000 keys
 
         ExecutorService executor = Executors.newFixedThreadPool(numThreads);
 
@@ -152,17 +148,13 @@ public class AvlTreeConcurrencyInsertTest {
                 int startKey = threadId * keysPerThread;
                 int endKey = startKey + keysPerThread;
                 try {
-                    // 1. Phase: Massives paralleles Einfügen
+                    // 1. Phase: Massive parallel insertion
                     for (int k = startKey; k < endKey; k++) {
                         map.insertIntoTree(k, threadId + "-value-" + k);
                     }
 
-                    // 2. Phase: Paralleles Löschen von exakt der Hälfte der Keys (alle geraden)
-                    //for (int k = startKey; k < endKey; k++) {
-                    //    if (k % 2 == 0) {
-                    //        map.deleteFromTree(k);
-                    //    }
-                    //}
+                    // Phase 2: concurrently delete exactly half of the keys (all even keys)
+
                     doneThreads.add(threadId);
                 } catch (Throwable e) {
                     System.err.println("Thread " + threadId + " crashed: " + e);
@@ -171,22 +163,19 @@ public class AvlTreeConcurrencyInsertTest {
             });
         }
 
-        // Threads abwarten (Quiescence)
+        // Wait for threads to finish (quiescence)
         boolean finished = ExecutorTestSupport.shutdownAndAwaitTermination(executor, 360, TimeUnit.SECONDS);
         System.out.println("concurrentMapSizeInvariants insert done");
-        assertTrue(finished, "Der AvlMap-Concurrency-Test lief in ein Timeout!");
+        assertTrue(finished, "The AvlMap concurrency test timed out!");
 
         if(doneThreads.size() != numThreads){
             System.err.println("missing threads done");
-        };
+        }
         assertEquals(numThreads, doneThreads.size(), "threads missing in doneThreads set");
 
-        // Berechnung der exakt erwarteten überlebenden Knoten:
-        // Da jeder Thread genau die Hälfte seiner Keys löscht (nur ungerade bleiben),
-        // überleben pro Thread exakt (keysPerThread / 2) Elemente.
-        int expectedSize = numThreads * (keysPerThread / 2);
-
-
+        // Calculate the exact expected number of surviving nodes:
+        // Each thread deletes exactly half of its keys (only odd keys remain),
+        // so exactly (keysPerThread / 2) elements survive per thread.
 
         int avlMapSize = map.size();
         Set<Integer> aSet = new TreeSet<>();
@@ -211,46 +200,40 @@ public class AvlTreeConcurrencyInsertTest {
                 System.err.print("missing " + key);
 
                 if(aSet.contains(key)){
-                    System.err.print(" ... is aber da " + key + " ");
+                    System.err.print(" ... is present here: " + key + " ");
 
                     for (AvlTree.Entry<Integer, String> current : map) {
                         if(current.key().equals(key)){
-                            System.err.print("... schau " + current.key() + " ");
+                            System.err.print("... look " + current.key() + " ");
                             break;
                         }
                     }
 
                 }
                 System.err.println();
-            };
+            }
         }
 
         AvlTreeValidator.validateNode(map.getRoot(), null, null, false);
 
-        // Kriterium 2: Ist der Baum trotz des Chaos sauber sortiert und balanciert?
+        // Criterion 2: is the tree correctly ordered and balanced despite the concurrent workload?
         int height = AvlTreeValidator.validateTree(map);
 
 
-//        assertEquals(expectedSize,avlMapSize, "Die Anzahl der überlebenden Knoten in der AvlMap ist falsch!");
+//        assertEquals(expectedSize,avlMapSize, "The number of surviving nodes in the AvlMap is incorrect!");
 //48000 != 95998 we are not like benchmark
 //96000 != 190749 we are not like benchmark
-        System.out.println("=== AvlMap Concurrency Test bestanden ===");
-        System.out.println("Überlebende Knoten: " + map.size());
-        System.out.println("Finale Baumhöhe:    " + height);
+        System.out.println("=== AvlMap concurrency test passed ===");
+        System.out.println("Surviving nodes: " + map.size());
+        System.out.println("Final tree height:   " + height);
     }
 
-
-
-
-    //@Test its slow as expected
-    void sequentialRoundRobinInsertKeepsAllKeysSlow() {
-        sequentialRoundRobinInsertKeepsAllKeys(25_000L);
-    }
     @Test
     void sequentialRoundRobinInsertKeepsAllKeysFast() {
         sequentialRoundRobinInsertKeepsAllKeys(0L);
     }
-    void sequentialRoundRobinInsertKeepsAllKeys(long l) {
+
+    public static void sequentialRoundRobinInsertKeepsAllKeys(long l) {
         AvlMap<Integer, String> map = new InstrumentedAvlTreeSupport.TestMap<>();
         int numThreads = 128;
         int keysPerThread = 1000;
@@ -292,8 +275,6 @@ public class AvlTreeConcurrencyInsertTest {
         int numThreads = 128;
         int keysPerThread = 1000;
 
-        //int numThreads = 2;
-        //int keysPerThread = 64;
 
         ExecutorService executor = Executors.newFixedThreadPool(numThreads);
         for (int threadId = 0; threadId < numThreads; threadId++) {
@@ -305,7 +286,7 @@ public class AvlTreeConcurrencyInsertTest {
                     try {
                         map.insertIntoTree(key, id + "-value-" + key);
                     } catch (Exception e) {
-                        System.err.println("catched Exception e " + e.getMessage());
+                        System.err.println("caught Exception e " + e.getMessage());
                     }
                     //System.out.println("inserted " + id + " " + key);
                 }
@@ -385,92 +366,8 @@ public class AvlTreeConcurrencyInsertTest {
 
     }
 
-    @Test
-    void concurrentMapInsertWithSlowValueFactoryKeepsAllKeysAndNeverUpdates() throws InterruptedException {
-        final Set<Integer> doneThreads = Collections.synchronizedSet(new TreeSet<>());
-        final List<Throwable> failures = Collections.synchronizedList(new ArrayList<>());
-        final AvlMap<Integer, String> map = new InstrumentedAvlTreeSupport.TestMap<>();
 
-        int numThreads = 128;
-        int keysPerThread = 1000;
-
-        ExecutorService executor = Executors.newFixedThreadPool(numThreads);
-        for (int threadId = 0; threadId < numThreads; threadId++) {
-            final int id = threadId;
-            executor.submit(() -> {
-                try {
-                    int startKey = id * keysPerThread;
-                    int endKey = startKey + keysPerThread;
-                    for (int key = startKey; key < endKey; key++) {
-                        final int keyToInsert = key;
-                        map.insertIntoTree(
-                                keyToInsert,
-                                () -> {
-                                    java.util.concurrent.locks.LockSupport.parkNanos(25_000L);
-                                    return id + "-value-" + keyToInsert;
-                                    //return id + "(" + keyToInsert + "):" + lr;
-                                    //return lr;
-                                },
-                                existing -> {
-                                    throw new AssertionError("duplicate/update path for unique key " + keyToInsert + ": " + existing);
-                                }
-                        );
-                    }
-                    doneThreads.add(id);
-                }
-                catch (Throwable failure) {
-                    System.err.println("failure: " + failure.getMessage());
-                    failures.add(failure);
-                }
-            });
-        }
-
-        assertTrue(ExecutorTestSupport.shutdownAndAwaitTermination(executor, 360, TimeUnit.SECONDS),
-                "AvlTree slow-factory trap test timed out; workers remain active after cancellation");
-
-        System.out.println("concurrentMapInsertWithSlowValueFactoryKeepsAllKeysAndNeverUpdates insert done");
-
-        assertTrue(failures.isEmpty(), () -> "unexpected failure during slow-factory unique inserts: " + failures.get(0));
-        assertEquals(numThreads, doneThreads.size(), "worker thread did not finish cleanly");
-
-        int expectedSize = numThreads * keysPerThread;
-        assertEquals(expectedSize, map.size(), "AvlTree lost or duplicated keys");
-
-        System.err.println();
-        for (int key = 0; key < expectedSize; key++) {
-            if (map.findInTree(key) == null){
-                System.err.print("mfr missing " + key);
-                //List<AvlTree.Node<Integer, String>> list = new LinkedList<>();
-                int finalKey = key;
-                map.inOrder(
-                    map.getRoot(),
-                    key,
-                    (current)->{
-                        if(! current.key.equals(finalKey)){
-                            System.err.println("... this is dead code ...");
-                        }
-                    }
-                );
-                /*for (AvlTree.Entry<Integer, String> current : map) {
-                    //list.add(current.n());
-                    if(current.key().equals(key)){
-                        System.err.println("... aber da - schau \n" + current.key() + " " + current.value() + " " + current.n());
-                        break;
-                    }
-                }*/
-                System.err.println();
-            }
-        }
-        for (int key = 0; key < expectedSize; key++) {
-            assertNotNull(map.findInTree(key), "mfr missing " + key);
-        }
-
-        AvlTreeValidator.validateNode(map.getRoot(), null, null, false);
-        AvlTreeValidator.validateTree(map);
-
-    }
-
-    void concurrentMapInsertPerf(int numThreads,  int keysPerThread, long parkNanos) throws InterruptedException {
+    public static void concurrentMapInsertPerf(int numThreads,  int keysPerThread, long parkNanos) throws InterruptedException {
         final Set<Integer> doneThreads = Collections.synchronizedSet(new TreeSet<>());
         final List<Throwable> failures = Collections.synchronizedList(new ArrayList<>());
         final AvlMap<Integer, String> map = new InstrumentedAvlTreeSupport.TestMap<>();
@@ -523,7 +420,7 @@ public class AvlTreeConcurrencyInsertTest {
                 System.err.print("mfr missing " + key);
                 for (AvlTree.Entry<Integer, String> current : map) {
                     if(current.key().equals(key)){
-                        System.err.print("... aber da - schau 1 " + current.key() + " " + ((AvlTree.Node)current).height() + " ");
+                        System.err.print("... present here - see 1 " + current.key() + " " + ((AvlTree.Node<?,?>)current).height() + " ");
                         break;
                     }
                 }
@@ -539,10 +436,6 @@ public class AvlTreeConcurrencyInsertTest {
 
     }
 
-    @Test
-    void concurrentMapInsertPerfHighParallelSpeed99MoreKeysBenchmark() throws InterruptedException {
-        concurrentMapInsertPerf(128, 1000, 25_000L);
-    }
 
     @Test
     void ba_concurrentMapInsertPerfHighParallelSpeed0MoreKeysBenchmark() throws InterruptedException {
@@ -566,39 +459,9 @@ public class AvlTreeConcurrencyInsertTest {
         concurrentMapInsertPerf(128, 200, 0L);
     }
 
-    //@Test
-    void concurrentMapInsertPerfMediumParallelSpeed4() throws InterruptedException {
-        concurrentMapInsertPerf(16,  1600, 2_500_000L);
-    }
-
-    //@Test
-    void concurrentMapInsertPerfMediumParallelSpeed3() throws InterruptedException {
-        concurrentMapInsertPerf(16,  1600, 250_000L);
-    }
-
-    @Test
-    void concurrentMapInsertPerfMediumParallelSpeed2() throws InterruptedException {
-        concurrentMapInsertPerf(16,  1600, 25_000L);
-    }
-
     @Test
     void b_concurrentMapInsertPerfMediumParallelSpeed1() throws InterruptedException {
         concurrentMapInsertPerf(16,  1600, 0L);
-    }
-
-    //@Test runs to long, but thats expected
-    void concurrentMapInsertPerfNoParallelSpeed4() throws InterruptedException {
-        concurrentMapInsertPerf(1, 25600, 2_500_000L);
-    }
-
-    //@Test runs to long, but thats expected
-    void concurrentMapInsertPerfNoParallelSpeed3() throws InterruptedException {
-        concurrentMapInsertPerf(1, 25600, 250_000L);
-    }
-
-    //@Test runs to long, but thats expected
-    void concurrentMapInsertPerfNoParallelSpeed2() throws InterruptedException {
-        concurrentMapInsertPerf(1, 25600, 25_000L);
     }
 
     @Test
@@ -606,7 +469,7 @@ public class AvlTreeConcurrencyInsertTest {
         concurrentMapInsertPerf(1, 25600, 0L);
     }
 
-    void concurrentMapInsertAlternatingWaitPerf(int numThreads, int keysPerThread, long longParkNanos, long shortParkNanos) throws InterruptedException {
+    public static void concurrentMapInsertAlternatingWaitPerf(int numThreads, int keysPerThread, long longParkNanos, long shortParkNanos) throws InterruptedException {
         final Set<Integer> doneThreads = Collections.synchronizedSet(new TreeSet<>());
         final List<Throwable> failures = Collections.synchronizedList(new ArrayList<>());
         final AvlMap<Integer, String> map = new InstrumentedAvlTreeSupport.TestMap<>();
@@ -620,7 +483,7 @@ public class AvlTreeConcurrencyInsertTest {
                     int endKey = startKey + keysPerThread;
                     for (int key = startKey; key < endKey; key++) {
                         final int keyToInsert = key;
-                        // Wechsel zwischen langer und kurzer Wartezeit für jeden Key
+                        // Alternate between a long and short wait for each key
                         final long parkNanos = ((keyToInsert % 2) == 0) ? longParkNanos : shortParkNanos;
 
                         map.insertIntoTree(
@@ -662,7 +525,7 @@ public class AvlTreeConcurrencyInsertTest {
                 System.err.print("alternating missing " + key);
                 for (AvlTree.Entry<Integer, String> current : map) {
                     if(current.key().equals(key)){
-                        System.err.print("... aber da - schau 2 " + current.key() + " " + ((AvlTree.Node)current).height() + " ");
+                        System.err.print("... but there—look 2 " + current.key() + " " + ((AvlTree.Node<?,?>)current).height() + " ");
                         break;
                     }
                 }
@@ -678,22 +541,7 @@ public class AvlTreeConcurrencyInsertTest {
 
     }
 
-    // Test-Cases für alternating wait performance mit verschiedenen Konfigurationen
-
-    @Test
-    void concurrentMapInsertAlternatingWaitHighParallel() throws InterruptedException {
-        concurrentMapInsertAlternatingWaitPerf(128, 1000, 25_000L, 0L);
-    }
-
-    //@Test
-    void concurrentMapInsertAlternatingWaitHighParallelMediumDifference() throws InterruptedException {
-        concurrentMapInsertAlternatingWaitPerf(128, 1000, 25_000L, 5_000L);
-    }
-
-    @Test
-    void concurrentMapInsertAlternatingWaitMediumParallel() throws InterruptedException {
-        concurrentMapInsertAlternatingWaitPerf(16, 1600, 25_000L, 0L);
-    }
+    // Test cases for alternating-wait performance with different configurations
 
     @Test
     void concurrentMapInsertNoParallel() throws InterruptedException {
@@ -701,20 +549,20 @@ public class AvlTreeConcurrencyInsertTest {
     }
 
     /**
-     * Test mit gemeinsamer Key-Queue für maximale Parallelität im gleichen Teilbaum.
-     * Alle Threads holen sich Keys aus einer gemeinsamen, aufsteigend sortierten Queue.
-     * Die Insert-Operation wird mit parkNanos so verlangsamt, dass die Queue-Abarbeitung
-     * schneller voranschreitet als das Einfügen - dadurch entstehen echte Konflikte
-     * mehrerer Threads im gleichen Teilbaum.
+     * Test with a shared key queue to maximize parallelism in the same subtree.
+     * All threads fetch keys from a shared, ascending queue.
+     * The insert operation is slowed with parkNanos so the queue advances
+     * faster than insertion, creating real contention among multiple threads
+     * in the same subtree.
      */
-    void concurrentMapInsertSharedQueuePerf(int numThreads, int totalKeys, long longParkNanos, long shortParkNanos) throws InterruptedException {
+    public static void concurrentMapInsertSharedQueuePerf(int numThreads, int totalKeys, long longParkNanos, long shortParkNanos) throws InterruptedException {
         final Set<Integer> doneThreads = Collections.synchronizedSet(new TreeSet<>());
         final List<Throwable> failures = Collections.synchronizedList(new ArrayList<>());
         final AvlMap<Integer, String> map = new InstrumentedAvlTreeSupport.TestMap<>();
         RotationInvariantDetector detector = new RotationInvariantDetector();
         detector.install();
 
-        // Gemeinsame Queue mit aufsteigend sortierten Keys
+        // Shared queue of ascending keys
         final ConcurrentLinkedQueue<Integer> keyQueue = new ConcurrentLinkedQueue<>();
         for (int i = 0; i < totalKeys; i++) {
             keyQueue.offer(i);
@@ -728,7 +576,7 @@ public class AvlTreeConcurrencyInsertTest {
                     Integer keyToInsert;
                     while ((keyToInsert = keyQueue.poll()) != null) {
                         final int key = keyToInsert;
-                        // Wechsel zwischen langer und kurzer Wartezeit für jeden Key
+                        // Alternate between a long and short wait for each key
                         //final long parkNanos = ((keyToInsert % 2) == 0) ? longParkNanos : shortParkNanos;
                         map.insertIntoTree(
                                 key,
@@ -769,7 +617,7 @@ public class AvlTreeConcurrencyInsertTest {
                 System.err.print("sharedQueue missing " + key);
                 for (AvlTree.Entry<Integer, String> current : map) {
                     if(current.key().equals(key)){
-                        System.err.print("... aber da - schau 3 " + current.key() + " " + " ");
+                        System.err.print("... present here - see 3 " + current.key() + " " + " ");
                         break;
                     }
                 }
@@ -789,7 +637,7 @@ public class AvlTreeConcurrencyInsertTest {
 
     @Test
     void a1_concurrentMapInsertSharedQueueHighParallelFastMulti1() throws InterruptedException {
-        // Viele Threads, schnelle Inserts, maximale Parallelität im gleichen Teilbaum
+        // Many threads, fast inserts, maximum parallelism in the same subtree
         concurrentMapInsertSharedQueuePerf(8, 32000, 0L, 0L);
         concurrentMapInsertSharedQueuePerf(8, 32000, 0L, 0L);
         concurrentMapInsertSharedQueuePerf(8, 32000, 0L, 0L);
@@ -814,7 +662,7 @@ public class AvlTreeConcurrencyInsertTest {
 
     @Test
     void a1_concurrentMapInsertSharedQueueHighParallelFastMulti2() throws InterruptedException {
-        // Viele Threads, schnelle Inserts, maximale Parallelität im gleichen Teilbaum
+        // Many threads, fast inserts, maximum parallelism in the same subtree
         concurrentMapInsertSharedQueuePerf(32, 32000, 0L, 0L);
         concurrentMapInsertSharedQueuePerf(32, 32000, 0L, 0L);
         concurrentMapInsertSharedQueuePerf(32, 32000, 0L, 0L);
@@ -828,91 +676,17 @@ public class AvlTreeConcurrencyInsertTest {
         concurrentMapInsertSharedQueuePerf(32, 32000, 0L, 0L);
         concurrentMapInsertSharedQueuePerf(32, 32000, 0L, 0L);
         concurrentMapInsertSharedQueuePerf(32, 32000, 0L, 0L);
-    }
-
-    @Test
-    void a1_concurrentMapInsertSharedQueueHighParallelFastMulti3() throws InterruptedException {
-        // Viele Threads, schnelle Inserts, maximale Parallelität im gleichen Teilbaum
-        concurrentMapInsertSharedQueuePerf(64, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 64000, 0L, 0L);
-
-        concurrentMapInsertSharedQueuePerf(64, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 32000, 0L, 0L);
-
-        concurrentMapInsertSharedQueuePerf(64, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 16000, 0L, 0L);
-
-        concurrentMapInsertSharedQueuePerf(64, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(64, 8000, 0L, 0L);
-
-        concurrentMapInsertSharedQueuePerf(128, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 64000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 64000, 0L, 0L);
-
-        concurrentMapInsertSharedQueuePerf(128, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 32000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 32000, 0L, 0L);
-
-        concurrentMapInsertSharedQueuePerf(128, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 16000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 16000, 0L, 0L);
-
-        concurrentMapInsertSharedQueuePerf(128, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 8000, 0L, 0L);
-        concurrentMapInsertSharedQueuePerf(128, 8000, 0L, 0L);
-
-
     }
 
     @Test
     void a0_concurrentMapInsertSharedQueueHighParallelFast1() throws InterruptedException {
-        // Viele Threads, schnelle Inserts, maximale Parallelität im gleichen Teilbaum
+        // Many threads, fast inserts, maximum parallelism in the same subtree
         concurrentMapInsertSharedQueuePerf(128, 128000, 0L, 0L);
     }
 
     @Test
-    void a0_concurrentMapInsertSharedQueueHighParallelFast2() throws InterruptedException {
-        // Viele Threads, schnelle Inserts, maximale Parallelität im gleichen Teilbaum
-        concurrentMapInsertSharedQueuePerf(8, 8000, 1L, 0L);
-    }
-
-    //@Test
-    void a2_concurrentMapInsertSharedQueueHighParallelFast3() throws InterruptedException {
-        // Viele Threads, schnelle Inserts, maximale Parallelität im gleichen Teilbaum
-        concurrentMapInsertSharedQueuePerf(32, 16000, 1L, 0L);
-    }
-
-    @Test
     void a0_concurrentMapInsertSharedQueueMediumParallelSlow() throws InterruptedException {
-        // Medium Parallelität mit langsamen Inserts
+        // Medium parallelism with slow inserts
         concurrentMapInsertSharedQueuePerf(16, 3200, 24_000L, 0L);
     }
 
@@ -983,14 +757,12 @@ public class AvlTreeConcurrencyInsertTest {
     /**
      * Verifies that every rotation leaves each participating node with a stored
      * height consistent with its children.
-     *
      * Deliberately does NOT check balance. A single rotation may legitimately
      * leave a node at |balance| >= 2 if it started at >= 3; the repair loop
      * corrects this in a following iteration. No local predicate is currently
      * known that separates such legal intermediate states from the KI-AVL-001
      * failure class, which had a correct stored height but balance -2 and no
      * remaining repair responsible for it.
-     *
      * Checking inside the rotation is the only point where these values are
      * consistent under concurrency: a post-run validateTree() sees only those
      * violations that happen to survive until the end.
