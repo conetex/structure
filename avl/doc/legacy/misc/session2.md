@@ -1,10 +1,10 @@
-Ja — ich kann in diesem **Ask-Modus** keine Datei direkt im Workspace anlegen, aber ich kann dir den Inhalt als fertige Markdown-Datei geben. Du kannst ihn z.B. als
+Yes—in this **Ask mode** I cannot create a file directly in the workspace, but I can provide the content as a complete Markdown file. You can save it, for example, as
 
 ```text
 CONVERSATION_AVL_OPTIMIZATION.md
 ```
 
-oder
+or
 
 ```text
 AVL_CONCURRENCY_OPTIMIZATION_NOTES.md
@@ -21,17 +21,15 @@ Main file: `src/main/java/org/conetex/runtime/instrument/collection/AvlTree2mfr2
 
 ---
 
-## 1. Ausgangspunkt
+## 1. Starting point
 
-In dieser Conversation wurde die Concurrent-AVL-Implementierung in
+This conversation analyzed and incrementally optimized the concurrent AVL implementation in
 
 ```text
 AvlTree2mfr2.java
 ```
 
-analysiert und schrittweise optimiert.
-
-Im Zentrum standen insbesondere:
+The main focus was on:
 
 - `insertWithWriteLocks(...)`
 - `repairWithWriteLocks(...)`
@@ -39,35 +37,35 @@ Im Zentrum standen insbesondere:
 - `rebalanceAtLocked(...)`
 - `rebalanceLeftHeavyLocked(...)`
 - `rebalanceRightHeavyLocked(...)`
-- die Rotationsmethoden
+- the rotation methods
     - `rotateLeftLocked(...)`
     - `rotateRightLocked(...)`
     - `rotateLeftRightLocked(...)`
     - `rotateRightLeftLocked(...)`
 
-Ziel war es, eine korrekte und möglichst performante concurrent AVL-Insert-Implementierung zu entwickeln.
+The goal was to develop a correct and high-performance concurrent AVL insertion implementation.
 
 ---
 
-## 2. Zentrale AVL-Frage: Wann darf Repair abbrechen?
+## 2. Central AVL question: when may repair stop?
 
-Am Anfang stand die Beobachtung, dass der neue Lock-basierte Repair-Algorithmus nicht exakt dem ursprünglichen sequentiellen AVL-Algorithmus entsprach.
+The starting observation was that the new lock-based repair algorithm did not exactly match the original sequential AVL algorithm.
 
-Im klassischen sequentiellen AVL-Insert gilt:
+In classical sequential AVL insertion:
 
-1. Nach einem Insert ist höchstens eine einfache oder doppelte Rotation nötig.
-2. Wenn sich die Höhe eines Knotens beim Aufstieg nicht ändert, kann der Repair abbrechen.
-3. Nach einer Rotation kann der Repair ebenfalls abbrechen.
+1. After an insert, at most one single or double rotation is needed.
+2. If a node's height does not change while moving upward, repair may stop.
+3. Repair may also stop after a rotation.
 
-Die ursprüngliche Lock-Implementierung reparierte jedoch zu konservativ weiter nach oben.
+However, the original lock-based implementation continued repairing upward too conservatively.
 
 ---
 
-## 3. Problem: Concurrent Dirty States
+## 3. Problem: concurrent dirty states
 
-Es zeigte sich, dass klassische AVL-Early-Stop-Regeln unter Concurrency nicht direkt übernommen werden können.
+It became clear that classical AVL early-stop rules cannot be applied directly under concurrency.
 
-Ein wichtiger Fall:
+A key case:
 
 ```text
         P height = 8
@@ -76,109 +74,109 @@ Ein wichtiger Fall:
      h=5 h=7
 ```
 
-Hier kann `P.height == 8` korrekt sein, obwohl `P` nicht AVL-balanciert ist:
+Here, `P.height == 8` can be correct even though `P` is not AVL-balanced:
 
 ```text
 abs(5 - 7) == 2
 ```
 
-Das bedeutet:
+This means:
 
 ```java
 oldHeight == newHeight
 ```
 
-beweist nur, dass die gespeicherte Höhe gleich geblieben ist.
+only proves that the stored height has remained unchanged.
 
-Es beweist **nicht**, dass der Knoten AVL-balanciert ist.
+It does **not** prove that the node is AVL-balanced.
 
-Daher ist ein Abbruch allein wegen unveränderter Höhe in der concurrent Variante unsicher.
+Therefore, stopping solely because the height is unchanged is unsafe in the concurrent variant.
 
 ---
 
-## 4. `parentUnbalanced`-Ansatz
+## 4. The `parentUnbalanced` approach
 
-Zwischendurch wurde versucht, feinere Statusinformationen einzuführen:
+An attempt was made to introduce more detailed status information:
 
 - `ROTATED`
 - `HEIGHT_UNCHANGED`
 - `HEIGHT_INCREASED`
-- temporär auch Varianten mit `PARENT_UNBALANCED`
+- temporarily, variants with `PARENT_UNBALANCED` were also used
 
-Dazu wurde zeitweise ein Wrapper wie `RepairStep<K,V>` verwendet.
+For a time, a wrapper such as `RepairStep<K,V>` was used for this.
 
-Die Idee war, den Repair genauer steuern zu können.
+The idea was to control repair more precisely.
 
-Es zeigte sich aber:
+However, it became clear that:
 
-- `parentUnbalanced` prüft nur lokal den direkten Parent.
-- Wenn dort Dirty States möglich sind, können sie auch oberhalb des Parents existieren.
-- Damit löst ein lokaler `parentUnbalanced`-Status das Problem nicht vollständig.
+- `parentUnbalanced` checks only the direct parent locally.
+- If dirty states can occur there, they can also exist above that parent.
+- A local `parentUnbalanced` status therefore does not fully solve the problem.
 
-Der Ansatz wurde wieder entfernt.
+The approach was removed.
 
 ---
 
-## 5. Rückbau von `RepairStep<K,V>`
+## 5. Removing `RepairStep<K,V>`
 
-Der Wrapper `RepairStep<K,V>` wurde als unnötig erkannt.
+The `RepairStep<K,V>` wrapper was found to be unnecessary.
 
-Die Repair-Steuerung lässt sich einfacher direkt über den Rückgabewert ausdrücken:
+Repair control can be expressed more simply through the return value:
 
 ```java
 null
 ```
 
-bedeutet:
+b means:
 
 ```text
 Repair abbrechen
 ```
 
-Ein Node-Rückgabewert bedeutet:
+A returned node means:
 
 ```text
-Repair mit diesem Node fortsetzen
+continue repair with this node
 ```
 
-Aktuelle Semantik:
+Current semantics:
 
 ```java
 return null;
 ```
 
-nach einer Rotation bedeutet:
+after a rotation means:
 
 ```text
 Stop after rotation
 ```
 
-Das war wichtig, weil ein zwischenzeitliches Verhalten wie
+This mattered because intermediate behavior such as
 
 ```java
 return parent.isOverRoot() ? null : parent;
 ```
 
-nach Rotation fälschlich weiter nach oben reparieren konnte.
+could incorrectly continue repairing upward after a rotation.
 
-Nach Korrektur auf echten Abbruch nach Rotation wurde ein deutlicher Performancegewinn beobachtet:
+After correcting this to stop immediately after a rotation, a significant performance improvement was observed:
 
 ```text
-ca. 60% der vorherigen Laufzeit
+approximately 60% of the previous runtime
 ```
 
 ---
 
-## 6. Aktuelle Repair-Strategie
+## 6. Current repair strategy
 
-Die aktuell bevorzugte Strategie lautet:
+The currently preferred strategy is:
 
-1. Nach Rotation abbrechen.
-2. Nach Nicht-Rotation weiter nach oben reparieren.
-3. Kein Abbruch nur wegen unveränderter Höhe.
-4. Kein Repair starten, wenn ein neuer Knoten als Sibling zu einem bestehenden Child eingefügt wurde.
+1. Stop after a rotation.
+2. Continue repairing upward if no rotation occurred.
+3. Do not stop solely because the height is unchanged.
+4. Do not start repair if a new node is inserted as a sibling of an existing child.
 
-Der relevante Ablauf befindet sich in:
+The relevant flow is in:
 
 ```java
 private static <K extends Comparable<K>, V> void repairWithWriteLocks(Node<K, V> start)
@@ -190,7 +188,7 @@ und:
 private static <K extends Comparable<K>, V> Node<K, V> rebalanceOneLevelWithWriteLocks(Node<K, V> current)
 ```
 
-Wichtige Rückgabe aus `rebalanceOneLevelWithWriteLocks(...)`:
+Important return behavior from `rebalanceOneLevelWithWriteLocks(...)`:
 
 ```java
 if (rebalanceStatus == LocalRebalanceStatus.ROTATED) {
@@ -200,16 +198,14 @@ if (rebalanceStatus == LocalRebalanceStatus.ROTATED) {
 return (Node<K, V>) current.parent;
 ```
 
-Damit gilt:
-
-- `null` = abbrechen
-- Parent = weiter nach oben
+- `null` = stop
+- Parent = continue upward
 
 ---
 
-## 7. Warum Parent-Höhenvergleich nicht reicht
+## 7. Why comparing parent heights is insufficient
 
-Es wurde geprüft, ob man nach
+It was considered whether, after
 
 ```java
 parent.recalculateHeightLocked();
@@ -221,19 +217,19 @@ anhand von
 parentHeightOld == parent.height
 ```
 
-entscheiden kann, den Repair abzubrechen.
+one could decide to stop repair.
 
-Die konkrete Erklärung:
+The reason is:
 
 ```java
 rebalanceOneLevelWithWriteLocks(current)
 ```
 
-repariert den Knoten `current`.
+repairs the `current` node.
 
-Der `parent` wird danach zwar in seiner Höhe aktualisiert, aber nicht selbst rotiert.
+The height of `parent` is updated afterward, but `parent` itself is not rotated.
 
-Das heißt:
+That means:
 
 ```java
 parent.recalculateHeightLocked();
@@ -242,49 +238,49 @@ parent.recalculateHeightLocked();
 macht nur:
 
 ```text
-Höhe aktualisieren
+update the height
 ```
 
-aber nicht:
+but does not:
 
 ```text
-Balance prüfen und ggf. rotieren
+check the balance and rotate if necessary
 ```
 
-Deshalb kann `parent.height` unverändert bleiben, während `parent` trotzdem bereits AVL-invalid ist.
+Therefore, `parent.height` can remain unchanged even though `parent` is already AVL-invalid.
 
-Erst der nächste Loop mit:
+Only the next loop iteration with:
 
 ```java
 current = parent;
 ```
 
-ruft dann wirklich
+actually calls
 
 ```java
 rebalanceOneLevelWithWriteLocks(parent)
 ```
 
-auf und gibt diesem Parent die Chance, selbst rotiert zu werden.
+and gives that parent the opportunity to be rotated itself.
 
 ---
 
-## 8. Überflüssige Locks
+## 8. Unnecessary locks
 
-Es wurde erkannt, dass manche Locks nur für frühere Height/Early-Stop-Entscheidungen nötig waren.
+It was recognized that some locks were needed only for earlier height/early-stop decisions.
 
-Da die aktuelle Strategie nicht mehr auf `HEIGHT_UNCHANGED` / `HEIGHT_INCREASED` als Abbruchkriterium basiert, wurden echte zusätzliche Lock-Aufrufe reduziert.
+Since the current strategy no longer uses `HEIGHT_UNCHANGED` / `HEIGHT_INCREASED` as termination criteria, unnecessary lock calls were reduced.
 
-Wichtig:
+Important:
 
-- `recalculateHeightLocked()` wurde nicht als überflüssiger Lock betrachtet.
-- Entfernt bzw. vermieden wurden nur echte `lockWrite()` / `tryLockWrite()`-Aufrufe, soweit sie für die aktuelle Strategie nicht notwendig waren.
+- `recalculateHeightLocked()` was not considered an unnecessary lock.
+- Only actual `lockWrite()` / `tryLockWrite()` calls that were not needed by the current strategy were removed or avoided.
 
 ---
 
-## 9. Greedy Repair Locking
+## 9. Greedy repair locking
 
-Anschließend wurde `rebalanceAtLocked(...)` und die davon aufgerufenen Methoden so umgebaut, dass sie innerhalb des lokalen Rebalance-Bereichs keine Retry-Semantik mehr haben.
+`rebalanceAtLocked(...)` and the methods it calls were then changed so they no longer use retry semantics within the local rebalancing region.
 
 Aus:
 
@@ -292,22 +288,22 @@ Aus:
 tryLockWrite()
 ```
 
-wurde dort:
+was changed there to:
 
 ```java
 lockWrite()
 ```
 
-Ziel:
+Goal:
 
 ```text
-Repair greift gierig nach Locks.
-Insert muss bei Konflikt retry machen.
+Repair greedily acquires locks.
+Insert must retry on conflict.
 ```
 
-Dadurch wurde `LocalRebalanceStatus.RETRY` entfernt.
+As a result, `LocalRebalanceStatus.RETRY` was removed.
 
-Aktueller Status:
+Current status:
 
 ```java
 private enum LocalRebalanceStatus {
@@ -318,32 +314,32 @@ private enum LocalRebalanceStatus {
 
 ---
 
-## 10. Deadlock-Erkenntnis
+## 10. Deadlock finding
 
-Ein erster Versuch mit blocking `lockWrite()` führte zu einem Deadlock.
+An initial attempt using blocking `lockWrite()` caused a deadlock.
 
-Die Ursache lag nicht primär in `rebalanceAtLocked(...)`, sondern in der Parent/Current-Kante in:
+The cause was not primarily in `rebalanceAtLocked(...)`, but at the parent/current edge in:
 
 ```java
 rebalanceOneLevelWithWriteLocks(...)
 ```
 
-Problematischer Fall:
+Problematic case:
 
 ```java
 parent.lockWrite();
 current.lockWrite();
 ```
 
-wenn `parent` zuvor nur aus
+when `parent` was previously read only from
 
 ```java
 current.parent
 ```
 
-gelesen wurde und wegen concurrent Rotation bereits stale sein kann.
+and may already be stale due to a concurrent rotation.
 
-Deshalb wurde dort bewusst beibehalten:
+Therefore, this was deliberately retained there:
 
 ```java
 if (!current.tryLockWrite()) {
@@ -352,29 +348,29 @@ if (!current.tryLockWrite()) {
 }
 ```
 
-Also:
+Thus:
 
-- `parent.lockWrite()` bleibt blocking.
-- `current.tryLockWrite()` bleibt non-blocking.
-- Wenn `current` nicht sofort gelockt werden kann, wird retried.
+- `parent.lockWrite()` remains blocking.
+- `current.tryLockWrite()` remains non-blocking.
+- If `current` cannot be locked immediately, retry.
 
-Das vermeidet Deadlock-Zyklen auf einer potentiell stale Parent/Child-Beziehung.
+This avoids deadlock cycles on a potentially stale parent/child relationship.
 
 ---
 
-## 11. Insert wurde auf `tryLockWrite()` umgestellt
+## 11. Insert switched to `tryLockWrite()`
 
-Um mit greedy Repair Locking kompatibel zu sein, wurde auch `insertWithWriteLocks(...)` angepasst.
+To be compatible with greedy repair locking, `insertWithWriteLocks(...)` was also adjusted.
 
-Statt beim Traversieren mit blocking `lockWrite()` zu warten, verwendet Insert nun:
+Instead of waiting with blocking `lockWrite()` during traversal, insert now uses:
 
 ```java
 tryLockWrite()
 ```
 
-Bei Lock-Konflikt wird der Insert-Versuch abgebrochen und von der Root neu gestartet.
+On lock conflict, the insert attempt is aborted and restarted from the root.
 
-Aktuelles Muster:
+Current pattern:
 
 ```java
 retryInsert: while (true) {
@@ -389,7 +385,7 @@ retryInsert: while (true) {
 }
 ```
 
-Beim Traversieren:
+During traversal:
 
 ```java
 if (!left.tryLockWrite()) {
@@ -407,11 +403,11 @@ if (!right.tryLockWrite()) {
 }
 ```
 
-Damit beteiligt sich Insert nicht mehr an gefährlichen blocking Lock-Zyklen.
+Insert therefore no longer participates in dangerous blocking lock cycles.
 
 ---
 
-## 12. Aktueller Locking-Stand
+## 12. Current locking status
 
 ### Repair
 
@@ -421,19 +417,19 @@ In `rebalanceOneLevelWithWriteLocks(...)`:
 parent.lockWrite();
 ```
 
-aber:
+but:
 
 ```java
 current.tryLockWrite();
 ```
 
-In `rebalanceAtLocked(...)` und Child/Grandchild-Rebalance:
+In `rebalanceAtLocked(...)` and child/grandchild rebalancing:
 
 ```java
 lockWrite()
 ```
 
-also greedy / blocking.
+that is, greedy/blocking.
 
 ### Insert
 
@@ -443,7 +439,7 @@ In `insertWithWriteLocks(...)`:
 tryLockWrite()
 ```
 
-und bei Konflikt:
+and on conflict:
 
 ```java
 continue retryInsert;
@@ -451,17 +447,17 @@ continue retryInsert;
 
 ---
 
-## 13. Aktueller Performance-Stand
+## 13. Current performance status
 
-Nach der letzten Änderung wurde ein deutlicher Performance-Sprung beobachtet.
+The last change produced a significant performance improvement.
 
-Die AVL-Implementierung liegt nun ungefähr auf dem Niveau von:
+The AVL implementation is now roughly on par with:
 
 ```java
 Map<Integer, String> syncTree = Collections.synchronizedMap(new TreeMap<>());
 ```
 
-Teilweise ist AVL sogar schneller als `SyncTree`, insbesondere bei Low/Middle Collision.
+AVL is sometimes even faster than `SyncTree`, especially under low/middle collision.
 
 Benchmark-Auszug:
 
@@ -498,57 +494,57 @@ Benchmark-Auszug:
 
 ---
 
-## 14. Einschätzung: Können wir CSLM-Niveau erreichen?
+## 14. Assessment: can we reach CSLM performance?
 
-Kurzfassung:
+Summary:
 
 ```text
-Mit der aktuellen per-node-write-lock AVL-Architektur wird CSLM-Niveau schwierig.
+Matching CSLM performance is difficult with the current per-node-write-lock AVL architecture.
 ```
 
-`ConcurrentSkipListMap` hat strukturelle Vorteile:
+`ConcurrentSkipListMap` has structural advantages:
 
-- keine AVL-Rotationen
+- no AVL rotations
 - weniger zentrale Hotspot-Updates
 - sehr concurrent-freundliche Struktur
-- kein Repair bis nach oben
-- keine mehrknotigen Rotations-Lockgruppen
-- Insert/Update skaliert besser unter vielen Threads
+- no repair all the way upward
+- no multi-node rotation lock groups
+- insert/update scales better across many threads
 
-Die aktuelle AVL-Implementierung hat dagegen weiterhin Kosten durch:
+By contrast, the current AVL implementation still incurs costs from:
 
-1. Write-Lock-Traversal vom Root aus.
-2. Restart-from-root bei jedem `tryLockWrite()`-Konflikt.
+1. Write-lock traversal from the root.
+2. Restart from the root on every `tryLockWrite()` conflict.
 3. Hotspot-Contention in oberen Baumebenen.
-4. Rotationen mit mehreren beteiligten Locks.
-5. Repair nach Insert.
-6. Hohe Collision-Szenarien mit vielen Updates auf existierende Keys.
-7. Volatile-Felder und Locking-Kosten pro Node.
+4. Rotations involving multiple locks.
+5. Repair after insertion.
+6. High-collision scenarios with many updates to existing keys.
+7. Volatile fields and per-node locking costs.
 
-Besonders bei:
+Especially with:
 
 ```text
 24 Threads, 100% Write
 ```
 
-ist das ein harter Benchmark für eine rotierende balancierte Baumstruktur.
+this is a challenging benchmark for a rotating balanced tree structure.
 
 ---
 
-## 15. Sinnvolle nächste Messungen
+## 15. Useful next measurements
 
-Bevor weitere Optimierungen umgesetzt werden, sollten Zähler eingebaut werden, um die echten Bottlenecks zu messen.
+Before implementing further optimizations, counters should be added to measure the actual bottlenecks.
 
-Empfohlene Counter:
+Recommended counters:
 
 ### Insert
 
-- Anzahl Insert-Versuche
-- Anzahl erfolgreicher Inserts
-- Anzahl Updates auf existierende Keys
-- Anzahl `tryLockWrite()`-Fehlschläge
-- Anzahl Restart-from-root
-- Lock-Failures nach Tiefe
+- Number of insert attempts
+- Number of successful inserts
+- Number of updates to existing keys
+- Number of `tryLockWrite()` failures
+- Number of restarts from the root
+- Lock failures by depth
 
 Beispiel-Metriken:
 
@@ -563,13 +559,13 @@ structuralInsertCount
 
 ### Repair
 
-- Anzahl Repair-Aufrufe
-- Anzahl Repair-Level pro Insert
-- Anzahl Rotationen
-- Anzahl Single Rotations
-- Anzahl Double Rotations
-- Anzahl `current.tryLockWrite()`-Fehlschläge in Repair
-- durchschnittliche Repair-Länge
+- Number of repair calls
+- Number of repair levels per insert
+- Number of rotations
+- Number of single rotations
+- Number of double rotations
+- Number of `current.tryLockWrite()` failures during repair
+- Average repair length
 
 Beispiel-Metriken:
 
@@ -582,15 +578,15 @@ repairDoubleRotations
 repairCurrentLockFailures
 ```
 
-### Tiefe
+### Depth
 
-Wichtig wäre auch:
+It would also be useful to know:
 
 ```text
-Wo passieren die Lock-Konflikte?
+Where do lock conflicts occur?
 ```
 
-Also z.B.:
+For example:
 
 ```text
 depth 0: failures
@@ -599,19 +595,19 @@ depth 2: failures
 ...
 ```
 
-Wenn fast alles in den oberen 3 bis 5 Ebenen passiert, ist klar, dass Root-/Top-Tree-Contention der Hauptgegner ist.
+If nearly all conflicts occur in the top 3 to 5 levels, root/top-of-tree contention is clearly the main bottleneck.
 
 ---
 
-## 16. Mögliche nächste Optimierungen
+## 16. Possible next optimizations
 
-### 16.1 Updates auf existierende Keys optimieren
+### 16.1 Optimize updates to existing keys
 
-In High-Collision-Szenarien sind viele Operationen vermutlich Updates statt echte Inserts.
+In high-collision scenarios, many operations are probably updates rather than actual inserts.
 
-Aktuell läuft auch ein Update über den Write-Lock-Pfad.
+Currently, updates also use the write-lock path.
 
-Mögliche Idee:
+Possible idea:
 
 ```text
 Optimistische Suche oder Read-Lock-Suche bis zum Zielknoten,
@@ -622,15 +618,15 @@ Das könnte besonders bei High Collision helfen.
 
 Problem:
 
-- Während der Suche können Rotationen passieren.
-- Man braucht Validierung, ob der gefundene Knoten noch korrekt erreichbar ist.
-- Da Node-Identitäten bei dieser Implementierung teilweise stabil bleiben sollen, könnte das aber nutzbar sein.
+- Rotations can occur during the search.
+- The implementation must validate that the found node is still reachable.
+- Since node identities are intended to remain stable in this implementation, this approach may still be usable.
 
 ---
 
-### 16.2 Restart-from-root reduzieren
+### 16.2 Reduce restarts from the root
 
-Aktuell bedeutet jeder Child-Lock-Konflikt:
+Currently, every child-lock conflict means:
 
 ```java
 continue retryInsert;
@@ -638,22 +634,22 @@ continue retryInsert;
 
 also kompletter Neustart.
 
-Mögliche Alternative:
+Possible alternative:
 
 ```text
-Nicht immer von Root neu starten, sondern lokal retryen,
-wenn Parent/Child-Beziehung noch stabil ist.
+Do not always restart from the root; retry locally
+if the parent/child relationship is still stable.
 ```
 
-Risiko:
+Risk:
 
 - Deadlock-Gefahr steigt.
-- Man braucht genaue Validierung der Parent/Child-Beziehung.
-- Man darf nicht wieder in blocking Lock-Zyklen geraten.
+- The parent/child relationship must be validated precisely.
+- Blocking lock cycles must not be reintroduced.
 
 ---
 
-### 16.3 Adaptive Backoff
+### 16.3 Adaptive backoff
 
 Aktuell:
 
@@ -668,22 +664,22 @@ private static void retryBackoff(int retryCount) {
 }
 ```
 
-Mögliche Varianten:
+Possible variants:
 
 - früheres `yield()` bei hoher Threadzahl
 - gelegentlich `LockSupport.parkNanos(...)`
 - Backoff abhängig von Retry-Tiefe
 - Backoff abhängig von Hotspot-Level
 
-Aber:
+However:
 
 ```text
-Backoff-Tuning kann helfen, ersetzt aber keine strukturelle Entlastung.
+Backoff tuning may help, but it does not replace reducing structural contention.
 ```
 
 ---
 
-### 16.4 Read/Write-Trennung für `findInTree(...)`
+### 16.4 Read/write separation for `findInTree(...)`
 
 `findInTree(...)` nutzt bereits Read-Locks:
 
@@ -691,17 +687,17 @@ Backoff-Tuning kann helfen, ersetzt aber keine strukturelle Entlastung.
 current.lockRead();
 ```
 
-Das ist gut für read-heavy Workloads.
+This is good for read-heavy workloads.
 
-Für write-heavy Benchmarks hilft das aber kaum.
+However, it does little for write-heavy benchmarks.
 
-Wenn gemischte Benchmarks später relevant sind, kann hier weiter optimiert werden.
+If mixed workloads become relevant later, this can be optimized further.
 
 ---
 
-### 16.5 Deferred Repair / Relaxed AVL
+### 16.5 Deferred repair / relaxed AVL
 
-Eine größere architektonische Option wäre:
+A larger architectural option would be:
 
 ```text
 Insert schnell machen,
@@ -710,12 +706,12 @@ Balance später / teilweise / opportunistisch reparieren.
 
 Das wäre eher ein Relaxed AVL oder Chromatic Tree Ansatz.
 
-Vorteil:
+Advantage:
 
 - weniger Insert-Latenz
 - weniger Rotation direkt im Insert-Pfad
 
-Nachteil:
+Disadvantages:
 
 - deutlich komplexer
 - Validierung schwieriger
@@ -724,11 +720,11 @@ Nachteil:
 
 ---
 
-### 16.6 CSLM wirklich schlagen?
+### 16.6 Can we actually beat CSLM?
 
-Um `ConcurrentSkipListMap` zu erreichen, müsste die AVL-Struktur wahrscheinlich wesentlich lock-freier oder lock-ärmer werden.
+To match `ConcurrentSkipListMap`, the AVL structure would probably need to use substantially fewer locks or become more lock-free.
 
-Mögliche Richtungen:
+Possible directions:
 
 1. optimistic traversal mit Versionen
 2. lock-free oder obstruction-free Insert-Pfade
@@ -738,55 +734,55 @@ Mögliche Richtungen:
 6. Update-Fast-Path für existierende Keys
 7. weniger volatile/lock overhead
 
-Das ist möglich als Forschungs-/Experimentierprojekt, aber wahrscheinlich nicht mehr nur durch kleine lokale Änderungen an `insertWithWriteLocks(...)`.
+This is possible as a research/experimental project, but probably not through small local changes to `insertWithWriteLocks(...)` alone.
 
 ---
 
-## 17. Wichtigste bisherige Erkenntnisse
+## 17. Most important findings so far
 
-### Erkenntnis 1
+### Finding 1
 
-Klassische AVL-Early-Stop-Regeln gelten unter Concurrency nicht ohne Zusatzbedingungen.
+Classical AVL early-stop rules do not apply under concurrency without additional conditions.
 
-### Erkenntnis 2
+### Finding 2
 
-Unveränderte Höhe bedeutet nicht automatisch AVL-Balance.
+Unchanged height does not automatically mean AVL balance.
 
-### Erkenntnis 3
+### Finding 3
 
-Nach Rotation abbrechen ist wichtig und performant.
+Stopping after a rotation is important and improves performance.
 
-### Erkenntnis 4
+### Finding 4
 
-Nach Nicht-Rotation weiter nach oben zu gehen ist aktuell notwendig, um Dirty Ancestors zu reparieren.
+Continuing upward after no rotation is currently necessary to repair dirty ancestors.
 
-### Erkenntnis 5
+### Finding 5
 
 `RepairStep<K,V>` war unnötig.
 
-### Erkenntnis 6
+### Finding 6
 
 `LocalRebalanceStatus.RETRY` wurde durch greedy Repair Locking überflüssig.
 
-### Erkenntnis 7
+### Finding 7
 
 Blocking Locking in Repair ist möglich, aber nicht an der Parent/Current-Kante.
 
-### Erkenntnis 8
+### Finding 8
 
 `current.tryLockWrite()` in `rebalanceOneLevelWithWriteLocks(...)` ist wichtig gegen Deadlocks.
 
-### Erkenntnis 9
+### Finding 9
 
 Insert muss bei dieser Strategie `tryLockWrite()` verwenden und bei Konflikten retryen.
 
-### Erkenntnis 10
+### Finding 10
 
-Die aktuelle Implementierung erreicht ungefähr `Collections.synchronizedMap(new TreeMap<>())`-Niveau, aber CSLM bleibt deutlich schneller.
+The current implementation is roughly on par with `Collections.synchronizedMap(new TreeMap<>())`, but CSLM remains significantly faster.
 
 ---
 
-## 18. Aktueller relevanter Code-Zustand
+## 18. Current relevant code state
 
 ### `LocalRebalanceStatus`
 
@@ -801,7 +797,7 @@ private enum LocalRebalanceStatus {
 
 ### `rebalanceOneLevelWithWriteLocks(...)`
 
-Wichtig:
+Important:
 
 ```java
 parent.lockWrite();
@@ -816,13 +812,13 @@ if (!current.tryLockWrite()) {
 }
 ```
 
-Nach Rotation:
+After rotation:
 
 ```java
 return null;
 ```
 
-Nach Balance ohne Rotation:
+After balancing without rotation:
 
 ```java
 return (Node<K, V>) current.parent;
@@ -832,13 +828,13 @@ return (Node<K, V>) current.parent;
 
 ### `insertWithWriteLocks(...)`
 
-Insert verwendet:
+Insert uses:
 
 ```java
 tryLockWrite()
 ```
 
-und bei Fehlschlag:
+and on failure:
 
 ```java
 Node.retryBackoff(++retryCount);
@@ -847,26 +843,26 @@ continue retryInsert;
 
 ---
 
-## 19. Mögliche nächste konkrete Aufgabe
+## 19. Possible next concrete task
 
-Als nächster sinnvoller Schritt bietet sich an:
+The next useful step would be:
 
 ```text
 Instrumentation einbauen, um Retry-, Lock-Failure-, Repair- und Rotation-Counter zu messen.
 ```
 
-Noch keine Optimierung blind umsetzen.
+Do not implement an optimization blindly yet.
 
-Erst messen:
+Measure first:
 
-- Wo entstehen die meisten Retries?
-- Wie oft startet Insert von Root neu?
-- Wie viele Repairs laufen bis weit nach oben?
-- Wie viele Operationen sind echte Inserts?
-- Wie viele Operationen sind Updates?
-- Wie stark konzentriert sich Contention auf obere Tree-Level?
+- Where do most retries occur?
+- How often does insert restart from the root?
+- How many repairs continue far upward?
+- How many operations are actual inserts?
+- How many operations are updates?
+- How concentrated is contention in the upper tree levels?
 
-Danach kann entschieden werden, ob der beste nächste Hebel ist:
+Then decide whether the best next lever is:
 
 1. Update-Fast-Path
 2. lokaler Retry statt Root-Restart
@@ -876,17 +872,17 @@ Danach kann entschieden werden, ob der beste nächste Hebel ist:
 
 ---
 
-## 20. Kurzfazit
+## 20. Summary
 
-Die bisherige Optimierung war erfolgreich:
+The optimization so far was successful:
 
 ```text
 AVL liegt nun ungefähr auf SyncTree/JDK-synchronized-TreeMap-Niveau.
 ```
 
-CSLM-Niveau ist mit der aktuellen Lock-basierten AVL-Struktur jedoch schwierig, weil `ConcurrentSkipListMap` architektonisch besser für hochparallele Writes geeignet ist.
+Matching CSLM performance is difficult with the current lock-based AVL structure, because `ConcurrentSkipListMap` is architecturally better suited to highly concurrent writes.
 
-Der wahrscheinlich beste nächste Schritt ist nicht sofort eine weitere Lock-Änderung, sondern gezielte Messung der verbliebenen Contention.
+The likely best next step is not another lock change right away, but targeted measurement of the remaining contention.
 ```
 
-Wenn du möchtest, kann ich dir als Nächstes auch eine **kürzere Commit-/PR-taugliche Version** daraus machen, z.B. als `ROTATION_ANALYSIS.md`-Ergänzung oder als `docs/concurrent-avl-notes.md`.
+If you want, I can also turn this into a **shorter commit/PR-ready version**, for example as an addition to `ROTATION_ANALYSIS.md` or as `docs/concurrent-avl-notes.md`.

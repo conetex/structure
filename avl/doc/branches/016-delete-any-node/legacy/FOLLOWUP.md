@@ -158,8 +158,8 @@ and the dated implementation/validation update below.
       `AvlTreePhase4ConcurrencyInterleavingsTest`.
 - [x] 4.3 Implemented and passed lookup overlap for retiring target 20 and surviving deep-path
       key 65 in `AvlTreePhase4ConcurrencyInterleavingsTest`.
-- [x] 4.4 `AvlTreeConcurrencyDeleteTest` executed by the owner: 127 tests, 0 failures, 0 errors,
-      0 skipped. This is class-level evidence, not a full Maven-suite run.
+- [x] 4.4 `AvlTreeConcurrencyDeleteStressTest` executed by the owner: 127 tests, 0 failures, 0 errors,
+  0 skipped. This is class-level evidence, not a full Maven-suite run.
 
 ### Phase 5 — Documentation and handoff
 
@@ -181,7 +181,7 @@ and the dated implementation/validation update below.
   lookup overlap, and deep successor-path lookup overlap.
 - All schedules use latches or bounded locks/joins and strict post-quiescence key-set/AVL validation.
 - No production source changed. `mvn -DskipTests package` and `git diff --check` passed.
-- Task 4.4 was subsequently executed as part of the owner-reported `AvlTreeConcurrencyDeleteTest`
+- Task 4.4 was subsequently executed as part of the owner-reported `AvlTreeConcurrencyDeleteStressTest`
   run (127 tests, all passing); see the current validation update below.
 
 
@@ -213,7 +213,7 @@ and the dated implementation/validation update below.
 - `mvn "-Dtest=AvlTreeDeleteAnyNodeContractTest,AvlTreeSuccessorRangeShrinkInterleavingTest" test`
   passed: 12 tests, zero failures/errors/skips.
 - `git diff --check` passed.
-- Historical note: `AvlTreeConcurrencyDeleteTest` was intentionally not run at this earlier
+- Historical note: `AvlTreeConcurrencyDeleteStressTest` was intentionally not run at this earlier
   checkpoint. The owner later ran the class successfully; see the current validation update below.
 - The full test suite was not run.
 
@@ -271,7 +271,7 @@ and the dated implementation/validation update below.
 ## Test execution policy
 
 Task 2.3 and Task 2.3.1 executed only the owner-approved contract and successor-range classes.
-The full suite and `AvlTreeConcurrencyDeleteTest` stress scenario remain outside the approved scope.
+The full suite and `AvlTreeConcurrencyDeleteStressTest` stress scenario remain outside the approved scope.
 Compile checks are permitted after changes under `src/`; runtime stress requires separate approval.
 
 ## Current implementation and validation update — 2026-12-06

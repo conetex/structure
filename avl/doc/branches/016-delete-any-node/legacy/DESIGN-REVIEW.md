@@ -183,7 +183,7 @@ key or relationship instead of printing and continuing.
 The focused contract class and successor-range interleaving class were executed with Maven. Their
 combined result was 12 tests, zero failures/errors/skips. The same-key deterministic overlap calls
 `delete(K)` directly and uses explicit latches and bounded joins. The stress workload is fixed-seed and mutually exclusive. The owner subsequently reported
-`AvlTreeConcurrencyDeleteTest` passed with 127 tests, zero failures/errors/skips; this supersedes
+`AvlTreeConcurrencyDeleteStressTest` passed with 127 tests, zero failures/errors/skips; this supersedes
 the earlier statement that the class had not been run.
 
 ## Scope boundary

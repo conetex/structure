@@ -1,34 +1,34 @@
-# Analyse der Korrektheit des Concurrent-AVL-Reparaturalgorithmus
+# Correctness analysis of the concurrent AVL repair algorithm
 
-Ich habe die beschriebene Grundidee als abstrakten Concurrent-AVL-Algorithmus analysiert, unabhängig von einer konkreten Java-Implementierung.
+I analyzed the described core idea as an abstract concurrent AVL algorithm, independently of any specific Java implementation.
 
-## Kurzantwort
+## Short answer
 
-**Allein dadurch, dass eine konkurrierende Rotation den aktuellen Parent-Pfad verändert, lässt sich unter sauberen Voraussetzungen wahrscheinlich kein Fall konstruieren, in dem ein nun nicht mehr auf dem Pfad liegender Knoten wegen genau dieser Einfügung noch rotiert werden müsste.**
+**The fact that a concurrent rotation changes the current parent path alone probably does not allow us, under sound assumptions, to construct a case where a node no longer on the path still needs to rotate because of that insertion.**
 
-Der Grund ist eine wichtige strukturelle Eigenschaft einer Rotation:
+The reason is an important structural property of a rotation:
 
-> Wird ein Knoten durch eine Rotation aus dem aktuellen Vorfahrenpfad der Einfügung entfernt, dann liegt der eingefügte Knoten nach der Rotation auch nicht mehr in dessen Teilbaum. Seine Höhe kann diesen entfernten Knoten daher nicht mehr beeinflussen.
+> If a rotation removes a node from the current ancestor path of an insertion, then after the rotation the inserted node is no longer in that node's subtree either. Its height can therefore no longer affect the removed node.
 
-**Aber:** Die Aussage
+**However,** the statement
 
-> "Nach einer Rotation kann der Repair immer beendet werden"
+> "Repair can always stop after a rotation"
 
-ist im nebenläufigen Fall nicht ohne zusätzliche Invariante korrekt.
+is not correct in the concurrent case without an additional invariant.
 
-Der klassische AVL-Beweis ("pro Einfügung maximal eine Rotation") setzt voraus, dass genau **eine** Einfügung auf einem AVL-korrekten Baum durchgeführt wird.
+The classical AVL proof (“at most one rotation per insertion”) assumes that exactly **one** insertion is performed on an AVL-correct tree.
 
-Bei mehreren gleichzeitig ablaufenden Einfügungen kann eine Rotation zwar lokal einen AVL-korrekten Teilbaum erzeugen, dessen Höhe gegenüber dem Ausgangszustand aber dennoch vergrößert bleibt. Dann müsste oberhalb weiter repariert werden.
+With multiple concurrent insertions, a rotation can create a locally AVL-correct subtree whose height is still greater than its height in the initial state. Repair would then need to continue upward.
 
-Das erscheint mir als deutlich wahrscheinlichere konzeptionelle Fehlerquelle.
+That seems to me a much more likely source of a conceptual error.
 
 ---
 
-# 1. Warum eine Rotation keinen relevanten Vorfahren „verstecken“ kann
+# 1. Why a rotation cannot “hide” a relevant ancestor
 
-Betrachten wir eine Rechtsrotation um `z`.
+Consider a right rotation around `z`.
 
-Vorher:
+Before:
 
 ```text
           z
@@ -38,7 +38,7 @@ Vorher:
       A   B
 ```
 
-Nachher:
+After:
 
 ```text
           y
@@ -48,120 +48,120 @@ Nachher:
           B   D
 ```
 
-Der eingefügte Knoten sei `x`.
+Let the inserted node be `x`.
 
-## Fall A: x liegt in A
+## Case A: x is in A
 
-Vorher:
+Before:
 
 ```text
 x ... A -> y -> z -> ...
 ```
 
-Nachher:
+After:
 
 ```text
 x ... A -> y -> ...
 ```
 
-`z` ist kein Vorfahr von `x` mehr.
+`z` is no longer an ancestor of `x`.
 
-Aber genau deshalb kann eine Höhenänderung von `x` auch zukünftig nicht mehr die Balance von `z` beeinflussen.
+But for precisely that reason, a height change in `x` can no longer affect the balance of `z`.
 
-`z` wird also nicht "übersehen"; vielmehr ist `z` schlicht nicht mehr relevant.
+Thus, `z` is not “overlooked”; rather, `z` is simply no longer relevant.
 
 ---
 
-## Fall B: x liegt in B
+## Case B: x is in B
 
-Vorher:
+Before:
 
 ```text
 x ... B -> y -> z -> ...
 ```
 
-Nachher:
+After:
 
 ```text
 x ... B -> z -> y -> ...
 ```
 
-`z` bleibt auf dem Pfad.
+`z` remains on the path.
 
 ---
 
-## Fall C: x liegt in D
+## Case C: x is in D
 
-Vorher:
+Before:
 
 ```text
 x ... D -> z -> ...
 ```
 
-Nachher:
+After:
 
 ```text
 x ... D -> z -> y -> ...
 ```
 
-Auch hier bleibt `z` auf dem Pfad.
+Here too, `z` remains on the path.
 
 ---
 
-## Konsequenz
+## Consequence
 
-Wenn
+If
 
-* die Parent-Pointer stets konsistent sind,
-* die Rotation atomar veröffentlicht wird,
-* der Repair immer den **aktuellen** Parent-Pointern folgt,
+* parent pointers are always consistent,
+* the rotation is published atomically,
+* repair always follows the **current** parent pointers,
 
-dann kann eine Rotation keinen Knoten aus dem Repair-Pfad entfernen, während der eingefügte Knoten gleichzeitig noch in dessen Teilbaum verbleibt.
+then a rotation cannot remove a node from the repair path while the inserted node remains in that node's subtree.
 
-Ein Szenario der Form
+A scenario of the form
 
 ```text
-Rotation ändert Pfad
+rotation changes the path
     ->
-wichtiger Vorfahr verschwindet vom Pfad
+important ancestor disappears from the path
     ->
-wird daher übersehen
+and is therefore overlooked
 ```
 
-ist strukturell nicht möglich.
+is structurally impossible.
 
 ---
 
-# 2. Wo der klassische AVL-Beweis im Concurrent-Fall bricht
+# 2. Where the classical AVL proof breaks down in the concurrent case
 
-Der sequentielle AVL-Beweis lautet:
+The sequential AVL proof is:
 
-1. Ausgangsbaum ist AVL-korrekt.
-2. Genau eine Einfügung erfolgt.
-3. Der erste unbalancierte Knoten wird gefunden.
-4. Dort wird rotiert.
-5. Die Rotation stellt die ursprüngliche Teilbaumhöhe wieder her.
-6. Weiter oben kann deshalb kein neuer Fehler entstehen.
+1. The initial tree is AVL-correct.
+2. Exactly one insertion occurs.
+3. The first unbalanced node is found.
+4. A rotation is performed there.
+5. The rotation restores the original subtree height.
+6. Therefore, no new error can occur farther up.
 
-Der entscheidende Punkt ist Schritt 5.
+Step 5 is the key.
 
-Im Concurrent-Fall kann der Teilbaum bereits durch mehrere Einfügungen gleichzeitig gewachsen sein.
+In the concurrent case, the subtree may already have grown due to several simultaneous insertions.
 
-Dann gilt:
+Then:
 
 ```text
 lokal AVL-korrekt
     !=
-ursprüngliche Höhe wiederhergestellt
+original height restored
 ```
 
-Dadurch kann ein Elternknoten oberhalb weiterhin unbalanciert werden.
+As a result, a parent farther up may remain unbalanced.
 
 ---
 
-# 3. Konkreter Zustand
+# 3. Concrete state
 
-Wir verwenden:
+We use:
 
 ```text
 height(null) = 0
@@ -169,7 +169,7 @@ height(leaf) = 1
 balance(v) = height(left) - height(right)
 ```
 
-Ausgangszustand:
+Initial state:
 
 ```text
                     p
@@ -181,7 +181,7 @@ Ausgangszustand:
                   a   b
 ```
 
-Höhen:
+Heights:
 
 ```text
 height(a) = 1
@@ -193,23 +193,23 @@ height(z) = 3
 height(L) = 2
 ```
 
-Damit:
+Therefore:
 
 ```text
 balance(p) = 2 - 3 = -1
 ```
 
-Der Baum ist AVL-korrekt.
+The tree is AVL-correct.
 
 ---
 
-# 4. Zwei gleichzeitige Einfügungen
+# 4. Two concurrent insertions
 
-Thread T1 fügt unter `a` ein.
+Thread T1 inserts below `a`.
 
-Thread T2 fügt unter `b` ein.
+Thread T2 inserts below `b`.
 
-Danach:
+Afterward:
 
 ```text
               z
@@ -221,7 +221,7 @@ Danach:
        a1       b1
 ```
 
-Höhen:
+Heights:
 
 ```text
 height(a) = 2
@@ -233,29 +233,29 @@ height(d) = 1
 height(z) = 4
 ```
 
-Balancefaktoren:
+Balance factors:
 
 ```text
 balance(y) = 0
 balance(z) = +2
 ```
 
-Interessant ist:
+The interesting part is:
 
 ```text
 balance(z)      = +2
 balance(z.left) =  0
 ```
 
-Dieser Zustand tritt bei mehreren gleichzeitigen Einfügungen auf, ist aber nicht der klassische sequentielle Insert-Fall.
+This state can occur with multiple concurrent insertions, but it is not the classical sequential insertion case.
 
 ---
 
-# 5. Rotation bei z
+# 5. Rotation at z
 
-Thread T1 rotiert `z` nach rechts.
+Thread T1 rotates `z` to the right.
 
-Vorher:
+Before:
 
 ```text
               z
@@ -267,7 +267,7 @@ Vorher:
        a1       b1
 ```
 
-Nachher:
+After:
 
 ```text
               y
@@ -279,7 +279,7 @@ Nachher:
                 b1
 ```
 
-Neue Höhen:
+New heights:
 
 ```text
 height(a) = 2
@@ -290,42 +290,42 @@ height(z) = 3
 height(y) = 4
 ```
 
-Balancefaktoren:
+Balance factors:
 
 ```text
 balance(z) = +1
 balance(y) = -1
 ```
 
-Der Teilbaum ist lokal AVL-korrekt.
+The subtree is locally AVL-correct.
 
 ---
 
-# 6. Das eigentliche Problem
+# 6. The actual problem
 
-Der Teilbaum hat weiterhin Höhe 4.
+The subtree still has height 4.
 
-Vorher:
-
-```text
-Teilbaumhöhe = 3
-```
-
-Nach beiden Einfügungen und trotz Rotation:
+Before:
 
 ```text
-Teilbaumhöhe = 4
+subtree height = 3
 ```
 
-Also:
+After both insertions, even after the rotation:
 
 ```text
-Rotation ausgeführt
-aber
-Teilbaumhöhe nicht zurückgesetzt
+subtree height = 4
 ```
 
-Der Elternknoten `p` sieht nun:
+Thus:
+
+```text
+rotation performed
+but
+subtree height not restored
+```
+
+Parent node `p` now sees:
 
 ```text
               p
@@ -333,7 +333,7 @@ Der Elternknoten `p` sieht nun:
             L   y
 ```
 
-mit:
+with:
 
 ```text
 height(L) = 2
@@ -342,37 +342,37 @@ height(y) = 4
 balance(p) = -2
 ```
 
-`p` ist damit unbalanciert.
+Therefore, `p` is unbalanced.
 
 ---
 
-# 7. Führt das automatisch zu einem Fehler?
+# 7. Does this automatically cause an error?
 
-Nein.
+No.
 
-Wenn T2 seinen Repair fortsetzt, sieht sein aktueller Pfad jetzt:
+If T2 continues its repair, its current path is now:
 
 ```text
 b1 -> b -> z -> y -> p -> ...
 ```
 
-Dann kann T2 `p` erkennen und reparieren.
+T2 can then find and repair `p`.
 
-Der Zustand beweist also lediglich:
+The state therefore proves only that:
 
-> Nach einer Rotation darf der rotierende Thread nicht automatisch schließen, dass oberhalb nichts mehr zu tun ist.
+> After a rotation, the rotating thread must not automatically conclude that there is nothing left to do above it.
 
 ---
 
-# 8. Wann entsteht ein dauerhafter Balancefehler?
+# 8. When does a permanent balance error occur?
 
-Der Fehler bleibt bestehen, wenn alle verbleibenden Repair-Threads vorzeitig aufhören.
+The error persists if all remaining repair threads stop prematurely.
 
 Beispielsweise:
 
 ```text
-T1 fügt a1 ein
-T2 fügt b1 ein
+T1 inserts a1
+T2 inserts b1
 ```
 
 Danach:
@@ -387,23 +387,23 @@ Danach:
        a1       b1
 ```
 
-Ablauf:
+Sequence:
 
 ```text
-T2 untersucht y
-T2 wird unterbrochen
+T2 examines y
+T2 is interrupted
 ```
 
-Dann:
+Then:
 
 ```text
-T1 erreicht z
-T1 erkennt balance(z)=+2
-T1 rotiert z
-T1 beendet Repair
+T1 reaches z
+T1 detects balance(z)=+2
+T1 rotates z
+T1 stops repair
 ```
 
-Jetzt:
+Now:
 
 ```text
               p
@@ -415,19 +415,19 @@ Jetzt:
                 b   d
 ```
 
-mit:
+with:
 
 ```text
 balance(p) = -2
 ```
 
-Wenn T2 nach Wiederaufnahme aufgrund einer Versionsänderung, eines Parent-Wechsels oder einer Ownership-Regel abbricht, repariert niemand mehr `p`.
+If T2 aborts after resuming because of a version change, a parent change, or an ownership rule, no one repairs `p`.
 
-Dann bleibt ein AVL-Fehler dauerhaft bestehen.
+An AVL error then persists.
 
 ---
 
-# 9. Sichere Abbruchbedingung
+# 9. Safe termination condition
 
 Unsicher:
 
@@ -437,7 +437,7 @@ if (rotationPerformed) {
 }
 ```
 
-Sicherer wäre konzeptionell:
+Conceptually, this would be safer:
 
 ```java
 if (rotationPerformed &&
@@ -446,37 +446,37 @@ if (rotationPerformed &&
 }
 ```
 
-Die eigentliche Bedingung lautet:
+The actual condition is:
 
-> Nach einer Rotation darf nur dann abgebrochen werden, wenn die Höhe des reparierten Teilbaums nicht größer ist als die Höhe, die nach oben propagiert werden müsste.
+> After a rotation, repair may stop only if the repaired subtree's height is no greater than the height that would otherwise need to be propagated upward.
 
 ---
 
-# 10. Weitere verdächtige Stellen
+# 10. Other suspicious areas
 
-## a) Großelternknoten
+## a) Grandparent node
 
-Die Verbindung
+The connection
 
 ```text
 grandparent -> oldRoot
 ```
 
-muss atomar zu
+must be changed atomically to
 
 ```text
 grandparent -> newRoot
 ```
 
-werden.
+be changed atomically.
 
-Andernfalls können korrekt rotierte Teilbäume falsch in den Gesamtbaum eingebunden sein.
+Otherwise, correctly rotated subtrees may be attached incorrectly to the overall tree.
 
 ---
 
-## b) Parent-Pointer
+## b) Parent pointers
 
-Eine Rotation ändert mehrere Pointer gleichzeitig:
+A rotation changes several pointers at once:
 
 ```text
 child
@@ -484,82 +484,81 @@ parent
 grandparent
 ```
 
-Repair darf niemals eine Mischung aus altem und neuem Zustand akzeptieren.
+Repair must never accept a mixture of the old and new states.
 
 ---
 
-## c) Höhenwerte
+## c) Height values
 
-Wenn Höhen außerhalb der Rotationslocks verändert werden können, können Entscheidungen auf inkonsistenten Höhen beruhen.
+If heights can be changed outside the rotation locks, decisions may be based on inconsistent heights.
 
 ---
 
-## d) Revalidierung nach Lock-Erwerb
+## d) Revalidation after acquiring locks
 
-Nach dem Warten auf einen Write-Lock sollten sämtliche Annahmen erneut geprüft werden:
+After waiting for a write lock, all assumptions should be checked again:
 
 ```text
-parent unverändert?
-child unverändert?
-Teilbaumwurzel unverändert?
-Version unverändert?
+parent unchanged?
+child unchanged?
+subtree root unchanged?
+version unchanged?
 ```
 
 ---
 
-## e) Optimierung "Geschwister wurde eingefügt"
+## e) Optimization: “a sibling was inserted”
 
-Die Aussage
+The statement
 
 ```text
-Geschwister eingefügt
-=> keine Reparatur nötig
+A sibling was inserted
+=> no repair is needed
 ```
 
-ist sequentiell plausibel.
+is plausible sequentially.
+In the concurrent case, however, it must be guaranteed that:
 
-Im Concurrent-Fall muss aber garantiert sein, dass:
+* both children actually have the assumed heights,
+* no concurrent insertion occurred,
+* no rotation was active at the same time.
 
-* beide Kinder tatsächlich die angenommenen Höhen besitzen,
-* keine parallele Einfügung stattgefunden hat,
-* keine Rotation gleichzeitig aktiv war.
-
-Sonst kann fälschlich ein Height-Change verworfen werden.
+Otherwise, a height change may be incorrectly discarded.
 
 ---
 
-# Fazit
+# Conclusion
 
-Meine aktuelle Einschätzung:
+My current assessment:
 
-1. **Ein rein durch Pfadänderung „versteckter“ notwendiger Rotationskandidat lässt sich bei korrekten Rotationen nicht konstruieren.**
-2. **Die Regel „nach einer Rotation ist Schluss“ ist im Concurrent-Fall wesentlich fragwürdiger als im sequentiellen AVL-Baum.**
-3. Besonders kritisch sind Zustände der Form
+1. **A required rotation candidate “hidden” solely by a path change cannot be constructed if rotations are correct.**
+2. **The rule “stop after a rotation” is much more questionable in the concurrent case than in a sequential AVL tree.**
+3. States of the following form are especially critical:
 
 ```text
 balance(z)      = ±2
 balance(child)  = 0
 ```
 
-die durch mehrere gleichzeitige Höhenänderungen entstehen können.
+which can arise from multiple simultaneous height changes.
 
-4. In solchen Situationen kann eine Rotation den Teilbaum lokal reparieren, ohne dessen ursprüngliche Höhe wiederherzustellen.
-5. Dadurch kann oberhalb eine weitere Rotation notwendig werden.
-6. Der Fehler wird dauerhaft, wenn alle zuständigen Repair-Threads vor dieser weiteren Rotation terminieren.
+4. In such situations, a rotation can repair the subtree locally without restoring its original height.
+5. This can make another rotation necessary above it.
+6. The error becomes permanent if all responsible repair threads terminate before performing that additional rotation.
 
-**Meine stärkste Vermutung ist deshalb nicht ein „Pfad-Verlust-Problem“, sondern ein „Height-Propagation-/Repair-Terminierungs-Problem“.**
+**My strongest hypothesis is therefore not a “path-loss problem,” but a “height-propagation/repair-termination problem.”**
 
 # NEXT...
 
-Ja, genau an der Stelle wird die Idee interessant.
+Yes, this is exactly where the idea becomes interesting.
 
-Wenn ich von
+When I referred to
 
 > subtreeHeightDidNotIncrease
 
-gesprochen habe, meinte ich nicht die Höhe von z selbst nach der Rotation, sondern die Höhe des gesamten rotierten Teilbaums aus Sicht des ehemaligen Parents von z.
+I did not mean the height of `z` itself after rotation, but the height of the entire rotated subtree from the perspective of `z`'s former parent.
 
-Also praktisch:
+In practical terms:
 
 ```text
       p
@@ -571,7 +570,7 @@ Also praktisch:
   A   B
 ```
 
-Nach Rechtsrotation:
+After the right rotation:
 
 ```text
       p
@@ -583,45 +582,45 @@ Nach Rechtsrotation:
       B   D
 ```
 
-Die relevante Frage ist:
+The relevant question is:
 
-> Ist die Höhe des Teilbaums mit Wurzel y nach der Rotation größer als die Höhe des Teilbaums mit Wurzel z vor der Einfügung?
+> Is the height of the subtree rooted at y after the rotation greater than the height of the subtree rooted at z before insertion?
 
-Denn nur diese Information propagiert sich zu p.
+Because only this information propagates to p.
 
 ---
 
-## Warum das im sequentiellen AVL automatisch funktioniert
+## Why this works automatically in a sequential AVL tree
 
-Der klassische AVL-Beweis benutzt implizit:
+The classical AVL proof implicitly uses:
 
 ```text
-Höhe(vor Einfügen)
+height(before insertion)
     ->
-Einfügen
+insert
     ->
 erste unausgeglichene Stelle z
     ->
-Rotation
+rotation
     ->
-Höhe(nach Rotation)
+height(after rotation)
 =
-Höhe(vor Einfügen)
+height(before insertion)
 ```
 
-Das ist der eigentliche Grund, warum man oberhalb von z sofort aufhören darf.
+That is the actual reason one may stop immediately above z.
 
-Nicht weil rotiert wurde.
+Not simply because a rotation occurred.
 
-Sondern weil die Höhe des reparierten Teilbaums wieder exakt auf den vorherigen Wert zurückfällt.
+Rather, it is because the repaired subtree's height returns exactly to its previous value.
 
-Dadurch kann sich bei p nichts geändert haben.
+Therefore, nothing about p can have changed.
 
 ---
 
-## Konkret für deinen Concurrent-Fall
+## Specifically for your concurrent case
 
-Angenommen:
+Assume:
 
 ```text
 p
@@ -629,15 +628,15 @@ p
 z
 ```
 
-und Thread T1 macht eine Rotation bei z.
+and thread T1 performs a rotation at z.
 
-Wenn T1 danach einfach sagt:
+If T1 simply says afterward:
 
 ```java
 return;
 ```
 
-dann setzt er implizit voraus:
+then it implicitly assumes:
 
 ```text
 height(subtree_after_rotation)
@@ -645,7 +644,7 @@ height(subtree_after_rotation)
 height(subtree_before_insertion)
 ```
 
-Falls stattdessen gilt:
+If instead:
 
 ```text
 height(subtree_after_rotation)
@@ -653,69 +652,69 @@ height(subtree_after_rotation)
 height(subtree_before_insertion)+1
 ```
 
-dann hat p sehr wohl noch eine Höhenänderung gesehen.
+then p has indeed seen a height change.
 
-Dann könnte jetzt gelten:
+The following may then hold:
 
 ```text
 BF(p) = ±2
 ```
 
-und eine weitere Rotation oberhalb werden notwendig.
+and another rotation above may become necessary.
 
 ---
 
-## Der interessante Concurrent-Gegenfall
+## The interesting concurrent counter-case
 
-Stell dir vor:
-
-```text
-T1 fügt links unten ein
-T2 fügt rechts unten ein
-```
-
-beide unterhalb desselben größeren Teilbaums.
-
-Der sequentielle Beweis betrachtet immer nur:
+Imagine:
 
 ```text
-eine Einfügung
+T1 inserts at the lower left
+T2 inserts at the lower right
 ```
 
-und deshalb steigt entlang eines Pfades die Höhe höchstens um 1.
+both below the same larger subtree.
 
-Bei zwei konkurrierenden Einfügungen kann aber passieren:
+The sequential proof considers only:
+
+```text
+one insertion
+```
+
+so the height increases by at most 1 along a path.
+
+With two concurrent insertions, however, the following can happen:
 
 
 # NEXT...
 
-Die Kernaussage meiner letzten Antwort war:
+The main point of my previous answer was:
 
-> **Allein dadurch, dass konkurrierende Rotationen den aktuellen Parent-Pfad verändern, scheint sich kein Fall konstruieren zu lassen, in dem ein eigentlich notwendiger Rotationskandidat dauerhaft vom Repair-Pfad verschwindet und deshalb übersehen wird.**
+> **The fact that concurrent rotations change the current parent path alone does not seem to allow a case where a required rotation candidate permanently disappears from the repair path and is therefore overlooked.**
 
-Ich hatte aber auf eine andere mögliche Schwachstelle hingewiesen:
+However, I also pointed out another possible weakness:
 
-> **Die Annahme „nach der ersten Rotation kann der Repair immer beendet werden“ ist im nebenläufigen Fall nicht automatisch durch den klassischen AVL-Beweis gedeckt. Der Beweis „maximal eine Rotation pro Einfügung“ gilt für eine einzelne Einfügung auf einem AVL-korrekten Baum, nicht zwangsläufig für mehrere gleichzeitig laufende Einfügungen.**
+> **The assumption that “repair can always stop after the first rotation” is not automatically supported by the classical AVL proof in the concurrent case. The proof that “at most one rotation is needed per insertion” applies to a single insertion into an AVL-correct tree, not necessarily to multiple concurrent insertions.**
 
-Anschließend hatte ich argumentiert:
+I then argued:
 
-- Wenn eine Rotation einen Knoten aus dem aktuellen Vorfahrenpfad entfernt, dann liegt der eingefügte Knoten danach auch nicht mehr in dessen Teilbaum.
-- Damit kann die Höhenänderung des eingefügten Knotens diesen entfernten Knoten anschließend nicht mehr beeinflussen.
-- Deshalb erscheint ein reines „Pfad-Verlust-Problem“ eher unwahrscheinlich.
+- If a rotation removes a node from the current ancestor path, the inserted node is no longer in that node's subtree afterward.
+- Therefore, the inserted node's height change can no longer affect that removed node.
+- For this reason, a pure “path-loss problem” seems unlikely.
 
-Stattdessen ist folgende Möglichkeit deutlich interessanter:
+Instead, the following possibility is much more interesting:
 
-- Mehrere Einfügungen können gleichzeitig Höhenänderungen innerhalb desselben Bereichs des Baums verursachen.
-- Eine Rotation kann dann zwar lokal wieder einen AVL-korrekten Teilbaum erzeugen.
-- Dennoch kann die Höhe dieses Teilbaums größer bleiben als die Höhe vor den konkurrierenden Änderungen.
-- Dadurch kann ein Vorfahr oberhalb der Rotation weiterhin unbalanciert werden.
-- Wenn der rotierende Thread danach sofort beendet und kein anderer Thread die Höhenänderung weiter nach oben propagiert, kann ein Balancefehler dauerhaft bestehen bleiben.
+- Multiple insertions can cause height changes in the same part of the tree at the same time.
+- A rotation may then create a locally AVL-correct subtree.
+- Nevertheless, that subtree may remain taller than it was before the concurrent changes.
+- As a result, an ancestor above the rotation may remain unbalanced.
+- If the rotating thread then stops immediately and no other thread propagates the height change upward, a balance error may persist permanently.
 
-Kurz gesagt:
+In short:
 
-> **Ein verlorener Repair-Pfad wirkt weniger verdächtig als ein Fehler in der Annahme, dass nach der ersten erfolgreichen Rotation generell Schluss ist.**
+> **A lost repair path seems less suspicious than an error in the assumption that repair always ends after the first successful rotation.**
 
-Das legt nahe, die Korrektheit der Terminierungsbedingung des Repairs genauer zu untersuchen:
+This suggests examining the correctness of the repair termination condition more closely:
 
 ```java
 if (rotationPerformed) {
@@ -723,9 +722,9 @@ if (rotationPerformed) {
 }
 ```
 
-Im sequentiellen AVL-Baum ist diese Regel korrekt.
+This rule is correct in a sequential AVL tree.
 
-Im Concurrent-Fall könnte stattdessen eine stärkere Bedingung nötig sein, etwa:
+In the concurrent case, a stronger condition may be needed instead, such as:
 
 ```java
 if (rotationPerformed &&
@@ -734,33 +733,33 @@ if (rotationPerformed &&
 }
 ```
 
-Die wesentliche Frage lautet also:
+The essential question is:
 
-> Ist nach einer Rotation garantiert, dass keine relevante Höhenänderung mehr nach oben propagiert werden muss?
+> After a rotation, is it guaranteed that no relevant height change needs to be propagated upward?
 
-Falls die Antwort „nein“ lautet, dann ist ein dauerhafter Balancefehler prinzipiell möglich, auch wenn alle einzelnen Rotationen selbst korrekt und durch Write-Locks geschützt durchgeführt
+If the answer is “no,” then a permanent balance error is possible in principle, even if every individual rotation is correct and protected by write locks.
 
 
 
 # NEXT...
 
-# Schrittweise Analyse von Beispiel 8
+# Step-by-step analysis of example 8
 
-Ja. Ich verwende das Beispiel aus der hochgeladenen Datei algoCheckTeamsCopi.md und rechne die tatsächlichen Höhen, Balancefaktoren und Repair-Pfade Schritt für Schritt durch. 【1-779c93】
+Yes. I will use the example from the uploaded file algoCheckTeamsCopi.md and work through the actual heights, balance factors, and repair paths step by step. 【1-779c93】
 
-Dabei zeigt sich:
+This shows that:
 
-> Der beschriebene Baumzustand ist mathematisch möglich. Die beiden Einfügungen und die Rotation können `p` tatsächlich unbalanciert zurücklassen.
+> The described tree state is mathematically possible. The two insertions and the rotation can indeed leave `p` unbalanced.
 
-Aber:
+However:
 
-> Damit daraus ein **dauerhafter** Balancefehler wird, ist zusätzlich eine konkrete Abbruch-, Ownership- oder Validierungsregel erforderlich, durch die der zweite Repair-Thread nicht mehr bis `p` weiterläuft.
+> For this to become a **permanent** balance error, an additional concrete termination, ownership, or validation rule must prevent the second repair thread from continuing to `p`.
 
 ---
 
-# 1. Definitionen
+# 1. Definitions
 
-Wir verwenden:
+We use:
 
 ```text
 height(null) = 0
@@ -770,19 +769,19 @@ balance(v) =
     height(v.left) - height(v.right)
 ```
 
-Damit gilt:
+Therefore:
 
 ```text
 balance(v) ∈ {-1, 0, +1}
 ```
 
-für einen AVL-korrekten Knoten.
+for an AVL-balanced node.
 
 ---
 
-# 2. Ausgangsbaum
+# 2. Initial tree
 
-Der Ausgangsbaum ist:
+The initial tree is:
 
 ```text
               p
@@ -794,7 +793,7 @@ Der Ausgangsbaum ist:
             a   b
 ```
 
-Die Teilbäume beziehungsweise Knoten haben folgende Höhen:
+The subtrees/nodes have the following heights:
 
 ```text
 height(a) = 1
@@ -814,7 +813,7 @@ height(z)
 height(L) = 2
 ```
 
-Somit gilt für `p`:
+Therefore, for `p`:
 
 ```text
 balance(p)
@@ -823,9 +822,9 @@ balance(p)
     = -1
 ```
 
-Der Ausgangsbaum ist also AVL-korrekt.
+Thus, the initial tree is AVL-correct.
 
-Auch `y` und `z` sind balanciert:
+Both `y` and `z` are balanced as well:
 
 ```text
 balance(y)
@@ -841,9 +840,9 @@ balance(z)
 
 ---
 
-# 3. Thread T1 fügt `a1` ein
+# 3. Thread T1 inserts `a1`
 
-Thread `T1` fügt einen neuen Knoten unter `a` ein:
+Thread `T1` inserts a new node below `a`:
 
 ```text
               p
@@ -857,13 +856,13 @@ Thread `T1` fügt einen neuen Knoten unter `a` ein:
          a1
 ```
 
-Danach ändern sich die Höhen entlang des Pfades:
+The heights then change along the path:
 
 ```text
 a1 -> a -> y -> z -> p
 ```
 
-Die neue Höhe von `a` ist:
+The new height of `a` is:
 
 ```text
 height(a)
@@ -872,7 +871,7 @@ height(a)
     = 2
 ```
 
-Wenn zu diesem Zeitpunkt nur die Einfügung von `T1` sichtbar wäre, ergäbe sich:
+If only T1's insertion were visible at this point, we would get:
 
 ```text
 height(y)
@@ -884,9 +883,9 @@ balance(y)
     = +1
 ```
 
-`y` wäre weiterhin balanciert.
+`y` would still be balanced.
 
-Für `z` ergäbe sich:
+For `z`, we get:
 
 ```text
 height(z)
@@ -898,15 +897,15 @@ balance(z)
     = +2
 ```
 
-`z` wäre damit bereits unbalanciert.
+`z` would already be unbalanced.
 
-Würde `T1` jetzt ohne Konkurrenz eine Rotation durchführen, läge der klassische LL-Fall vor.
+If `T1` rotated now without contention, this would be the classical LL case.
 
 ---
 
-# 4. Thread T2 fügt gleichzeitig `b1` ein
+# 4. Thread T2 concurrently inserts `b1`
 
-Thread `T2` fügt unter `b` einen neuen Knoten ein:
+Thread `T2` inserts a new node below `b`:
 
 ```text
               p
@@ -920,14 +919,14 @@ Thread `T2` fügt unter `b` einen neuen Knoten ein:
          a1       b1
 ```
 
-Nun gilt:
+Now:
 
 ```text
 height(a) = 2
 height(b) = 2
 ```
 
-Damit wird:
+Therefore:
 
 ```text
 height(y)
@@ -939,7 +938,7 @@ balance(y)
     = 0
 ```
 
-Für `z` ergibt sich:
+For `z`:
 
 ```text
 height(z)
@@ -951,73 +950,73 @@ balance(z)
     = +2
 ```
 
-Wir erhalten also den wichtigen Concurrent-Zustand:
+We therefore obtain the important concurrent state:
 
 ```text
 balance(z)      = +2
 balance(z.left) = balance(y) = 0
 ```
 
-Dieser Zustand entsteht hier nicht durch eine einzelne sequentielle Einfügung in einen AVL-korrekten Baum. Er entsteht durch die Kombination zweier Höhenänderungen.
+This state does not arise here from a single sequential insertion into an AVL-correct tree. It results from combining two height changes.
 
 ---
 
-# 5. Möglicher Ablauf der beiden Repair-Threads
+# 5. Possible sequence for the two repair threads
 
-Nehmen wir folgenden Ablauf an:
+Assume the following sequence:
 
 ```text
-1. T1 fügt a1 unter a ein.
-2. T2 fügt b1 unter b ein.
-3. Beide Einfügungen sind strukturell veröffentlicht.
-4. T2 beginnt seinen Repair bei b beziehungsweise y.
+1. T1 inserts a1 below a.
+2. T2 inserts b1 below b.
+3. Both insertions are structurally published.
+4. T2 begins repair at b or y.
 5. T2 untersucht y.
-6. T2 stellt fest, dass y mit balance(y) = 0 balanciert ist.
-7. T2 wird unterbrochen.
-8. T1 läuft weiter nach oben und erreicht z.
-9. T1 stellt balance(z) = +2 fest.
-10. T1 rotiert z nach rechts.
+6. T2 finds that y is balanced with balance(y) = 0.
+7. T2 is interrupted.
+8. T1 continues upward and reaches z.
+9. T1 finds balance(z) = +2.
+10. T1 rotates z to the right.
 ```
 
-Wichtig ist Schritt 6:
+Step 6 is important:
 
 ```text
 balance(y) = 0
 ```
 
-Das bedeutet nicht, dass sich die Höhe von `y` nicht geändert hat.
+This does not mean that the height of `y` has not changed.
 
-Vor den Einfügungen galt:
+Before the insertions:
 
 ```text
 height(y) = 2
 ```
 
-Nach beiden Einfügungen gilt:
+After both insertions:
 
 ```text
 height(y) = 3
 ```
 
-`y` ist also lokal perfekt balanciert, aber seine Höhe ist trotzdem um eins gewachsen.
+Thus, `y` is locally perfectly balanced, but its height has still increased by one.
 
-Das ist ein entscheidender Unterschied:
+This is a crucial distinction:
 
 ```text
-balance unverändert oder korrekt
+balance unchanged or valid
 ```
 
-bedeutet nicht:
+does not mean:
 
 ```text
-Höhe unverändert
+height unchanged
 ```
 
 ---
 
-# 6. T1 rotiert bei `z`
+# 6. T1 rotates at `z`
 
-Vor der Rotation sieht der relevante Teilbaum so aus:
+Before the rotation, the relevant subtree looks like this:
 
 ```text
               z
@@ -1029,16 +1028,16 @@ Vor der Rotation sieht der relevante Teilbaum so aus:
        a1       b1
 ```
 
-Da gilt:
+Given:
 
 ```text
 balance(z) = +2
 balance(y) = 0
 ```
 
-führt `T1` eine einfache Rechtsrotation bei `z` aus.
+`T1` performs a single right rotation at `z`.
 
-Nach der Rotation:
+After the rotation:
 
 ```text
               y
@@ -1050,7 +1049,7 @@ Nach der Rotation:
                 b1
 ```
 
-Die Parent-Beziehungen ändern sich dabei von:
+The parent relationships change from:
 
 ```text
 parent(z) = p
@@ -1058,7 +1057,7 @@ parent(y) = z
 parent(b) = y
 ```
 
-zu:
+to:
 
 ```text
 parent(y) = p
@@ -1066,7 +1065,7 @@ parent(z) = y
 parent(b) = z
 ```
 
-Zusätzlich muss die Verbindung von `p` angepasst werden:
+The connection from `p` must also be updated:
 
 ```text
 p.right = y
@@ -1074,21 +1073,21 @@ p.right = y
 
 ---
 
-# 7. Höhen nach der Rotation
+# 7. Heights after the rotation
 
-Die Höhe von `a` bleibt:
+The height of `a` remains:
 
 ```text
 height(a) = 2
 ```
 
-Die Höhe von `b` bleibt:
+The height of `b` remains:
 
 ```text
 height(b) = 2
 ```
 
-Die Höhe von `z` nach der Rotation ist:
+The height of `z` after the rotation is:
 
 ```text
 height(z)
@@ -1097,7 +1096,7 @@ height(z)
     = 3
 ```
 
-Der Balancefaktor von `z` ist:
+The balance factor of `z` is:
 
 ```text
 balance(z)
@@ -1106,9 +1105,9 @@ balance(z)
     = +1
 ```
 
-`z` ist damit AVL-korrekt.
+Thus, `z` is AVL-correct.
 
-Die neue Teilbaumwurzel `y` hat die Höhe:
+The new subtree root `y` has height:
 
 ```text
 height(y)
@@ -1117,7 +1116,7 @@ height(y)
     = 4
 ```
 
-Der Balancefaktor von `y` ist:
+The balance factor of `y` is:
 
 ```text
 balance(y)
@@ -1126,9 +1125,9 @@ balance(y)
     = -1
 ```
 
-Auch `y` ist AVL-korrekt.
+`y` is also AVL-correct.
 
-Der komplette rotierte Teilbaum ist somit lokal AVL-korrekt:
+The entire rotated subtree is therefore locally AVL-correct:
 
 ```text
 balance(z) = +1
@@ -1137,21 +1136,21 @@ balance(y) = -1
 
 ---
 
-# 8. Vergleich der Teilbaumhöhe
+# 8. Comparing subtree heights
 
-Vor den beiden Einfügungen hatte der Teilbaum unter `p.right` die Höhe:
+Before the two insertions, the subtree under `p.right` had height:
 
 ```text
 height(z_before) = 3
 ```
 
-Nach den beiden Einfügungen und der Rotation hat derselbe logische Teilbaum die Höhe:
+After both insertions and the rotation, the same logical subtree has height:
 
 ```text
 height(y_after) = 4
 ```
 
-Also:
+Therefore:
 
 ```text
 height(subtree_after_rotation)
@@ -1159,39 +1158,39 @@ height(subtree_after_rotation)
 height(subtree_before_insertions) + 1
 ```
 
-Die Rotation hat den Teilbaum lokal balanciert, aber nicht auf seine ursprüngliche Höhe zurückgebracht.
+The rotation balanced the subtree locally but did not restore its original height.
 
-Genau hier versagt die übliche sequentielle Schlussfolgerung:
+This is exactly where the usual sequential inference fails:
 
 ```text
-Rotation durchgeführt
+rotation performed
     =>
-Teilbaumhöhe wieder wie vorher
+subtree height restored to its previous value
     =>
-oberhalb kann nichts passiert sein
+nothing can have happened above
 ```
 
-In diesem Concurrent-Zustand gilt nur:
+In this concurrent state, only the following holds:
 
 ```text
-Rotation durchgeführt
+rotation performed
     =>
-rotierter Teilbaum lokal AVL-korrekt
+rotated subtree locally AVL-correct
 ```
 
-Es gilt aber nicht:
+But the following does not hold:
 
 ```text
-Rotation durchgeführt
+rotation performed
     =>
-Höhenänderung vollständig absorbiert
+height change fully absorbed
 ```
 
 ---
 
-# 9. Auswirkung auf `p`
+# 9. Effect on `p`
 
-Nach der Rotation ist der Gesamtbaum:
+After the rotation, the overall tree is:
 
 ```text
               p
@@ -1205,14 +1204,14 @@ Nach der Rotation ist der Gesamtbaum:
                   b1
 ```
 
-Für `p` gilt nun:
+For `p` now:
 
 ```text
 height(L) = 2
 height(y) = 4
 ```
 
-Damit:
+Therefore:
 
 ```text
 balance(p)
@@ -1221,35 +1220,35 @@ balance(p)
     = -2
 ```
 
-`p` ist unbalanciert.
+`p` is unbalanced.
 
-Die Rotation bei `z` hat somit nicht ausgereicht. Oberhalb ist eine weitere Reparatur erforderlich.
+The rotation at `z` was therefore insufficient. Further repair is required above it.
 
-Das ist genau der Zustand aus Abschnitt 8 der Datei. 【1-779c93】
+This is exactly the state described in section 8 of the file. 【1-779c93】
 
 ---
 
-# 10. Darf T1 nach seiner Rotation aufhören?
+# 10. May T1 stop after its rotation?
 
-Wenn der Algorithmus von `T1` lautet:
+If T1's algorithm is:
 
 ```java
 rotateRight(z);
 return;
 ```
 
-dann endet `T1` unmittelbar nach der Rotation.
+then `T1` ends immediately after the rotation.
 
-Das ist in diesem Ablauf problematisch, denn aus Sicht von `p` ist die Höhe seines rechten Teilbaums weiterhin erhöht:
+This is problematic in this sequence because, from `p`'s perspective, the height of its right subtree is still increased:
 
 ```text
-vorher: 3
-nachher: 4
+before: 3
+after: 4
 ```
 
-`T1` müsste daher entweder selbst bis `p` weiterlaufen oder zuverlässig sicherstellen, dass ein anderer Repair-Thread diese Höhenänderung weiterträgt.
+Therefore, `T1` must either continue to `p` itself or reliably ensure that another repair thread propagates this height change.
 
-Die Bedingung:
+The condition:
 
 ```java
 if (rotationPerformed) {
@@ -1257,135 +1256,135 @@ if (rotationPerformed) {
 }
 ```
 
-ist für diesen Concurrent-Zustand nicht ausreichend begründet.
+is not sufficiently justified for this concurrent state.
 
 ---
 
-# 11. Kann T2 den Fehler noch reparieren?
+# 11. Can T2 still repair the error?
 
-Ja.
+Yes.
 
-Der bisherige Ablauf beweist noch keinen dauerhaften Fehler.
+The sequence so far does not prove a permanent error.
 
-Nach der Rotation befindet sich `b1` auf folgendem aktuellen Parent-Pfad:
+After the rotation, `b1` is on the following current parent path:
 
 ```text
 b1 -> b -> z -> y -> p
 ```
 
-Wenn `T2` nach seiner Unterbrechung den jeweils aktuellen Parent-Pointern korrekt folgt, kann es schließlich `p` erreichen:
+If `T2` correctly follows the current parent pointers after being interrupted, it can eventually reach `p`:
 
 ```text
 T2 untersucht z
 T2 untersucht y
 T2 untersucht p
-T2 sieht balance(p) = -2
+T2 sees balance(p) = -2
 T2 repariert p
 ```
 
-In diesem Fall ist der zwischenzeitliche AVL-Fehler bei `p` nur temporär.
+In this case, the temporary AVL error at `p` is transient.
 
-Somit gilt:
+Therefore:
 
-> Die Rotation bei `z` kann eine zweite notwendige Rotation bei `p` verursachen beziehungsweise übrig lassen. Das allein beweist aber noch nicht, dass die zweite Rotation dauerhaft ausgelassen wird.
+> The rotation at `z` can cause or leave behind a second required rotation at `p`. This alone does not prove that the second rotation is permanently omitted.
 
 ---
 
-# 12. Wann wird der Fehler dauerhaft?
+# 12. When does the error become permanent?
 
-Der Fehler wird nur dann dauerhaft, wenn `T2` nicht mehr bis `p` weiterläuft.
+The error becomes permanent only if `T2` does not continue to `p`.
 
-Dafür braucht es eine konkrete Regel im Algorithmus. Beispielsweise könnte `T2` nach der Rotation feststellen:
+This requires a concrete rule in the algorithm. For example, after the rotation `T2` might observe:
 
 ```text
-Die von T2 erwartete Parent-Beziehung stimmt nicht mehr.
+The parent relationship expected by T2 is no longer valid.
 ```
 
-Vor der Rotation war:
+Before the rotation:
 
 ```text
 parent(y) = z
 ```
 
-Nach der Rotation ist:
+After the rotation:
 
 ```text
 parent(y) = p
 parent(z) = y
 ```
 
-Je nachdem, was `T2` beim Aufstieg gespeichert hat, können verschiedene Situationen entstehen.
+Different situations can arise depending on what `T2` stored while moving upward.
 
 ---
 
-## Variante A: T2 liest den aktuellen Parent von `y`
+## Variant A: T2 reads the current parent of `y`
 
-Wenn `T2` bei `y` unterbrochen wurde und nach der Rotation erneut ausführt:
+If `T2` was interrupted at `y` and resumes after the rotation by executing:
 
 ```java
 current = current.parent;
 ```
 
-wobei `current == y`, dann liest es:
+with `current == y`, it reads:
 
 ```text
 parent(y) = p
 ```
 
-T2 erreicht direkt `p` und kann den Fehler erkennen.
+T2 reaches `p` directly and can detect the error.
 
-In dieser Variante entsteht kein dauerhafter Fehler.
+This variant does not produce a permanent error.
 
 ---
 
-## Variante B: T2 hat den alten Parent `z` bereits zwischengespeichert
+## Variant B: T2 has already cached the old parent `z`
 
-Angenommen, `T2` hat vor seiner Unterbrechung ausgeführt:
+Assume `T2` executed the following before being interrupted:
 
 ```java
 next = current.parent;
 ```
 
-Dabei war:
+At that point:
 
 ```text
 current = y
 next = z
 ```
 
-Danach rotiert `T1`.
+T1 then rotates.
 
-Wenn `T2` nun mit dem zwischengespeicherten `z` weiterarbeitet, ist `z` inzwischen kein Vorfahr von `y` mehr. Stattdessen ist `z` ein Kind von `y`.
+If `T2` now continues with the cached `z`, `z` is no longer an ancestor of `y`; instead, `z` is a child of `y`.
 
-T2 folgt damit nicht mehr dem aktuellen Pfad nach oben:
+T2 is therefore no longer following the current path upward:
 
 ```text
-alter gespeicherter Schritt:
+previously cached step:
 
 y -> z
 ```
 
-Tatsächlicher aktueller Pfad:
+Actual current path:
 
 ```text
 y -> p
 ```
 
-Wenn T2 anschließend bei `z` wieder den aktuellen Parent liest, erhält es:
+If T2 then reads the current parent of `z`, it gets:
 
 ```text
 parent(z) = y
 ```
 
-Damit kann eine Traversierungsfolge entstehen wie:
+This can create a traversal sequence such as:
 
 ```text
 y -> z -> y
 ```
 
-Ein korrekter Algorithmus muss diesen Fall durch Versionierung, Revalidierung, Markierungen oder einen Neustart behandeln.
+A correct algorithm must handle this case through versioning, revalidation, markers, or a restart.
 
-Wenn die Reaktion stattdessen lautet:
+If the response is instead:
 
 ```java
 if (parentChanged) {
@@ -1393,37 +1392,37 @@ if (parentChanged) {
 }
 ```
 
-dann beendet `T2` seinen Repair, ohne `p` zu erreichen.
+then `T2` ends its repair without reaching `p`.
 
-Da auch `T1` nach seiner Rotation beendet wurde, bleibt:
+Since `T1` also stopped after its rotation, the following remains:
 
 ```text
 balance(p) = -2
 ```
 
-dauerhaft bestehen.
+permanently.
 
 ---
 
-## Variante C: T2 verliert seine Repair-Ownership
+## Variant C: T2 loses its repair ownership
 
-Möglicherweise besitzt jeder Thread nur die Verantwortung für einen bestimmten Repair-Pfad oder eine bestimmte Höhenänderung.
+Perhaps each thread is responsible only for a particular repair path or height change.
 
-Nach der Rotation könnte T2 feststellen:
+After the rotation, T2 might determine:
 
 ```text
-Der aktuelle Knoten beziehungsweise Teilbaum gehört nicht mehr
-zu meinem ursprünglichen Repair-Pfad.
+The current node or subtree is no longer
+part of my original repair path.
 ```
 
-Wenn die Ownership-Regel daraufhin einen Abbruch verlangt, entsteht folgender Ablauf:
+If the ownership rule then requires it to stop, the following sequence occurs:
 
 ```text
-T1 rotiert z.
-T1 beendet wegen "eine Rotation reicht".
-T2 erkennt Strukturänderung.
-T2 beendet wegen Ownership-Verlust.
-Niemand untersucht p.
+T1 rotates z.
+T1 stops because “one rotation is enough.”
+T2 detects the structural change.
+T2 stops because it lost ownership.
+No one examines p.
 ```
 
 Ergebnis:
@@ -1432,13 +1431,13 @@ Ergebnis:
 balance(p) = -2
 ```
 
-Der Fehler bleibt dauerhaft.
+The error persists permanently.
 
 ---
 
-## Variante D: T2 beendet bereits bei `y`
+## Variant D: T2 stops at `y`
 
-Eine weitere kritische Möglichkeit wäre eine Abbruchregel wie:
+Another critical possibility would be a termination rule such as:
 
 ```java
 if (balance(current) == 0) {
@@ -1446,55 +1445,55 @@ if (balance(current) == 0) {
 }
 ```
 
-Für eine sequentielle AVL-Einfügung kann ein Balancefaktor von `0` beim Aufstieg bedeuten, dass die Teilbaumhöhe nicht weiter gestiegen ist.
+For a sequential AVL insertion, a balance factor of `0` while moving upward may mean that the subtree height has not increased further.
 
-Hier ist das jedoch nicht richtig.
+Here, however, that is not true.
 
-Vor den Einfügungen:
+Before the insertions:
 
 ```text
 height(y) = 2
 balance(y) = 0
 ```
 
-Nach beiden Einfügungen:
+After both insertions:
 
 ```text
 height(y) = 3
 balance(y) = 0
 ```
 
-Der Balancefaktor ist wieder `0`, aber die Höhe ist trotzdem gewachsen.
+The balance factor is again `0`, but the height has still increased.
 
-Wenn `T2` deshalb bei `y` beendet:
+If `T2` therefore stops at `y`:
 
 ```text
-T2 sieht balance(y) = 0
-T2 nimmt irrtümlich an, dass keine Höhenänderung propagiert wird
-T2 beendet
+T2 sees balance(y) = 0
+T2 mistakenly assumes that no height change is being propagated
+T2 stops
 ```
 
-und `T1` später bei `z` rotiert und ebenfalls beendet, erreicht keiner der beiden Threads `p`.
+and T1 later rotates at `z` and also stops, neither thread reaches `p`.
 
-Diese Variante wäre ein besonders direkter dauerhafter Fehler.
+This variant would be a particularly direct permanent failure.
 
 ---
 
-# 13. Vollständiger fehlerhafter Ablauf
+# 13. Complete failing sequence
 
-Ein vollständig konkreter Ablauf könnte daher so aussehen:
+A fully concrete sequence could therefore look like this:
 
 ```text
-Ausgangszustand:
+Initial state:
     height(L) = 2
     height(z) = 3
     balance(p) = -1
 
-1. T1 fügt a1 unter a ein.
+1. T1 inserts a1 below a.
 
-2. T2 fügt b1 unter b ein.
+2. T2 inserts b1 below b.
 
-3. Danach:
+3. Then:
        height(a) = 2
        height(b) = 2
        height(y) = 3
@@ -1502,43 +1501,43 @@ Ausgangszustand:
        height(z) = 4
        balance(z) = +2
 
-4. T2 beginnt Repair von b1 nach oben.
+4. T2 begins repairing upward from b1.
 
-5. T2 erreicht y.
+5. T2 reaches y.
 
-6. T2 sieht:
+6. T2 sees:
        balance(y) = 0
 
-7. T2 beendet aufgrund einer ungeeigneten Regel:
-       "balance == 0, also keine weitere Propagation"
+7. T2 stops because of an unsuitable rule:
+       "balance == 0, so no further propagation"
 
-8. T1 erreicht z.
+8. T1 reaches z.
 
-9. T1 sieht:
+9. T1 sees:
        balance(z) = +2
        balance(y) = 0
 
-10. T1 führt eine Rechtsrotation bei z durch.
+10. T1 performs a right rotation at z.
 
-11. Nach der Rotation:
+11. After the rotation:
         balance(z) = +1
         balance(y) = -1
         height(y) = 4
 
-12. T1 beendet aufgrund der Regel:
-        "Nach einer Rotation ist Repair abgeschlossen."
+12. T1 stops because of the rule:
+        "Repair is complete after a rotation."
 
-13. p hat jetzt:
+13. p now has:
         height(L) = 2
         height(y) = 4
         balance(p) = -2
 
-14. Es existiert kein aktiver Repair-Thread mehr.
+14. No active repair thread remains.
 
-15. Der AVL-Fehler bei p bleibt dauerhaft bestehen.
+15. The AVL error at p persists permanently.
 ```
 
-Dieser Ablauf ist ein echtes Gegenbeispiel, **falls** dein Algorithmus die beiden genannten Abbruchregeln besitzt:
+This sequence is a genuine counterexample **if** your algorithm has the two termination rules described:
 
 ```text
 T2:
@@ -1547,29 +1546,29 @@ balance == 0
 Repair beenden
 
 T1:
-Rotation durchgeführt
+rotation performed
     =>
 Repair beenden
 ```
 
 ---
 
-# 14. Was genau muss geprüft werden?
+# 14. What exactly must be checked?
 
-Die relevante Höhe ist nicht einfach die neue Höhe von `z`.
+The relevant height is not simply the new height of `z`.
 
-Nach der Rotation ist `z` nicht mehr die Wurzel des reparierten Teilbaums.
+After the rotation, `z` is no longer the root of the repaired subtree.
 
-Verglichen werden muss:
+The comparison must be:
 
 ```text
 H_before =
-    Höhe des gesamten Teilbaums,
-    der vor den konkurrierenden Einfügungen unter p hing
+    the height of the entire subtree
+    that was under p before the concurrent insertions
 
 H_after =
-    Höhe des gesamten Teilbaums,
-    der nach der Rotation unter p hängt
+    the height of the entire subtree
+    that is under p after the rotation
 ```
 
 Im Beispiel:
@@ -1579,42 +1578,42 @@ H_before = height(z_before) = 3
 H_after  = height(y_after)  = 4
 ```
 
-Deshalb muss die Höhenänderung zu `p` propagiert werden:
+Therefore, the height change must be propagated to `p`:
 
 ```text
 deltaHeight = H_after - H_before = +1
 ```
 
-Das praktische Problem ist allerdings:
+The practical problem, however, is:
 
-> Woher kennt `T1` im Concurrent-Fall zuverlässig `H_before`?
+> How can `T1` reliably know `H_before` in the concurrent case?
 
-Die unmittelbar vor der Rotation gelesene Höhe von `z` ist dafür nicht geeignet:
+The height of `z` read immediately before the rotation is not suitable for this:
 
 ```text
 height(z_immediately_before_rotation) = 4
 height(y_after_rotation)              = 4
 ```
 
-Ein Vergleich dieser beiden Werte würde ergeben:
+Comparing these two values would yield:
 
 ```text
 4 == 4
 ```
 
-und fälschlich suggerieren, dass keine Höhenänderung nach oben propagiert werden muss.
+and would falsely suggest that no height change needs to be propagated upward.
 
-Für `p` ist aber der relevante Vergleich:
+For `p`, however, the relevant comparison is:
 
 ```text
-ursprünglich sichtbare Höhe = 3
-neue sichtbare Höhe         = 4
+original visible height = 3
+new visible height      = 4
 ```
 
-Die sichere Lösung kann daher nicht ohne Weiteres nur lauten:
+Therefore, the safe solution cannot simply be:
 
 ```java
-int oldHeight = height(z);   // direkt vor Rotation
+int oldHeight = height(z);   // immediately before rotation
 rotate(z);
 int newHeight = height(newRoot);
 
@@ -1623,99 +1622,99 @@ if (newHeight == oldHeight) {
 }
 ```
 
-Denn hier wäre:
+Because here:
 
 ```text
 oldHeight = 4
 newHeight = 4
 ```
 
-obwohl `p` gegenüber seinem zuvor stabilen Zustand eine Erhöhung von `3` auf `4` erfahren hat.
+even though `p` has seen an increase from `3` to `4` compared with its previously stable state.
 
 ---
 
-# 15. Präziseste Schlussfolgerung
+# 15. Most precise conclusion
 
-Das Beispiel zeigt drei getrennte Sachverhalte:
+The example shows three distinct facts:
 
-## Aussage 1: Die Rotation selbst ist korrekt
+## Statement 1: The rotation itself is correct
 
-Nach der Rotation sind `y` und `z` lokal AVL-korrekt:
+After the rotation, `y` and `z` are locally AVL-correct:
 
 ```text
 balance(y) = -1
 balance(z) = +1
 ```
 
-## Aussage 2: Eine weitere Rotation kann oberhalb notwendig sein
+## Statement 2: Another rotation may be necessary above
 
-Der reparierte Teilbaum bleibt um eins höher als im Ausgangszustand:
+The repaired subtree remains one level taller than in the initial state:
 
 ```text
 3 -> 4
 ```
 
-Dadurch wird:
+This makes:
 
 ```text
 balance(p) = -2
 ```
 
-## Aussage 3: Der dauerhafte Fehler hängt von den Abbruchregeln ab
+## Statement 3: Whether the error is permanent depends on the termination rules
 
-Der Fehler bleibt nur bestehen, wenn alle noch möglichen Repair-Threads abbrechen, bevor einer von ihnen `p` überprüft.
+The error persists only if all remaining repair threads stop before any of them checks `p`.
 
-Damit ist das Beispiel kein vollständiger Beweis gegen jeden Concurrent-AVL-Algorithmus.
+This example is therefore not a complete proof against every concurrent AVL algorithm.
 
-Es ist aber ein konkretes Gegenbeispiel gegen die allgemeine Regel:
+But it is a concrete counterexample to the general rule:
 
 ```text
-Eine erfolgreiche Rotation bedeutet immer,
-dass oberhalb keine weitere Reparatur nötig ist.
+A successful rotation always means
+that no further repair is needed above.
 ```
 
-Diese Regel gilt im beschriebenen Concurrent-Szenario nicht.
+This rule does not hold in the concurrent scenario described.
 
 ---
 
-# Ergebnis
+# Result
 
-Die ursprüngliche Vermutung lässt sich jetzt genauer formulieren:
+The original hypothesis can now be stated more precisely:
 
-> Nicht die Rotation bei `z` ist falsch. Falsch wäre die Annahme, dass diese Rotation die gesamte relevante Höhenänderung zwingend absorbiert.
+> The rotation at `z` is not incorrect. The incorrect assumption would be that this rotation necessarily absorbs the entire relevant height change.
 
-Der kritische Ablauf ist:
+The critical sequence is:
 
 ```text
-z wird lokal repariert
+z is repaired locally
     ->
-der rotierte Teilbaum bleibt höher als im Ausgangszustand
+the rotated subtree remains taller than in the initial state
     ->
-p wird unbalanciert
+p becomes unbalanced
     ->
-T1 beendet nach der Rotation
+T1 stops after the rotation
     ->
-T2 beendet wegen einer Balance-, Versions-, Parent- oder Ownership-Regel
+T2 stops because of a balance, version, parent, or ownership rule
     ->
-niemand repariert p
+no one repairs p
 ```
 
-Besonders prüfen solltest du deshalb in deiner Implementierung:
+You should therefore check the following in your implementation:
 
 ```text
-1. Unter welcher exakten Bedingung beendet ein Repair einen Knoten
-   mit balance == 0?
+1. Under exactly what condition does repair stop at a node
+   with balance == 0?
 
-2. Liest der Repair den Parent jeweils neu oder verwendet er einen
-   vor einer Rotation zwischengespeicherten Parent?
+2. Does repair read the parent each time, or use a parent cached
+   before a rotation?
 
-3. Was passiert, wenn sich der Parent während des Repairs ändert?
+3. What happens if the parent changes during repair?
 
-4. Führt eine fehlgeschlagene Revalidierung zum Abbruch oder zu einem
-   Neustart am aktuellen Knoten?
+4. Does failed revalidation stop repair or cause a
+   restart from the current node?
 
-5. Beendet der rotierende Thread immer nach der ersten Rotation?
+5. Does the rotating thread always stop after the first rotation?
 
-6. Gibt es eine garantierte Zuständigkeit dafür, eine verbleibende
-   Höhenänderung bis zum ersten stabilen Vorfahren weiterzutragen?
+6. Is there guaranteed ownership to propagate a remaining
+   height change to the first stable ancestor?
 ```

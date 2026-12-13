@@ -207,57 +207,49 @@ public class AvlMap<K extends Comparable<K>, V> extends AvlTraversal.TreeSnapsho
     }
 
     /**
-     * Immutable map entry that is ordered by its key, so entries can be stored in an {@link AvlSet}.
-     * Equality follows the {@link Entry} contract (key and value), ordering uses the key only.
-     */
-    private static final class ComparableEntry<K extends Comparable<K>, V>
-            implements Entry<K, V>, Comparable<ComparableEntry<K, V>> {
-
-        private final K key;
-        private final V value;
-
-        private ComparableEntry(K key, V value) {
-            this.key = key;
-            this.value = value;
-        }
+         * Immutable map entry that is ordered by its key, so entries can be stored in an {@link AvlSet}.
+         * Equality follows the {@link Entry} contract (key and value), ordering uses the key only.
+         */
+        private record ComparableEntry<K extends Comparable<K>, V>(K key, V value)
+                implements Entry<K, V>, Comparable<ComparableEntry<K, V>> {
 
         @Override
-        public K getKey() {
-            return this.key;
-        }
+            public K getKey() {
+                return this.key;
+            }
 
-        @Override
-        public V getValue() {
-            return this.value;
-        }
+            @Override
+            public V getValue() {
+                return this.value;
+            }
 
-        @Override
-        public V setValue(V value) {
-            throw new UnsupportedOperationException();
-        }
+            @Override
+            public V setValue(V value) {
+                throw new UnsupportedOperationException();
+            }
 
-        @Override
-        public int compareTo(ComparableEntry<K, V> other) {
-            return this.key.compareTo(other.key);
-        }
+            @Override
+            public int compareTo(ComparableEntry<K, V> other) {
+                return this.key.compareTo(other.key);
+            }
 
-        @Override
-        public boolean equals(Object o) {
-            return o instanceof Map.Entry<?, ?> e
-                    && Objects.equals(this.key, e.getKey())
-                    && Objects.equals(this.value, e.getValue());
-        }
+            @Override
+            public boolean equals(Object o) {
+                return o instanceof Map.Entry<?, ?> e
+                        && Objects.equals(this.key, e.getKey())
+                        && Objects.equals(this.value, e.getValue());
+            }
 
-        @Override
-        public int hashCode() {
-            return Objects.hashCode(this.key) ^ Objects.hashCode(this.value);
-        }
+            @Override
+            public int hashCode() {
+                return Objects.hashCode(this.key) ^ Objects.hashCode(this.value);
+            }
 
-        @Override
-        public String toString() {
-            return this.key + "=" + this.value;
+            @Override
+            public String toString() {
+                return this.key + "=" + this.value;
+            }
         }
-    }
 
     /**
      * Unmodifiable snapshot of the entries in ascending key order. {@code contains(Object)} on the

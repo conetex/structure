@@ -1,49 +1,49 @@
-# Tiefgehende Analyse - Konkrete Thesen für Concurrent AVL Bug
+# In-Depth Analysis - Concrete Hypotheses for the Concurrent AVL Bug
 
-## STATUS: Drei konkrete Thesen zur Überprüfung
+## STATUS: Three Concrete Hypotheses to Verify
 
-Basierend auf echtem Code-Verständnis (keine Versuch-und-Irrtum), hier sind die zu verifizierenden Thesen:
+Based on an actual understanding of the code (not trial and error), here are the hypotheses to verify:
 
 ---
 
-## THESE 1: Race in rebalanceOneLevelWithWriteLocks bei parent-Referenz
+## HYPOTHESIS 1: Race in rebalanceOneLevelWithWriteLocks involving the parent reference
 
-### Beschreibung
+### Description
 
-In `rebalanceOneLevelWithWriteLocks` passiert folgendes:
+The following happens in `rebalanceOneLevelWithWriteLocks`:
 
 ```java
-// Zeile 620-625: parent wird OHNE Lock gelesen
+// Lines 620-625: parent is read WITHOUT a lock
 Node<K, V> parent = (Node<K, V>) current.parent;
 
-// Zeile 627: ERST JETZT wird parent gelockt
+// Line 627: only NOW is parent locked
 parent.lockWrite();
 int oldHeight = parent.height;
 
-// Zeile 631: Prüfung auf Pfad-Gültigkeit
+// Line 631: path validity check
 if (current.parent != parent || !isDirectChild(parent, current)) {
-    // Retry wenn sich was geändert hat
+    // Retry if something changed
     continue;
 }
 ```
 
-### Das Race-Fenster
+### The Race Window
 
-Zwischen Zeile 625 (Lesen von current.parent) und Zeile 627 (Lockieren von parent):
+Between line 625 (reading current.parent) and line 627 (locking parent):
 
-**Szenario**:
-1. Thread A liest current.parent → erhält Referenz auf Knoten X
-2. Thread B führt Rotation durch, bei der current unter einen neuen Knoten Y kommt
-   - Dies erfordert: X und Y werden gelockt, current wird relinked
-   - X wird zu Y.child, Y wird zu current.parent
-3. Thread A versucht X zu lockieren → aber es ist nicht mehr current.parent!
-4. Zeile 631 Prüfung fängt das auf → retry
+**Scenario**:
+1. Thread A reads current.parent → gets a reference to node X
+2. Thread B performs a rotation that places current under a new node Y
+   - This requires locking X and Y and relinking current
+   - X becomes Y.child, and Y becomes current.parent
+3. Thread A tries to lock X → but X is no longer current.parent!
+4. The check on line 631 catches this → retry
 
-**Frage**: Passiert dies wirklich? Die Prüfung bei Zeile 631 soll es fangen. 
-Aber: Wenn dieser Fall häufig passiert, könnte dies zu Starvation führen oder zur 
-falschen Entscheidung wenn die Prüfung edge-cases verfehlt.
+**Question**: Does this actually happen? The check on line 631 is supposed to catch it.
+However, if this case occurs frequently, it could cause starvation or an incorrect
+decision if the check misses edge cases.
 
-### Verifikation via Logging
+### Verification via Logging
 
 ```java
 System.err.println("[RACE-DETECTION-1] Retry because path changed: "
@@ -51,37 +51,37 @@ System.err.println("[RACE-DETECTION-1] Retry because path changed: "
     + (current.parent != null ? ((Node)current.parent).key : "null"));
 ```
 
-Diese Zeile sollte regelmäßig erscheinen bei hoher Konkurrenz.
+This line should appear regularly under heavy contention.
 
 ---
 
-## THESE 2: Heights sind nicht konsistent unter Concurrency
+## HYPOTHESIS 2: Heights are inconsistent under concurrency
 
-### Beschreibung
+### Description
 
-Wenn Thread A `current.height` verändert UND Thread B auf `current` arbeitet,
-können folgende Szenarios entstehen:
+If Thread A changes `current.height` AND Thread B is working on `current`,
+the following scenarios can occur:
 
-**Szenario A**: Sibling heights change unexpectedly
+**Scenario A**: Sibling heights change unexpectedly
 ```
-Thread A: Arbeitet auf left subtree von X
-  -> left.height ändert sich von 2 zu 3
-  -> X.height wird neuberechnet: alt=4, neu=5
+Thread A: Works on the left subtree of X
+  -> left.height changes from 2 to 3
+  -> X.height is recalculated: old=4, new=5
 
-Thread B: Arbeitet auf X (repariert X selbst)
-  -> liest oldHeight = 4 bei entry zu rebalanceOneLevelWithWriteLocks
-  -> berechnet new X.height -> 5 
-  -> vergleicht: if(oldHeight == X.height) -> if(4 == 5) -> FALSE
-  -> denkt: "Height hat sich geändert, muss zu parent"
+Thread B: Works on X (repairs X itself)
+  -> reads oldHeight = 4 upon entry to rebalanceOneLevelWithWriteLocks
+  -> calculates the new X.height -> 5
+  -> compares: if(oldHeight == X.height) -> if(4 == 5) -> FALSE
+  -> thinks: "Height changed; must go to parent"
   
-ABER: Die höhenänderung war durch A's insert gemacht!
-      B's insert hat möglicherweise keine zusätzliche Kompensation nötig!
-      Durch das continue geht B zu X.parent und macht eventuell unnecessary repairs!
+BUT: The height change was made by A's insert!
+     B's insert may not need any additional compensation!
+     The continue takes B to X.parent and may cause unnecessary repairs!
 ```
 
 ### Verifikation via Logging
 
-In `rebalanceAtLocked`, nach `current.recalculateHeightLocked()`:
+In `rebalanceAtLocked`, after `current.recalculateHeightLocked()`:
 
 ```java
 int newHeight = current.height;
@@ -94,9 +94,9 @@ if (oldHeightAtEntry != newHeight) {
 
 ---
 
-## THESE 3: Repair-Entscheidung bei großer Baumhöhe mit neuer Logik (Zeile 679-684)
+## HYPOTHESIS 3: Repair decision for a tall tree with the new logic (lines 679-684)
 
-### Die neue Logik (vom Benutzer probehalber eingefügt)
+### The New Logic (temporarily inserted by the user)
 
 ```java
 if (parent.height > 2 && oldHeight == parent.height && 
@@ -105,67 +105,67 @@ if (parent.height > 2 && oldHeight == parent.height &&
 }
 ```
 
-### Das Problem
+### The Problem
 
-Diese Logik vertraut darauf, dass `oldHeight` (gelesen nach Lock) == `parent.height` (gelesen nach Rebalance).
+This logic assumes that `oldHeight` (read after locking) == `parent.height` (read after rebalancing).
 
-ABER: Zwischen dem Rebalance von `current` und der Berechnung von `parent.height`:
-- `current` wird UNLOCKED (Zeile 708)
-- Ein anderer Thread könnte `current.left` oder `current.right` rotieren!
-- Wenn das passiert, ist `parent.recalculateHeightLocked()` mit stalen children heights!
-- Dann: `parent.height` könnte falsch sein!
-- Dann: Der Vergleich `oldHeight == parent.height` wird falsch!
+BUT between rebalancing `current` and calculating `parent.height`:
+- `current` is UNLOCKED (line 708)
+- Another thread could rotate `current.left` or `current.right`!
+- If that happens, `parent.recalculateHeightLocked()` uses stale child heights!
+- Then `parent.height` could be wrong!
+- Then the comparison `oldHeight == parent.height` is incorrect!
 
 ### Verifikation via Logging
 
-In `repairWithWriteLocks`, nach `parent.recalculateHeightLocked()`:
+In `repairWithWriteLocks`, after `parent.recalculateHeightLocked()`:
 
 ```java
 if (parent.height > 2 && parentHeightOld == parent.height && 
     rebalanceStatus == LocalRebalanceStatus.BALANCED_HEIGHT_NOT_CHANGED) {
-    System.err.println("[RACE-DETECTION-3] Zeile 679 early exit triggered: "
+    System.err.println("[RACE-DETECTION-3] Line 679 early exit triggered: "
         + "parent=" + parent.key + " height=" + parent.height + " oldHeight=" + oldHeight);
 }
 ```
 
 ---
 
-## ZUSAMMENFASSUNG: Welche These ist am wahrscheinlichsten?
+## SUMMARY: Which Hypothesis Is Most Likely?
 
-**These 1** (parent referenz race): Diese wird durch Zeile 631 Prüfung abgefangen.
-Häufige Retries könnten aber auf dieses Problem hindeuten.
+**Hypothesis 1** (parent reference race): This is caught by the check on line 631.
+Frequent retries could, however, indicate this problem.
 
-**These 2** (height consistency): Dies ist ein echtes Concurrency-Problem.
-Heights werden in verschiedenen Threads geändert. Die Entscheidungslogik basiert auf
-heights, die stale sein könnten.
+**Hypothesis 2** (height consistency): This is a genuine concurrency problem.
+Heights are changed by different threads. The decision logic is based on
+heights that may be stale.
 
-**These 3** (neue Logik fehlerhaft): Die probehalber eingefügte Zeile 679-684 ist definitiv
-fehlerhaft, da sie darauf vertraut, dass parent.height aktuell ist, ohne vorher zu
-sperren. Dies erklärt, warum diese Änderung MORE bugs produziert.
+**Hypothesis 3** (new logic is faulty): The temporarily inserted lines 679-684 are definitely
+faulty because they assume that parent.height is current without locking it first.
+This explains why this change causes MORE bugs.
 
-**WAHRSCHEINLICHSTE ROOT CAUSE**: These 2 oder eine Variation davon - Die grundlegende
-Annahme des AVL-Algorithmus ("eine Rotation pro insert"), gilt in der Concurrent-Version
-möglicherweise nicht, wenn andere Threads parallel die Höhen auf dem Pfad verändern.
+**MOST LIKELY ROOT CAUSE**: Hypothesis 2 or a variation of it - The fundamental
+assumption of the AVL algorithm ("one rotation per insert") may not hold in the concurrent version
+when other threads change heights along the path concurrently.
 
 ---
 
-## LOGGING-STRATEGIE
+## LOGGING STRATEGY
 
-Um zu verifizieren, welche These korrekt ist, sollten folgende Logs hinzugefügt werden:
+To verify which hypothesis is correct, add the following logs:
 
-1. **In repairWithWriteLocks Zeile 539+**:
-   - Log: rebalanceStatus + parent height bei entry vs. bei exit
-   - Log: wenn continue zu parent gemacht wird, warum?
+1. **In repairWithWriteLocks, line 539+**:
+   - Log: rebalanceStatus + parent height on entry versus on exit
+   - Log why continue proceeds to the parent
 
-2. **In rebalanceOneLevelWithWriteLocks Zeile 631**:
-   - Log: wenn path validation fehlschlägt
-   - Log: wie oft retry nötig ist
+2. **In rebalanceOneLevelWithWriteLocks, line 631**:
+   - Log when path validation fails
+   - Log how often a retry is needed
 
-3. **In rebalanceAtLocked Zeile 750+**:
-   - Log: wenn current.height sich ändert
-   - Log: wie oft BALANCED vs. BALANCED_HEIGHT_NOT_CHANGED
+3. **In rebalanceAtLocked, line 750+**:
+   - Log when current.height changes
+   - Log how often BALANCED versus BALANCED_HEIGHT_NOT_CHANGED occurs
 
-4. **Globales Logging**:
-   - Zähle wie oft continue zu parent gemacht wird vs. stop
-   - Zähle wie oft retry bei path validation nötig ist
+4. **Global logging**:
+   - Count how often continue proceeds to the parent versus stops
+   - Count how often a retry is needed for path validation
 

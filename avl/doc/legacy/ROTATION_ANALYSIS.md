@@ -1,27 +1,27 @@
-# AVL-Tree Rotationen - Analyse und Korrekturen
+# AVL Tree Rotations - Analysis and Corrections
 
-## Gefundene Fehler
+## Errors Found
 
-### ❌ KRITISCH: Null-Pointer-Exception in `insert()` (Fehler 1)
+### ❌ CRITICAL: NullPointerException in `insert()` (Error 1)
 
-**Zeilen 138-140 und 154-156:**
+**Lines 138-140 and 154-156:**
 ```java
-// FALSCH:
+// WRONG:
 synchronized (this) {
-    if(this.left == null) {  // Prüft ob NULL ist!
-        this.left = this.left.rebalance();  // Dann NPE beim Zugriff
+    if(this.left == null) {  // Checks whether it is NULL!
+        this.left = this.left.rebalance();  // Then throws an NPE on access
     }
 }
 ```
 
-**Behoben in:**
-- Zeile 138-140: Linke Einfügung
-- Zeile 154-156: Rechte Einfügung
+**Fixed in:**
+- Lines 138-140: Left insertion
+- Lines 154-156: Right insertion
 
 ```java
-// RICHTIG:
+// CORRECT:
 synchronized (this) {
-    if(this.left != null) {  // Prüft ob NICHT NULL ist
+    if(this.left != null) {  // Checks that it is NOT NULL
         this.left = this.left.rebalance();
     }
 }
@@ -29,58 +29,58 @@ synchronized (this) {
 
 ---
 
-### ❌ KRITISCH: Falsche Kind-Überprüfung in `rebalance()` (Fehler 2)
+### ❌ CRITICAL: Incorrect child check in `rebalance()` (Error 2)
 
-**Zeile 166 - Left-Heavy Case:**
+**Line 166 - Left-Heavy Case:**
 ```java
-// FALSCH:
-if (thisBalance > 1) {  // Left heavy (linke Seite ist höher)
+// WRONG:
+if (thisBalance > 1) {  // Left heavy (left side is taller)
     if (this.right != null && this.right.balanceLocked() < 0) {
-        //             ↑ FALSCH: Überprüft RECHTE Kind statt LINKE!
+        //             ↑ WRONG: Checks the RIGHT child instead of the LEFT!
 ```
 
-**Behoben:**
+**Fixed:**
 ```java
-// RICHTIG:
+// CORRECT:
 if (thisBalance > 1) {  // Left heavy
     if (this.left != null && this.left.balanceLocked() < 0) {
-        // Überprüft LINKE Kind
+        // Checks the LEFT child
         // left right heavy case
 ```
 
-**Zeile 176 - Right-Heavy Case:**
+**Line 176 - Right-Heavy Case:**
 ```java
-// FALSCH:
-else if (thisBalance < -1) {  // Right heavy (rechte Seite ist höher)
+// WRONG:
+else if (thisBalance < -1) {  // Right heavy (right side is taller)
     if (this.left != null && this.left.balanceLocked() > 0) {
-        //            ↑ FALSCH: Überprüft LINKE Kind statt RECHTE!
+        //            ↑ WRONG: Checks the LEFT child instead of the RIGHT!
 ```
 
-**Behoben:**
+**Fixed:**
 ```java
-// RICHTIG:
+// CORRECT:
 else if (thisBalance < -1) {  // Right heavy
     if (this.right != null && this.right.balanceLocked() > 0) {
-        // Überprüft RECHTE Kind
+        // Checks the RIGHT child
         // right left heavy case
 ```
 
 ---
 
-### ⚠️ DOKUMENTATION: Unvollständige Rotations-Diagramme
+### ⚠️ DOCUMENTATION: Incomplete Rotation Diagrams
 
-**Zeilen 190-196 - Left Rotation:**
-Das Diagramm war unvollständig und zeigte nicht alle Teilbäume.
+**Lines 190-196 - Left Rotation:**
+The diagram was incomplete and did not show all subtrees.
 
 ```
-VORHER (Unvollständig):
+BEFORE (Incomplete):
     this                 r
     /  \               /  \
         r     ==>   this
        / \          /  \
      rl              rl
 
-NACHHER (Vollständig):
+AFTER (Complete):
     this                 r
     /  \               /  \
     A    r     ==>   this   D
@@ -88,16 +88,16 @@ NACHHER (Vollständig):
        B   D        A    B
 ```
 
-**Zeilen 216-220 - Right Rotation:**
+**Lines 216-220 - Right Rotation:**
 ```
-VORHER (Unvollständig):
+BEFORE (Incomplete):
         this                l
         /  \              /  \
        l          ==>        this
       / \                    /  \
          lr                lr
 
-NACHHER (Vollständig):
+AFTER (Complete):
         this                l
         /  \              /  \
        l    D     ==>     A   this
@@ -107,10 +107,10 @@ NACHHER (Vollständig):
 
 ---
 
-## Rotations-Validierung
+## Rotation Validation
 
-### ✅ `rotateLeft()` - Linksrotation
-**Code Analyse (Zeilen 198-210):**
+### ✅ `rotateLeft()` - Left Rotation
+**Code analysis (lines 198-210):**
 ```java
 public synchronized Node<K, V> rotateLeft(){
     return this.right.rotateLeft(this);
@@ -118,100 +118,100 @@ public synchronized Node<K, V> rotateLeft(){
 private synchronized Node<K, V> rotateLeft(Node<K, V> parent){
     Node<K, V> r = parent.right;
     synchronized (r){
-        parent.right = r.left;    // ✓ B wird rechtes Kind von parent
-        this.left = parent;       // ✓ parent wird linkes Kind von r
+        parent.right = r.left;    // ✓ B becomes the right child of parent
+        this.left = parent;       // ✓ parent becomes the left child of r
         parent.recalculateHeightLocked();
         this.recalculateHeightLocked();
     }
-    return r;                     // ✓ r wird neue Wurzel
+    return r;                     // ✓ r becomes the new root
 }
 ```
-**✅ KORREKT!** Die Rotation ist mathematisch korrekt implementiert.
+**✅ CORRECT!** The rotation is mathematically correct.
 
 ---
 
-### ✅ `rotateRight()` - Rechtsrotation
-**Code Analyse (Zeilen 223-232):**
+### ✅ `rotateRight()` - Right Rotation
+**Code analysis (lines 223-232):**
 ```java
 public synchronized Node<K, V> rotateRight(){
     return this.left.rotateRight(this);
 }
 private synchronized Node<K, V> rotateRight(Node<K, V> parent){
-    parent.left = this.right;     // ✓ B wird linkes Kind von parent  
-    this.right = parent;          // ✓ parent wird rechtes Kind von l
+    parent.left = this.right;     // ✓ B becomes the left child of parent
+    this.right = parent;          // ✓ parent becomes the right child of l
     parent.recalculateHeightLocked();
     this.recalculateHeightLocked();
-    return this;                  // ✓ this (l) wird neue Wurzel
+    return this;                  // ✓ this (l) becomes the new root
 }
 ```
-**✅ KORREKT!** Die Rotation ist mathematisch korrekt implementiert.
+**✅ CORRECT!** The rotation is mathematically correct.
 
 ---
 
-### ✅ `rotateLeftRight()` - Left-Right Doppelrotation
-**Code Analyse (Zeilen 239-242):**
+### ✅ `rotateLeftRight()` - Left-Right Double Rotation
+**Code analysis (lines 239-242):**
 ```java
 public synchronized Node<K, V> rotateLeftRight(){
-    this.left = this.left.rotateLeft();  // ✓ Linke Subtree links rotieren
-    return this.rotateRight();           // ✓ Dann rechts rotieren
+    this.left = this.left.rotateLeft();  // ✓ Rotate the left subtree to the left
+    return this.rotateRight();           // ✓ Then rotate right
 }
 ```
-**✅ KORREKT!** Die Reihenfolge ist korrekt.
+**✅ CORRECT!** The order is correct.
 
 ---
 
-### ✅ `rotateRightLeft()` - Right-Left Doppelrotation
-**Code Analyse (Zeilen 234-237):**
+### ✅ `rotateRightLeft()` - Right-Left Double Rotation
+**Code analysis (lines 234-237):**
 ```java
 public synchronized Node<K, V> rotateRightLeft(){
-    this.right = this.right.rotateRight();  // ✓ Rechte Subtree rechts rotieren
-    return this.rotateLeft();               // ✓ Dann links rotieren
+    this.right = this.right.rotateRight();  // ✓ Rotate the right subtree to the right
+    return this.rotateLeft();               // ✓ Then rotate left
 }
 ```
-**✅ KORREKT!** Die Reihenfolge ist korrekt.
+**✅ CORRECT!** The order is correct.
 
 ---
 
-## Statische Rotation-Methoden (Content-Swap Ansatz)
+## Static Rotation Methods (Content-Swap Approach)
 
-### ✅ `rotateLeftLocked()` - Zeilen 433-456
-**Ansatz:** Tauscht Inhalte zwischen Knoten statt Knoten-Identitäten auszutauschen.
+### ✅ `rotateLeftLocked()` - Lines 433-456
+**Approach:** Swaps node contents rather than node identities.
 ```java
-// Diese Methode ist korrekt implementiert
-// Sie behält die oberste Knoten-Identität
+// This method is implemented correctly
+// It preserves the identity of the top node
 ```
-**✅ KORREKT!**
+**✅ CORRECT!**
 
 ---
 
-### ✅ `rotateRightLocked()` - Zeilen 461-484
-**Ansatz:** Ähnlich wie `rotateLeftLocked()`, tauscht Inhalte.
-**✅ KORREKT!**
+### ✅ `rotateRightLocked()` - Lines 461-484
+**Approach:** Like `rotateLeftLocked()`, it swaps contents.
+**✅ CORRECT!**
 
 ---
 
-## Zusammenfassung
+## Summary
 
 | Komponente | Status | Bemerkung |
 |-----------|--------|----------|
-| `rotateLeft()` | ✅ | Mathematisch korrekt |
-| `rotateRight()` | ✅ | Mathematisch korrekt |
-| `rotateLeftRight()` | ✅ | Korrekte Reihenfolge |
-| `rotateRightLeft()` | ✅ | Korrekte Reihenfolge |
-| `rotateLeftLocked()` | ✅ | Content-Swap Ansatz korrekt |
-| `rotateRightLocked()` | ✅ | Content-Swap Ansatz korrekt |
-| `rebalance()` Logik | ❌ BEHOBEN | Falsche Kind-Überprüfung |
-| `insert()` Nullcheck | ❌ BEHOBEN | "==" statt "!=" |
-| Dokumentation | ⚠️ BEHOBEN | Diagramme vervollständigt |
+| `rotateLeft()` | ✅ | Mathematically correct |
+| `rotateRight()` | ✅ | Mathematically correct |
+| `rotateLeftRight()` | ✅ | Correct order |
+| `rotateRightLeft()` | ✅ | Correct order |
+| `rotateLeftLocked()` | ✅ | Content-swap approach is correct |
+| `rotateRightLocked()` | ✅ | Content-swap approach is correct |
+| `rebalance()` logic | ❌ FIXED | Incorrect child check |
+| `insert()` null check | ❌ FIXED | "==" instead of "!=" |
+| Documentation | ⚠️ FIXED | Diagrams completed |
 
 ---
 
-## Behobene Dateien
+## Files Changed
 - ✅ `../../src/main/java/org/conetex`
-  - Zeile 138-140: Nullcheck für linke Einfügung
-  - Zeile 154-156: Nullcheck für rechte Einfügung
-  - Zeile 166: Kind-Überprüfung für Left-Heavy Case
-  - Zeile 176: Kind-Überprüfung für Right-Heavy Case
-  - Zeilen 190-196: Diagramm Left-Rotation
-  - Zeilen 220-222: Diagramm Right-Rotation
+  - Lines 138-140: Null check for left insertion
+  - Lines 154-156: Null check for right insertion
+  - Line 166: Child check for the Left-Heavy Case
+  - Line 176: Child check for the Right-Heavy Case
+  - Lines 190-196: Left Rotation diagram
+  - Lines 220-222: Right Rotation diagram
 

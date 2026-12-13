@@ -82,3 +82,8 @@ preceding merge has been completed before performing the next merge.
 
 The assigned merge number remains unchanged throughout the
 branch's lifetime.
+
+## AVL terminology and visual notation
+
+- [Naming and semantics inventory](avl/doc/naming-and-semantics.md): working inventory of code/documentation terminology, ambiguities, and review TODOs. Do not silently introduce synonyms or redefine established terms.
+- [Graph and Thread notation legend](avl/doc/graph-and-thread-legend.md): visual conventions for AVL tree and thread storyboards; not a substitute for source-level protocol semantics.

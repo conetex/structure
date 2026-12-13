@@ -5,7 +5,7 @@
 The concurrent AVL tree implementation (`AvlTree`) experiences intermittent balance errors under heavy multithreading (128 threads, 1000 inserts each). The test `ac_concurrentMapSizeInvariants` and other concurrency tests fail sporadically with errors like:
 
 ```
-AVL-Balance-Fehler bei Knoten 21006: Linke Höhe = 3, Rechte Höhe = 1
+AVL balance error at node 21006: left height = 3, right height = 1
 ```
 
 The symptom indicates that either:
@@ -119,7 +119,7 @@ while (true) {
 
 ## Key Insights from User Feedback
 
-1. **Parent references are immutable when both nodes are locked**: "die parent-referenz in node wird nur gesetzt wenn sowohl parent, als auch child gelockt sind"
+1. **Parent references are immutable when both nodes are locked**: "the parent reference in a node is only set when both the parent and child are locked"
    - This means locks protect against parent/child relationship changes
    - But siblings' references (current.left, current.right) can change if a sibling is involved in a rotation
 
@@ -150,7 +150,7 @@ Despite the fixes, tests still fail intermittently (~20% failure rate). This sug
 - **First fix (reset `start`)**: All tests passed in first run, but failures reappeared in subsequent runs
 - **Second fix (retry mechanisms)**: More stable - approximately 4 out of 5 test runs pass
   - Tests still fail intermittently under stress (128 threads, 1000 inserts)
-  - Error example: "AVL-Balance-Fehler bei Knoten 4868(5) : Linke Höhe = 2 (2 stored), Rechte Höhe = 4 (4 stored)"
+  - Error example: "AVL balance error at node 4868(5): left height = 2 (2 stored), right height = 4 (4 stored)"
 
 ## Code Changes Made
 

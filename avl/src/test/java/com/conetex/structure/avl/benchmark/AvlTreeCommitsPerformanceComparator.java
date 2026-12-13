@@ -67,7 +67,9 @@ public class AvlTreeCommitsPerformanceComparator {
         /** Pure lookups via findInTree; requires a prefilled map, every lookup must hit. */
         FIND("find"),
         /** Fixed mix: 50% findInTree, 50% insert-or-replace, chosen per operation. */
-        READ_INSERT("read-insert");
+        READ_INSERT("read-insert"),
+        /** Fixed random mix: 50% insert-or-replace, 50% delete. */
+        INSERT_DELETE("insert-delete");
 
         private final String profileValue;
         Operation(String profileValue) { this.profileValue = profileValue; }
@@ -76,7 +78,7 @@ public class AvlTreeCommitsPerformanceComparator {
                 if (operation.profileValue.equals(raw)) return operation;
             }
             throw new IllegalArgumentException(
-                    "operation must be insert-or-replace, insert-or-update, find or read-insert in " + path);
+                    "operation must be insert-or-replace, insert-or-update, find, read-insert or insert-delete in " + path);
         }
         @Override public String toString() { return this.profileValue; }
     }
@@ -140,8 +142,11 @@ public class AvlTreeCommitsPerformanceComparator {
             String rawPrefilled = props.getProperty("prefilled").trim();
             if (!rawPrefilled.equals("true") && !rawPrefilled.equals("false"))
                 throw new IllegalArgumentException("prefilled must be true or false in " + path);
-            if (operation == Operation.FIND && !rawPrefilled.equals("true"))
-                throw new IllegalArgumentException("operation find requires prefilled=true in " + path);
+            if ((operation == Operation.FIND || operation == Operation.INSERT_DELETE) && !rawPrefilled.equals("true"))
+                throw new IllegalArgumentException("operation find or insert-delete requires prefilled=true in " + path);
+            if (operation == Operation.INSERT_DELETE && (long) keyRange < 2L * threads) {
+                throw new IllegalArgumentException("insert-delete requires keyRange >= 2 * threads in " + path);
+            }
             long operations = positiveLong(props, "operations", MAX_OPERATIONS, path);
             long baseSeed = positiveLong(props, "baseSeed", MAX_BASE_SEED, path);
             long warmupOps = positiveLong(props, "operationsPerJvmWarmupIteration", MAX_OPERATIONS, path);
@@ -235,13 +240,35 @@ public class AvlTreeCommitsPerformanceComparator {
         }
     }
 
+    /** Worker-local counters; no shared counter writes in the timed hot path. */
+    private static final class WorkerResult {
+        final long executedOps;
+        final long insertAttempts;
+        final long deleteAttempts;
+        final long successfulDeletes;
+
+        WorkerResult(long executedOps, long insertAttempts, long deleteAttempts, long successfulDeletes) {
+            this.executedOps = executedOps;
+            this.insertAttempts = insertAttempts;
+            this.deleteAttempts = deleteAttempts;
+            this.successfulDeletes = successfulDeletes;
+        }
+    }
+
     private static final class TimedRun {
         private final long executedOps;
         private final long elapsedNanos;
+        private final long insertAttempts;
+        private final long deleteAttempts;
+        private final long successfulDeletes;
 
-        private TimedRun(long executedOps, long elapsedNanos) {
+        private TimedRun(long executedOps, long elapsedNanos,
+                         long insertAttempts, long deleteAttempts, long successfulDeletes) {
             this.executedOps = executedOps;
             this.elapsedNanos = elapsedNanos;
+            this.insertAttempts = insertAttempts;
+            this.deleteAttempts = deleteAttempts;
+            this.successfulDeletes = successfulDeletes;
         }
     }
 
@@ -291,7 +318,7 @@ public class AvlTreeCommitsPerformanceComparator {
         AvlMap<Integer, String> map = new AvlMap<>();
         int keyRange = scenario.keyRange;
         if (scenario.prefilled) {
-            prefillAndValidate(map, keyRange);
+            prefillAndValidate(map, keyRange, scenario.operation, scenario.threads);
         }
         executeTimedInserts(map, scenario.operation, scenario.threads, scenario.operationsPerJvmWarmupIteration, keyRange, scenario.baseSeed);
     }
@@ -299,10 +326,15 @@ public class AvlTreeCommitsPerformanceComparator {
     private void runMeasuredIteration(BenchmarkConfig config, Scenario scenario, int iteration) throws Exception {
         long requestedOps = scenario.operations;
         int keyRange = scenario.keyRange;
-        int prefillSize = scenario.prefilled ? keyRange : 0;
+        int prefillSize = scenario.prefilled
+                ? (scenario.operation == Operation.INSERT_DELETE ? insertDeletePrefillSize(keyRange, scenario.threads) : keyRange)
+                : 0;
 
         long executedOps = -1L;
         long elapsedNanos = -1L;
+        long insertAttempts = -1L;
+        long deleteAttempts = -1L;
+        long successfulDeletes = -1L;
         double opsPerSecond = 0.0d;
         int finalSize = -1;
         boolean invariantOk = false;
@@ -314,16 +346,26 @@ public class AvlTreeCommitsPerformanceComparator {
         AvlMap<Integer, String> map = new AvlMap<>();
         try {
             if (scenario.prefilled) {
-                prefillAndValidate(map, keyRange);
+                prefillAndValidate(map, keyRange, scenario.operation, scenario.threads);
             }
 
             TimedRun timedRun = executeTimedInserts(map, scenario.operation, scenario.threads, requestedOps, keyRange, scenario.baseSeed);
             executedOps = timedRun.executedOps;
             elapsedNanos = timedRun.elapsedNanos;
+            insertAttempts = timedRun.insertAttempts;
+            deleteAttempts = timedRun.deleteAttempts;
+            successfulDeletes = timedRun.successfulDeletes;
             opsPerSecond = calculateOpsPerSecond(executedOps, elapsedNanos);
 
             finalSize = map.size();
             validateFinalSizeBounds(scenario, executedOps, keyRange, finalSize);
+            if (scenario.operation == Operation.INSERT_DELETE) {
+                if (insertAttempts + deleteAttempts != executedOps) { throw new IllegalStateException("Insert/delete workload counters inconsistent"); }
+                long expectedFinal = (long) prefillSize + insertAttempts - deleteAttempts;
+                if (successfulDeletes == deleteAttempts && finalSize != expectedFinal) {
+                    throw new IllegalStateException("Final membership mismatch: expected " + expectedFinal + " but was " + finalSize);
+                }
+            }
 
             AvlTreeValidator.validateTree(map);
             invariantOk = true;
@@ -351,6 +393,12 @@ public class AvlTreeCommitsPerformanceComparator {
                 exception
         );
 
+        // Separate prefix keeps the existing BENCHMARK_BENCH parser and CSV schema unchanged.
+        if (scenario.operation == Operation.INSERT_DELETE) {
+            System.out.printf(Locale.ROOT,
+                    "BENCHMARK_WORKLOAD scenario=%s iteration=%d insertAttempts=%d deleteAttempts=%d successfulDeletes=%d failedDeletes=%d finalSize=%d%n",
+                    scenario.id, iteration, insertAttempts, deleteAttempts, successfulDeletes, deleteAttempts - successfulDeletes, finalSize);
+        }
         if (failure != null) {
             rethrowFailure(failure);
         }
@@ -367,17 +415,20 @@ public class AvlTreeCommitsPerformanceComparator {
         ExecutorService executor = Executors.newFixedThreadPool(threadCount);
         CountDownLatch readyLatch = new CountDownLatch(threadCount);
         CountDownLatch startLatch = new CountDownLatch(1);
-        List<Future<Long>> futures = new ArrayList<>(threadCount);
+        List<Future<WorkerResult>> futures = new ArrayList<>(threadCount);
 
         Throwable failure = null;
         long executedOps = 0L;
+        long insertAttempts = 0L;
+        long deleteAttempts = 0L;
+        long successfulDeletes = 0L;
         long elapsedNanos = -1L;
 
         try {
             for (int workerIndex = 0; workerIndex < threadCount; workerIndex++) {
                 final int currentWorkerIndex = workerIndex;
                 final long workerOps = operationsForWorker(requestedOps, threadCount, currentWorkerIndex);
-                futures.add(executor.submit(() -> runWorker(map, operation, keyRange, baseSeed, currentWorkerIndex, workerOps, readyLatch, startLatch)));
+                futures.add(executor.submit(() -> runWorker(map, operation, keyRange, baseSeed, currentWorkerIndex, threadCount, workerOps, readyLatch, startLatch)));
             }
 
             boolean allReady;
@@ -398,13 +449,17 @@ public class AvlTreeCommitsPerformanceComparator {
             long deadlineNanos = startNanos + TimeUnit.SECONDS.toNanos(WORKER_COMPLETION_TIMEOUT_SECONDS);
             Throwable workerFailure = null;
 
-            for (Future<Long> future : futures) {
+            for (Future<WorkerResult> future : futures) {
                 long remainingNanos = deadlineNanos - System.nanoTime();
                 if (remainingNanos <= 0L) {
                     remainingNanos = 1L;
                 }
                 try {
-                    executedOps += future.get(remainingNanos, TimeUnit.NANOSECONDS);
+                    WorkerResult result = future.get(remainingNanos, TimeUnit.NANOSECONDS);
+                    executedOps += result.executedOps;
+                    insertAttempts += result.insertAttempts;
+                    deleteAttempts += result.deleteAttempts;
+                    successfulDeletes += result.successfulDeletes;
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     if (workerFailure == null) {
@@ -443,12 +498,16 @@ public class AvlTreeCommitsPerformanceComparator {
             if (executedOps != requestedOps) {
                 throw new IllegalStateException("Executed operations mismatch: expected " + requestedOps + " but was " + executedOps);
             }
+            if (operation == Operation.INSERT_DELETE &&
+                    (insertAttempts + deleteAttempts != executedOps || successfulDeletes > deleteAttempts)) {
+                throw new IllegalStateException("Insert/delete workload counters inconsistent");
+            }
         } catch (Throwable throwable) {
             failure = throwable;
         } finally {
             startLatch.countDown();
             if (failure != null) {
-                for (Future<Long> future : futures) {
+                for (Future<WorkerResult> future : futures) {
                     future.cancel(true);
                 }
             }
@@ -476,7 +535,8 @@ public class AvlTreeCommitsPerformanceComparator {
             rethrowFailure(failure);
         }
 
-        return new TimedRun(executedOps, elapsedNanos);
+        return new TimedRun(executedOps, elapsedNanos,
+                insertAttempts, deleteAttempts, successfulDeletes);
     }
 
     private static final long FORCED_SHUTDOWN_WAIT_SECONDS = 30;
@@ -508,16 +568,22 @@ public class AvlTreeCommitsPerformanceComparator {
         }
     }
 
-    private static long runWorker(
+    private static WorkerResult runWorker(
             AvlMap<Integer, String> map,
             Operation operation,
             int keyRange,
             long baseSeed,
             int workerIndex,
+            int workerCount,
             long workerOps,
             CountDownLatch readyLatch,
             CountDownLatch startLatch
     ) throws Exception {
+        // Build the complete per-worker schedule before the timed start barrier.
+        // Only this worker uses its congruence class of keys, avoiding same-key races.
+        int[] planned = operation == Operation.INSERT_DELETE
+                ? plannedInsertDeleteKeys(keyRange, workerIndex, workerCount, workerOps, baseSeed)
+                : null;
         readyLatch.countDown();
         try {
             startLatch.await();
@@ -528,8 +594,11 @@ public class AvlTreeCommitsPerformanceComparator {
 
         SplittableRandom random = new SplittableRandom(baseSeed + workerIndex);
         long hits = 0L;
+        long insertAttempts = 0L;
+        long deleteAttempts = 0L;
+        long successfulDeletes = 0L;
         for (long op = 0L; op < workerOps; op++) {
-            int key = random.nextInt(keyRange);
+            int key = planned == null ? random.nextInt(keyRange) : planned[(int) op];
             switch (operation) {
                 case INSERT_OR_REPLACE -> map.insertIntoTree(key, INSERT_VALUE);
                 case INSERT_OR_UPDATE -> map.insertIntoTree(
@@ -546,6 +615,17 @@ public class AvlTreeCommitsPerformanceComparator {
                         map.insertIntoTree(key, INSERT_VALUE);
                     }
                 }
+                case INSERT_DELETE -> {
+                    if (key >= 0) {
+                        insertAttempts++;
+                        map.insertIntoTree(key, INSERT_VALUE);
+                    } else {
+                        deleteAttempts++;
+                        // Negative bitwise-complement encoding denotes a planned delete.
+                        int deleteKey = ~key;
+                        if (map.remove(deleteKey) != null) { successfulDeletes++; }
+                    }
+                }
             }
         }
         // Consume the lookup results so they cannot be optimized away; on a fully prefilled map
@@ -554,16 +634,70 @@ public class AvlTreeCommitsPerformanceComparator {
         if (operation == Operation.FIND && hits != workerOps) {
             throw new IllegalStateException("Lookup misses on prefilled map: hits=" + hits + " of " + workerOps);
         }
-        return workerOps;
+        return new WorkerResult(workerOps, insertAttempts, deleteAttempts, successfulDeletes);
     }
 
-    private static void prefillAndValidate(AvlMap<Integer, String> map, int keyRange) {
+    private static int insertDeletePrefillSize(int keyRange, int workerCount) {
+        int total = 0;
+        for (int worker = 0; worker < workerCount; worker++) {
+            int count = (keyRange - 1 - worker) / workerCount + 1;
+            total += (count + 1) / 2;
+        }
+        return total;
+    }
+
+    /** A deterministic random sequence of successful inserts/deletes for a disjoint worker partition.
+     * Each worker starts with alternating local slots present and absent. No per-key shared locks
+     * or map membership probes occur inside the measured operation loop.
+     */
+    private static int[] plannedInsertDeleteKeys(int keyRange, int workerIndex, int workerCount,
+                                                  long workerOps, long seed) {
+        if (workerOps > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("insert-delete worker operation count exceeds array limit");
+        }
+        int slots = (keyRange - 1 - workerIndex) / workerCount + 1;
+        if (slots < 2) throw new IllegalArgumentException("insert-delete requires at least two keys per worker");
+        int[] present = new int[slots];
+        int[] absent = new int[slots];
+        int np = 0, na = 0;
+        for (int i = 0; i < slots; i++) {
+            int key = workerIndex + i * workerCount;
+            if ((i & 1) == 0) present[np++] = key;
+            else absent[na++] = key;
+        }
+        int[] plan = new int[(int) workerOps];
+        SplittableRandom random = new SplittableRandom(seed + workerIndex);
+        for (int i = 0; i < plan.length; i++) {
+            boolean delete = np > 0 && (na == 0 || random.nextBoolean());
+            if (delete) {
+                int j = random.nextInt(np);
+                int key = present[j];
+                present[j] = present[--np];
+                absent[na++] = key;
+                plan[i] = ~key;
+            } else {
+                int j = random.nextInt(na);
+                int key = absent[j];
+                absent[j] = absent[--na];
+                present[np++] = key;
+                plan[i] = key;
+            }
+        }
+        return plan;
+    }
+
+    private static void prefillAndValidate(AvlMap<Integer, String> map, int keyRange,
+                                           Operation operation, int workerCount) {
         for (int key = 0; key < keyRange; key++) {
-            map.insertIntoTree(key, INSERT_VALUE);
+            if (operation != Operation.INSERT_DELETE || ((key / workerCount) & 1) == 0) {
+                map.insertIntoTree(key, INSERT_VALUE);
+            }
         }
         int prefilledSize = map.size();
-        if (prefilledSize != keyRange) {
-            throw new IllegalStateException("Prefill size mismatch: expected " + keyRange + " but was " + prefilledSize);
+        int expected = operation == Operation.INSERT_DELETE
+                ? insertDeletePrefillSize(keyRange, workerCount) : keyRange;
+        if (prefilledSize != expected) {
+            throw new IllegalStateException("Prefill size mismatch: expected " + expected + " but was " + prefilledSize);
         }
         AvlTreeValidator.validateTree(map);
     }
@@ -571,7 +705,12 @@ public class AvlTreeCommitsPerformanceComparator {
     private static void validateFinalSizeBounds(Scenario scenario, long executedOps, int keyRange, int finalSize) {
         int minSize;
         int maxSize;
-        if (scenario.prefilled) {
+        if (scenario.operation == Operation.INSERT_DELETE) {
+            // Inserts and deletes race; exact final membership is not predetermined.
+            // The tree must remain within its fixed key domain.
+            minSize = 0;
+            maxSize = keyRange;
+        } else if (scenario.prefilled) {
             minSize = keyRange;
             maxSize = keyRange;
         } else {

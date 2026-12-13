@@ -1,90 +1,90 @@
-sage mir
-a.) wie der insert-repair-pfad durch den baum läuft
-b.) was die abbruchbedingungen für repair sind
-c.) wie am knoten insert vrs repair/balance priorisiert ist
+Tell me:
+a.) how the insert-repair path moves through the tree
+b.) what the repair termination conditions are
+c.) how insert is prioritized against repair/balance at a node
 
-Kontext: AvlTree2mfr2.java locking-at-insert-path.md locking-protocol.md
+Context: AvlTree2mfr2.java locking-at-insert-path.md locking-protocol.md
 Ask MAI-Code-1.1-Flash Low 1.1 Credits
 
 --------------------------------------------------------
 
-Kurz gesagt:
+In short:
 
-a.) Insert-Repair-Pfad durch den Baum
+a.) Insert-repair path through the tree
 
-Der Ablauf ist in `insertOptimistically(...)` als optimistic descent aufgebaut:
+The flow is structured as an optimistic descent in `insertOptimistically(...)`:
 
-- Start am `rootSentinel.right` (Wurzelkind).
-- Auf jedem Schritt:
-  - `structureVersion` muss gerade (ungerade = struktur-locked/mutation) sein.
-  - `parent/child`-Relation und `downRotationGeneration` werden erneut validiert.
-  - Wenn `key == current.key`: Update/Replace, kein Insert.
-  - Wenn der passende Nachfolgerpfad noch nicht existiert:
-    - aktueller Knoten bekommt `lockStructureWrite()`
-    - nochmalige Validierung des Elternknotens + der Zielkante
-    - neues Blatt wird angehängt mit `publishChildLocked(...)`
-    - falls dieses Blatt das einzige Kind war, wird sofort `rebalanceRepairWithWriteLocks(inserted)` aufgerufen
+- Start at `rootSentinel.right` (the root child).
+- At each step:
+  - `structureVersion` must be even (odd means structurally locked/mutating).
+  - Revalidate the `parent/child` relationship and `downRotationGeneration`.
+  - If `key == current.key`: update/replace; this is not an insert.
+  - If the matching child path does not yet exist:
+    - acquire `lockStructureWrite()` on the current node
+    - validate the parent and target edge again
+    - attach the new leaf with `publishChildLocked(...)`
+    - if this was the only child, immediately call `rebalanceRepairWithWriteLocks(inserted)`
 
-Das ist der entscheidende Pfad:
-- Insert geht zuerst in der Tiefe bis zur leeren Kante.
-- Erst danach tritt Repair/Balance ein, aber nur für diese betroffene Knotenlinie.
+This is the key path:
+- Insert first descends to the empty edge.
+- Only then does repair/balancing begin, and only along the affected node path.
 
-Der Repair-Lauf selbst (`rebalanceRepairWithWriteLocksImpl`):
-- nimmt `current`
-- holt aus `current.parent` den aktuellen `parent`
-- `synchronized(parent)`, dann `lockStructureStable(parent)`
-- `synchronized(current)`, dann `lockStructureStable(current)`
-- prüft:
-  - ist `current.parent == parent`?
-  - ist `current` wirklich direktes Kind?
-  - ist `current` überhaupt unbalanciert?
-- falls ja:
-  - `lockedMarkStructureOn()` auf `parent` und `current`
+The repair run itself (`rebalanceRepairWithWriteLocksImpl`):
+- takes `current`
+- gets the current `parent` from `current.parent`
+- enters `synchronized(parent)`, then calls `lockStructureStable(parent)`
+- enters `synchronized(current)`, then calls `lockStructureStable(current)`
+- checks:
+  - is `current.parent == parent`?
+  - is `current` actually a direct child?
+  - is `current` unbalanced at all?
+- if so:
+  - call `lockedMarkStructureOn()` on `parent` and `current`
   - `lockChildrenAndRebalance(...)`
   - `lockedMarkStructureOff()`
-  - danach entscheidet der Repair-Loop weiter:
-    - wenn tieferes Kind selbst noch invalid ist → dorthin weitergehen
-    - sonst ggf. `current`/`parent` weiter nach oben prüfen
-    - sonst fertig
+  - the repair loop then decides what to do next:
+    - if a lower child is still invalid, continue there
+    - otherwise, if needed, check `current`/`parent` farther up
+    - otherwise finish
 
-b.) Abbruchbedingungen für Repair
+b.) Repair termination conditions
 
-Die wichtigsten Abbruch-/Retry-Bedingungen sind:
+The main stop/retry conditions are:
 
-- `current == null` oder `current.isOverRoot()`
-  → Ende
+- `current == null` or `current.isOverRoot()`
+  -> stop
 
-- `current.parent` ist kein `Node`
-  → abnormal, endet mit Rückgabe / Retry
+- `current.parent` is not a `Node`
+  -> abnormal; return/retry
 
-- `current.parent != parent` oder `!isDirectChild(parent, current)`
-  → Relation wurde geändert, dieser Repair-Schritt ist ungültig, Retry
+- `current.parent != parent` or `!isDirectChild(parent, current)`
+  -> the relationship changed; this repair step is invalid; retry
 
-- `actualCurrentHeight` und Balance sind okay:
+- `actualCurrentHeight` and balance are valid:
   - `actualCurrentHeight == current.height`
-  - und kein `balance > 1` / `balance < -1`
-  → kein Repair nötig, Rückgabe
+  - and neither `balance > 1` nor `balance < -1`
+  -> no repair is needed; return
 
-- Beim lokalen Rebalance:
-  - schwere Seite selbst ist noch invalid (`left`/`right` child wegen Tiefe/Balance ungültig)
-  → nicht rotieren, sondern zuerst tiefere Reparatur: `return left/right`
+- During local rebalancing:
+  - if the heavy side itself is invalid (the `left`/`right` child has invalid height/balance)
+  -> do not rotate; repair the deeper node first: `return left/right`
 
-- Kinder/Grandchildren ändern sich während des Lockens
-  → ungültiger Snapshot, erneuter Retry
+- If children/grandchildren change while locks are acquired
+  -> the snapshot is invalid; retry
 
-- Guard-Checks:
+- Guard checks:
   - `guard > 100_000`: log
   - `guard > 1_000_000`: `IllegalStateException("AVL repair did not converge")`
 
-Wichtig: Der echte Repair läuft nicht „blind“ weiter; er bricht ab, sobald die Snapshot-Beziehungen nicht mehr gelten oder die Substruktur schon wieder stabil ist.
+Important: repair does not continue “blindly”; it stops as soon as the snapshot relationships are no longer valid or the subtree is stable again.
 
-c.) Priorität: Insert vs Repair/Balance
+c.) Priority: insert versus repair/balance
 
-Die Priorität ist:
+The priority is:
 1. Insert first
-2. dann Repair/Balance
+2. Then repair/balance
 
-Das ist im Code deutlich:
+This is clear in the code:
 
 - In `insertOptimistically`:
   - `state.current.lockStructureWrite()`
@@ -93,17 +93,17 @@ Das ist im Code deutlich:
     - `if (insertedAsOnlyChild) state.current.rebalanceRepairWithWriteLocks(inserted);`
     - else `recalculateHeightLocked()`
 
-Also:
-- Der eigentliche Einfüge-Schritt ist atomar und erhält Priorität.
-- Repair startet nur nach erfolgreichem Publizieren des neuen Kindes.
-- Repair selbst priorisiert „Besorgniserkennung vor Rotation“:
-  - wenn ein unmittelbares Child selbst defekt ist, wird dieses zuerst repariert
-  - erst danach wird am aktuellen Knoten rotiert
-  - Kommentar im Code sagt genau das: “repair it first, do not rotate here.”
+Therefore:
+- The actual insertion step is atomic and has priority.
+- Repair starts only after the new child has been published successfully.
+- Repair itself prioritizes detecting problems before rotating:
+  - if an immediate child is defective, repair that child first
+  - rotate at the current node only afterward
+  - the code comment says exactly that: “repair it first, do not rotate here.”
 
-Kurzform:
-- Insert hat Priorität auf der Kante.
-- Innerhalb des Repairs hat die Strukturkorrektur Priorität vor der Rotation.
-- Rotation passiert nur, wenn der lokale Snapshot bereits konsistent genug ist, um einen gültigen AVL-Schritt zuzulassen.
+In brief:
+- Insert has priority at the edge.
+- Within repair, structural correction takes priority over rotation.
+- Rotation happens only when the local snapshot is consistent enough for a valid AVL step.
 
-Wenn du willst, kann ich dir das auch noch als konkrete Ablaufskette (mit Beispielbaum: root → left/right → …) in pseudocode bzw. mit „aktuelle Knoten, Locks, dann Repair-Entscheidung“ darstellen.
+If you want, I can also show this as a concrete sequence (with an example tree: root → left/right → …) in pseudocode or with “current nodes, locks, then repair decision.”

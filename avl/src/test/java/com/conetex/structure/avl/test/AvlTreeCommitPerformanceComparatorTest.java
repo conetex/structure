@@ -8,17 +8,19 @@ import java.nio.file.Path;
 
 public class AvlTreeCommitPerformanceComparatorTest {
     private static final String PROFILE =
-            "operation=insert-or-update\n" +
-            "threads=3\n" +
-                    "keyRange=4000\n" +
-                    "prefilled=true\n" +
-                    "operations=40000\n" +
-                    "baseSeed=12345\n" +
-                    "operationsPerJvmWarmupIteration=10000\n" +
-                    "jvmWarmupIterations=2\n" +
-                    "rounds=8\n" +
-                    "preconditioningRuns=1\n" +
-                    "minimumRelevantEffectPercent=5\n";
+            """
+            operation=insert-or-update
+            threads=3
+                    keyRange=4000
+                    prefilled=true
+                    operations=40000
+                    baseSeed=12345
+                    operationsPerJvmWarmupIteration=10000
+                    jvmWarmupIterations=2
+                    rounds=8
+                    preconditioningRuns=1
+                    minimumRelevantEffectPercent=5
+            """;
 
     @Test
     void validatesCompleteBenchmarkProfile() throws Exception {
@@ -114,7 +116,7 @@ public class AvlTreeCommitPerformanceComparatorTest {
         Files.writeString(file, text, StandardCharsets.UTF_8);
         return file;
     }
-    private static void rejects(Path file) throws Exception {
+    private static void rejects(Path file) {
         try { AvlTreeCommitsPerformanceComparator.Scenario.load(file.toString()); }
         catch (IllegalArgumentException expected) { return; }
         throw new AssertionError("Expected invalid profile to be rejected: " + file);

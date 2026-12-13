@@ -113,7 +113,7 @@ mvn -DskipTests package
 git diff --check
 ```
 
-Do not run the full test suite. Do not run `AvlTreeConcurrencyDeleteTest` or any stress method. Do not broaden the test scope without asking the owner.
+Do not run the full test suite. Do not run `AvlTreeConcurrencyDeleteStressTest` or any stress method. Do not broaden the test scope without asking the owner.
 
 ## 5. Scope restrictions
 

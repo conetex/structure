@@ -1,363 +1,363 @@
-# Optimierungsplan: Insert-Retries vermeiden, Repair-Pfad verkürzen
+# Optimization Plan: Avoid Insert Retries, Shorten the Repair Path
 
-> Ist-Analyse und Begründungen: [`optimize-docu.md`](optimize-docu.md). Zeilenangaben beziehen sich auf `AvlTree2mfr2.java` @ `86032bb` (Branch `011-optimize`).
+> Current-state analysis and rationale: [`optimize-docu.md`](optimize-docu.md). Line numbers refer to `AvlTree2mfr2.java` @ `86032bb` (branch `011-optimize`).
 
-## 0. Zusammenfassung
+## 0. Summary
 
-Es gibt zwei weitgehend unabhängige Hebel.
+There are two largely independent opportunities.
 
-**Hebel 1 – Gültigkeit über Schlüsselbereiche statt über Versionen der Nachbarn** (Ziele 1, 2, 3, 5)
+**Opportunity 1 – Validate by key ranges rather than neighboring-node versions** (Goals 1, 2, 3, 5)
 
-- Eine Traversierungsposition ist gültig, solange ihr Knoten nicht geschrumpft ist (`downRotationGeneration` unverändert).
-- `structureVersion` wird zum lokalen Seqlock für die Kindzeiger *eines* Knotens. Sie ist nur noch ungerade, während sich diese Zeiger oder der Range ändern.
-- Das ist theoretisch gut begründet. Risiko: ein früher gescheiterter, vermutlich durch KI001 verfälschter Versuch (2026-10-24).
+- A traversal position is valid as long as its node has not shrunk (`downRotationGeneration` is unchanged).
+- `structureVersion` becomes a local seqlock for the child pointers of *one* node. It is odd only while those pointers or the range are changing.
+- This is well supported in theory. Risk: an earlier failed attempt, probably confounded by KI001 (2026-10-24).
 
-**Hebel 2 – Repair-Pflichten explizit machen** (Ziel 4)
+**Opportunity 2 – Make repair obligations explicit** (Goal 4)
 
-- Option A (inkrementell): Lecks schließen, Pflichten-Stack, dann Early Exit.
-- Option B (Neuentwurf): kritisches Segment nach Knuth top-down sperren. Publikation und Repair werden atomar; höchstens eine Rotation pro Insert per Konstruktion.
+- Option A (incremental): close leaks, add an obligation stack, then early exit.
+- Option B (redesign): lock the critical segment top-down following Knuth. Publication and repair become atomic; at most one rotation per insert by construction.
 
-**Reihenfolge:** messen → Versionshygiene → Range-basierte Traversierung → Lecks schließen → Early Exit → optional Prototyp für Option B.
+**Order:** measure → version hygiene → range-based traversal → close leaks → early exit → optional prototype for Option B.
 
-| Ziel | Maßnahmen | erwartbar | Sicherheit |
+| Goal | Measures | Expected result | Confidence |
 |---|---|---|---|
-| 1 Root-Retry | V1–V4, T4 | Root-Neustart nur, wenn alle gespeicherten Vorfahren geschrumpft sind; Spin an `rootSentinel` nur während einer Wurzelrotation | hoch (Theorie); Effektgröße unbekannt |
-| 2 Version | V1–V5 | Bumps nur bei Zeigeränderung oder Range-Schrumpfung; Fenster ohne Warten und ohne Benutzercode | hoch; Re-Validierung wegen 2026-10-24 nötig |
-| 3 Retry ohne Änderung | V1–V3, T2, T3 | Klasse U3 entfällt | hoch |
-| 5 Retry bei irrelevanter Änderung | T1, T2, T4 | Klasse U5 entfällt; es bleiben N und kurzes W | hoch |
-| 4 Repair-Abbruch | Option A (O1–O5) | ohne Interferenz Pfad bis S, ≤ 1 Rotation; unter Interferenz bleibt Adoption | mittel (KI003-Historie, Testvertrag „Heilen“) |
-| 4 Repair-Abbruch | Option B | ≤ 1 Rotation pro Insert per Konstruktion | Konzept tragfähig; Implementierungs- und Performance-Risiko offen |
+| 1 Root retry | V1–V4, T4 | Root restart only if all saved ancestors have shrunk; spin on `rootSentinel` only during a root rotation | High (theory); effect size unknown |
+| 2 Version | V1–V5 | Bumps only when a pointer changes or a range shrinks; windows without waiting or user code | High; revalidation needed because of 2026-10-24 |
+| 3 Retry without change | V1–V3, T2, T3 | Class U3 eliminated | High |
+| 5 Retry after irrelevant change | T1, T2, T4 | Class U5 eliminated; N and brief W remain | High |
+| 4 Repair termination | Option A (O1–O5) | Without interference, path to S, ≤ 1 rotation; adoption remains under interference | Medium (KI003 history, "healing" test contract) |
+| 4 Repair termination | Option B | ≤ 1 rotation per insert by construction | Concept is viable; implementation and performance risks remain open |
 
-Retry-Klassen (N, W, U3, U5, R) und Rotationsrollen (P, C, H, Pivot, Transfer) sind in `optimize-docu.md`, Abschnitt 1 definiert.
+Retry classes (N, W, U3, U5, R) and rotation roles (P, C, H, pivot, transfer) are defined in section 1 of `optimize-docu.md`.
 
-## 1. Messgrößen
+## 1. Metrics
 
-| ID | Größe | Quelle |
+| ID | Metric | Source |
 |---|---|---|
-| M1 | Root-Neustarts pro Insert (`continue retryInsertAtRoot`), nach Auslöser | Analyse-Zähler (Phase 0) |
-| M2 | lokale Recoveries pro Insert, nach Anker-Ebene | Analyse-Zähler |
-| M3 | Retries pro Insert nach Klasse N/W/U3/U5; Generation des aktuellen Knotens geändert = N, sonst U | Analyse-Zähler |
-| M4 | Version-Bumps pro Insert, nach Stelle und Ergebnis (Rotation, Höhenkorrektur, Abstieg, Publikation erfolgreich/fehlgeschlagen) | Analyse-Zähler |
-| M5 | Repair-Iterationen pro Publikation; Fast-Path-Aufstiege; Anteil der Läufe bis zur Wurzel | test-only über `TestNode.repairLocalIteration` |
-| M6 | Rotationen pro Insert; Verhältnis zu einem sequentiellen Replay derselben Schlüsselmenge | Rotation-Hook und Replay |
-| M7 | Abstiege (KI001) und Retries pro Repair | test-only |
+| M1 | Root restarts per insert (`continue retryInsertAtRoot`), by trigger | Analysis counters (Phase 0) |
+| M2 | Local recoveries per insert, by anchor level | Analysis counters |
+| M3 | Retries per insert by class N/W/U3/U5; current node generation changed = N, otherwise U | Analysis counters |
+| M4 | Version bumps per insert, by location and outcome (rotation, height correction, descent, publication success/failure) | Analysis counters |
+| M5 | Repair iterations per publication; fast-path ascents; proportion of runs to the root | Test-only via `TestNode.repairLocalIteration` |
+| M6 | Rotations per insert; ratio to a sequential replay of the same key set | Rotation hook and replay |
+| M7 | Descents (KI001) and retries per repair | test-only |
 | M8 | Durchsatz `single-create`, `parallel-create`, `parallel-replace`, `parallel-atomic-update` | `benchmark-commits` |
 
-## 2. Neue Leitinvarianten
+## 2. New Guiding Invariants
 
-- **I1 Range.** Eine Position (Knoten X, Generation g) ist gültig, solange `X.downRotationGeneration == g`.
-  - Die Generation steigt genau für Knoten, deren Range schrumpft (C immer, H bei Doppelrotation), und nur innerhalb ihres Schreibfensters.
-  - Das gilt heute bereits (1012, 1056, 1103/1110, 1160/1164).
-- **I2 Seqlock.** `X.structureVersion` ist genau dann ungerade, wenn Kindzeiger von X geschrieben werden oder die Generation von X steigt. Höhen und `parent`-Zeiger brauchen keine Markierung.
-- **I3 Ownership unverändert.** Wer welches Feld schreiben darf, bleibt wie heute:
-  - Links eines Knotens nur unter seiner exklusiven Structure-Ownership;
-  - Top-down-Reihenfolge;
-  - Relationsprüfung nach jeder blockierenden Akquisition.
-- **I4 Pflicht.** Wer Höhe oder Kindzeiger von X schreibt, prüft den Parent von X unter Lock oder setzt dort fort. Pflichten werden nie implizit fallen gelassen.
-- **I5 Stopp.** Ein Repair darf enden, wenn seine Pflichtmenge leer ist – nicht aufgrund eines lokalen Zustands (KI003 bleibt gültig).
+- **I1 Range.** A position (node X, generation g) is valid as long as `X.downRotationGeneration == g`.
+  - The generation increases only for nodes whose range shrinks (always C, and H in a double rotation), and only within their write window.
+  - This is already true today (1012, 1056, 1103/1110, 1160/1164).
+- **I2 Seqlock.** `X.structureVersion` is odd exactly when X's child pointers are written or X's generation increases. Heights and `parent` pointers do not need marking.
+- **I3 Ownership unchanged.** Field-writing permissions remain as they are today:
+  - A node's links may be written only under its exclusive structure ownership;
+  - top-down order;
+  - check the relationship after every blocking acquisition.
+- **I4 Obligation.** Anyone who writes X's height or child pointers checks X's parent under lock or continues there. Obligations are never implicitly dropped.
+- **I5 Stop.** Repair may end when its set of obligations is empty—not because of a local state (KI003 remains valid).
 
-## 3. Maßnahmen
+## 3. Measures
 
-### 3.1 Ziel 2 – Strukturversion führen
+### 3.1 Goal 2 – Maintain the Structure Version
 
-**V1 Publikation: erst stabil sperren, nur zum Zeigerschreiben markieren.**
+**V1 Publication: first acquire a stable lock; mark only while writing pointers.**
 
-- `lockStructureStable()` statt `lockStructureWrite()` (1636; analog 1513 für den ersten Insert).
-- Validieren; bei Fehlschlag Unlock ohne Bump.
-- ValueFactory unter exklusiver, aber versionsstiller Ownership.
-- Dann `lockedMarkStructureOn()` → `publishChildLocked` → `lockedMarkStructureOff()`.
-- Die Validierung erwartet dann `version == v` statt `v + 1` (oder T2).
+- Use `lockStructureStable()` instead of `lockStructureWrite()` (1636; likewise 1513 for the first insert).
+- Validate; on failure, unlock without a bump.
+- Run the ValueFactory under exclusive but version-silent ownership.
+- Then `lockedMarkStructureOn()` → `publishChildLocked` → `lockedMarkStructureOff()`.
+- Validation then expects `version == v` instead of `v + 1` (or T2).
 
-Wirkung:
+Effect:
 
-- Fehlgeschlagene Versuche erzeugen keine Kaskade mehr.
-- Benutzercode liegt nicht mehr im Schreibfenster.
-- Exactly-once und der wechselseitige Ausschluss mit Repair bleiben. Die Factory-Fallen der Tests blockieren Repairs weiterhin, weil Repairs auf **Ownership** warten, nicht auf die Version.
-- Der `ChildPublishedTestHook` läuft weiterhin im markierten Fenster, solange der Aufrufer um `publishChildLocked` markiert.
+- Failed attempts no longer cause a cascade.
+- User code is no longer inside the write window.
+- Exactly-once behavior and mutual exclusion with repair remain. The test factory traps still block repairs because repairs wait for **ownership**, not the version.
+- `ChildPublishedTestHook` still runs within the marked window as long as the caller marks around `publishChildLocked`.
 
-**V2 Repair-Lock-Set versionsstill sperren.**
+**V2 Acquire the repair lock set without changing versions.**
 
-- Kinder, Enkel und Pivot-Kinder per `lockStructureStable()` statt `lockStructureWrite()` (539–865).
-- Unmittelbar vor `rotate*Locked` – nachdem alle Locks gehalten und die Inputs validiert sind – genau die Knoten markieren, deren Kindzeiger sich ändern oder deren Range schrumpft:
-  - Einfachrotation: P, C und H (H konservativ, weil sich sein Kindzeiger ändert);
-  - Doppelrotation: P, C, H und Pivot.
-- Direkt nach der Rotation Mark-off.
-- Nie markiert: leichtes Kind, äußerer Enkel, Transfer-Teilbäume.
+- Acquire children, grandchildren, and pivot children with `lockStructureStable()` instead of `lockStructureWrite()` (539–865).
+- Immediately before `rotate*Locked`—after all locks are held and inputs validated—mark exactly the nodes whose child pointers change or whose range shrinks:
+  - Single rotation: P, C, and H (H conservatively, because its child pointer changes);
+  - double rotation: P, C, H, and pivot.
+- Turn marking off immediately after the rotation.
+- Never mark: light child, outer grandchild, or transfer subtrees.
 
-**V3 P und C nicht vor der Entscheidung markieren.**
+**V3 Do not mark P and C before making the decision.**
 
-- `lockedMarkStructureOn` (490/491) und `lockedMarkStructureOff` (493/494) entfallen an dieser Stelle; die Markierung wandert in die Rotationszweige (V2).
-- Reine Höhenkorrektur und Abstieg markieren gar nicht mehr.
-- Schreibfenster enthalten damit weder Warten auf Locks noch Benutzercode.
+- Remove `lockedMarkStructureOn` (490/491) and `lockedMarkStructureOff` (493/494) from this point; move marking into the rotation branches (V2).
+- Height correction and descent alone no longer mark anything.
+- Write windows will then contain neither lock waits nor user code.
 
-**V4 `rootSentinel`.** Folgt aus V1–V3: ungerade nur beim ersten Insert und beim Schreiben des Wurzelzeigers einer Wurzelrotation.
+**V4 `rootSentinel`.** Follows from V1–V3: odd only on the first insert and when writing the root pointer during a root rotation.
 
-**V5 Invariante absichern.**
+**V5 Enforce the invariant.**
 
-- I2 als Javadoc an `structureVersion` und an den Rotationsmethoden festhalten.
-- Im Testmodus prüfen, dass jeder Knoten, dessen Kindzeiger in `rotate*Locked` oder `publishChildLocked` geschrieben wird, ungerade ist. Das geht per Override in `TestNode` ohne Produktionskosten.
+- Document I2 in Javadoc on `structureVersion` and the rotation methods.
+- In test mode, verify that every node whose child pointers are written in `rotate*Locked` or `publishChildLocked` is odd. This can be done by overriding in `TestNode` without production cost.
 
-**Korrektheitsargument.**
+**Correctness argument.**
 
-- V1–V3 ändern nur, *welche optimistischen Leser* invalidiert werden, **nicht**, wer schreiben darf (I3).
-- Ein Leser kann nur auf zwei Arten geschädigt werden:
-  - (a) er liest einen Kindzeiger, während dieser sich ändert;
-  - (b) sein Knoten schrumpft.
+- V1–V3 change only *which optimistic readers* are invalidated, **not** who is allowed to write (I3).
+- A reader can be affected in only two ways:
+  - (a) it reads a child pointer while that pointer changes;
+  - (b) its node shrinks.
   
   Beides bleibt markiert.
-- Das gilt auch für das heutige Traversierungsprotokoll: Ändert sich der `parent`-Zeiger eines Transfer-Knotens, wird immer der alte Parent markiert, weil sich dessen Kindzeiger ändert. Die Prüfungen 1544 und 1559 greifen also weiterhin.
-- Repair-Entscheidungen lesen nur gesperrte, gespeicherte Höhen. Ein durchlaufender Insert ändert diese nie (Docu 3.3).
+- This also applies to the current traversal protocol: if a transfer node's `parent` pointer changes, the old parent is always marked because its child pointer changes. Checks 1544 and 1559 therefore still apply.
+- Repair decisions read only locked, stored heights. A traversing insert never changes them (documentation section 3.3).
 
-**Risiko und Gegenmaßnahme.**
+**Risk and mitigation.**
 
-- Risiko: der gescheiterte Versuch vom 2026-10-24 (Docu 3.3).
-- V1, V2 und V3 als getrennte Commits.
-- Pro Commit:
-  - deterministische Tests (Abschnitt 5);
-  - `a1_concurrentMapInsertSharedQueueHighParallelFastMulti3` mindestens 100-mal (die KI001-Historie zeigt Fehlerabstände von 1–36 Läufen);
-  - Stress-Tests.
+- Risk: the failed attempt from 2026-10-24 (documentation section 3.3).
+- Make V1, V2, and V3 separate commits.
+- For each commit:
+  - run deterministic tests (section 5);
+  - run `a1_concurrentMapInsertSharedQueueHighParallelFastMulti3` at least 100 times (the KI001 history shows failures at intervals of 1–36 runs);
+  - run stress tests.
 
-### 3.2 Ziele 3 und 5 – Traversierung über Ranges validieren
+### 3.2 Goals 3 and 5 – Validate Traversal by Ranges
 
-**T1 Schrittvalidierung.**
+**T1 Step validation.**
 
-- Die Prüfungen von Parent-Version und Kante (1544, 1559, 1599) entfallen.
-- Stattdessen wird geprüft: Generation von `current` == die am Parent gelesene (`expectedCurrentDownRotationGeneration`), und zwar innerhalb des Versionsfensters von `current`.
-- Für `rootSentinel` ist das Kind immer `right`.
+- Remove the parent-version and edge checks (1544, 1559, 1599).
+- Instead, check that the generation of `current` matches the value read at the parent (`expectedCurrentDownRotationGeneration`), within `current`'s version window.
+- For `rootSentinel`, the child is always `right`.
 
 ```java
 long v = cur.structureVersion;
-if ((v & 1L) != 0L) { retryNodeBusy(...); continue; }       // W: lokal warten
-if (cur.downRotationGeneration != expectedGen) {            // N: Range geschrumpft
+if ((v & 1L) != 0L) { retryNodeBusy(...); continue; }       // W: wait locally
+if (cur.downRotationGeneration != expectedGen) {            // N: range shrunk
     recover(); continue;                                    // T4
 }
 int cmp = key.compareTo(cur.key);
 if (cmp == 0) { valueOperation(cur); return; }              // T3
 Node child = cmp < 0 ? cur.left : cur.right;
 int childGen = child == null ? 0 : child.downRotationGeneration;
-if (cur.structureVersion != v) { continue; }                // Seqlock: selber Knoten erneut
+if (cur.structureVersion != v) { continue; }                // Seqlock: retry at the same node
 if (child != null) { remember(cur, expectedGen); cur = child; expectedGen = childGen; continue; }
 publish(cur, expectedGen, cmp);                             // T2
 ```
 
-**T2 Publikationsvalidierung unter Lock.**
+**T2 Validate publication under lock.**
 
-- Unter Ownership des Ziels genügt: Generation unverändert und Zielkante leer.
-- Der Versionsvergleich (1639) und die Parent-Prüfung (1658) entfallen.
-- Kante belegt → selber Knoten erneut; Generation geändert → Recovery.
+- Under ownership of the target, an unchanged generation and empty target edge are sufficient.
+- Remove the version comparison (1639) and parent check (1658).
+- If the edge is occupied, retry at the same node; if the generation changed, recover.
 
-**T3 `cmp == 0` zuerst.**
+**T3 Check `cmp == 0` first.**
 
-- Schlüssel sind `final`, und Knoten werden (noch) nie entfernt. Ein gefundener Schlüssel ist daher ohne Revalidierung korrekt.
-- Das gilt nur ohne Deletion (KI005). Eine künftige Deletion braucht einen „removed“-Zustand und muss T1–T4 erneut prüfen.
+- Keys are `final`, and nodes are never (yet) removed. A found key is therefore correct without revalidation.
+- This applies only without deletion (KI005). Future deletion support needs a "removed" state and must re-evaluate T1–T4.
 
 **T4 Recovery.**
 
-- Ein Anker ist gültig ⇔ seine Generation ist unverändert. Parität, Parent-Version und Kante spielen keine Rolle.
-- Ein ungerader Anker wird nicht verworfen; der normale Schritt wartet an ihm (W statt R).
-- `rootSentinel` ist der immer gültige letzte Anker. „Neustart an der Wurzel“ wird damit zum Spezialfall der Recovery.
-- Die Zustandsfelder `expectedParent`, `expectedParentVersion` und `expectedLeft` werden überflüssig. Es bleibt eine Historie aus (Knoten, Generation).
+- An anchor is valid iff its generation is unchanged. Parity, parent version, and edge do not matter.
+- An odd anchor is not discarded; the normal step waits on it (W instead of R).
+- `rootSentinel` is the always-valid final anchor. "Restart at the root" thus becomes a special case of recovery.
+- The state fields `expectedParent`, `expectedParentVersion`, and `expectedLeft` become unnecessary. Only a history of (node, generation) remains.
 
-**T5 (optional, nur wenn M1 es verlangt).** Tiefere Historie als vier Ebenen, z. B. ein Ringpuffer mit acht Einträgen. Per-Insert-Allokation vermeiden; Create ist nachweislich allokationsempfindlich (`..`).
+**T5 (optional, only if M1 warrants it).** Use history deeper than four levels, e.g. a ring buffer with eight entries. Avoid per-insert allocation; create is demonstrably allocation-sensitive (`..`).
 
-**Bewusst nicht verfolgt: geschrumpfte Knoten lokal „retten“.**
+**Intentionally not pursued: locally "rescuing" shrunk nodes.**
 
-- Idee: einen geschrumpften Knoten weiter verwenden, wenn k noch auf seiner Seite des aktuellen Parents liegt.
-- Gegenbeispiel:
-  1. X schrumpft einmal unter N1 und erhält damit die neue Untergrenze n1.
-  2. Danach wird X als Transfer-Teilbaum Kind von C′.
-  3. Die Prüfung gegen den direkten Parent (k < c′) übersieht die Bedingung k > n1.
-- Solche lokalen Rettungsregeln sind subtil; der Rückfall auf einen Vorfahren ist billig genug.
+- Idea: keep using a shrunk node if k is still on its side of the current parent.
+- Counterexample:
+  1. X shrinks once under N1 and thereby gets the new lower bound n1.
+  2. Then X becomes a child of C′ as a transfer subtree.
+  3. The check against the direct parent (k < c′) misses the condition k > n1.
+- Such local rescue rules are subtle; falling back to an ancestor is inexpensive enough.
 
-**Korrektheitsskizze (Induktion über den Abstieg).**
+**Correctness sketch (induction over descent).**
 
-1. Beim Lesen der Kante X → Y am Parent X: Version von X gerade und unverändert, Generation von X == erwartet ⇒ Range(X) ∋ k, und der gelesene Kindzeiger ist konsistent.
-2. Die Generation von Y wird im selben Fenster gelesen. Schrumpft Y, ist X markiert, denn X ist P oder C dieser Rotation.
-3. Bei Y: Generation unverändert ⇒ Range(Y) ⊇ Range zum Zeitpunkt des Kantenlesens ∋ k, denn nur Schrumpfen verkleinert Ranges (Docu 1.2).
-4. Unter Ownership des Ziels ist dessen Generation stabil. Mit leerer Kante ist die Publikation korrekt.
+1. When reading edge X → Y at parent X: X's version is even and unchanged, and X's generation matches the expected value ⇒ Range(X) ∋ k, and the child pointer read is consistent.
+2. Y's generation is read in the same window. If Y shrinks, X is marked because X is P or C in that rotation.
+3. At Y: unchanged generation ⇒ Range(Y) ⊇ Range at the time the edge was read ∋ k, because only shrinking reduces ranges (documentation section 1.2).
+4. Under target ownership, its generation is stable. With an empty edge, publication is correct.
 
-Die Struktur entspricht der versionsbasierten optimistischen Validierung aus der Literatur, die nur bei schrumpfenden Ranges invalidiert (Abschnitt 8).
+This structure matches version-based optimistic validation from the literature, which invalidates only when ranges shrink (section 8).
 
-### 3.3 Ziel 1 – Root-Retry
+### 3.3 Goal 1 – Root Retry
 
-- Ziel 1 folgt im Wesentlichen aus V1–V4 und T4: Ein Root-Neustart ist nur noch nötig, wenn alle gespeicherten Vorfahren geschrumpft sind.
-- Pro Rotation schrumpfen höchstens zwei benachbarte Knoten (C und H). Mit vier Ebenen scheitert die Recovery daher nur bei mehreren Rotationen im selben Fenster.
-- Es bleibt ein Spin an `rootSentinel`, solange der Wurzelzeiger geschrieben wird (wenige Feldzugriffe).
-- Option A bzw. B aus 3.4 senkt zusätzlich die Zahl der Repair-Iterationen an der Wurzel.
-- Erst wenn M1 danach noch relevant ist: T5.
+- Goal 1 follows mainly from V1–V4 and T4: a root restart is needed only if all saved ancestors have shrunk.
+- At most two adjacent nodes (C and H) shrink per rotation. With four levels, recovery therefore fails only after multiple rotations within the same window.
+- A spin on `rootSentinel` remains while the root pointer is written (a few field accesses).
+- Option A or B in section 3.4 further reduces the number of repair iterations at the root.
+- Consider T5 only if M1 remains significant afterward.
 
-### 3.4 Ziel 4 – Repair so früh wie möglich beenden
+### 3.4 Goal 4 – End Repair as Early as Possible
 
-#### Option A – inkrementell im bestehenden Modell
+#### Option A – Incremental Changes to the Existing Model
 
-**O0 Messen ohne Produktionsänderung.** Iterationen, Ergebnisarten und Läufe bis zur Wurzel werden test-only gezählt:
+**O0 Measure without production changes.** Count iterations, result types, and runs to the root in tests only:
 
-- das Override `TestNode.repairLocalIteration` sieht Fast- **und** markierte Iterationen;
-- dazu der Rotation-Hook;
-- Vorlage: `../../planned/001-test-only-classification-of-repair-iterations/FOLLOWUP.md`.
+- the `TestNode.repairLocalIteration` override sees both fast **and** marked iterations;
+- add the rotation hook;
+- reference: `../../planned/001-test-only-classification-of-repair-iterations/FOLLOWUP.md`.
 
-**O1 Lecks schließen – korrektheitsneutral, solange der Aufstieg bedingungslos bleibt.**
+**O1 Close leaks – correctness-neutral as long as ascent remains unconditional.**
 
-- **L1:** Ändert `recalculateHeightLocked()` im Zweites-Kind-Zweig (1693) die Höhe, nach dem Unlock einen Repair ab dem Ziel starten (Iteration Ziel/Parent). Das ist nur im seltenen Fall zusätzliche Arbeit.
-- **L2:** In `rebalanceWithLockedChildren` die Höhe nur noch im Zweig „keine Rotation nötig“ schreiben (584).
-  - Rotationen berechnen die Höhe ohnehin neu.
-  - Beim Abstieg bleibt die Höhe von C veraltet. Der spätere Besuch von C nimmt dann den markierten Pfad und prüft P.
-- **L3:** siehe O2 (P als offene Pflicht, wenn nach einer Rotation C wiederholt wird).
+- **L1:** If `recalculateHeightLocked()` changes the height in the second-child branch (1693), start repair at the target (target/parent iteration) after unlocking. This adds work only in the rare case.
+- **L2:** In `rebalanceWithLockedChildren`, write the height only in the "no rotation needed" branch (584).
+  - Rotations recalculate the height anyway.
+  - On descent, C's height remains stale. The later visit to C then takes the marked path and checks P.
+- **L3:** See O2 (P remains an open obligation if C is retried after a rotation).
 
-**O2 Pflichten ohne zusätzliche Datenstruktur (Variante A).** Ersetzt den zunächst geplanten Pflichten-Stack.
+**O2 Obligations without an additional data structure (Variant A).** Replaces the initially planned obligation stack.
 
-- Alle offenen Pflichten eines Laufs liegen auf dem Vorfahrenpfad des Cursors; die `parent`-Referenzen bilden diesen Pfad bereits.
-- Drei lokale Flags in `rebalanceRepairWithWriteLocksImpl` genügen: `changed`, `ascended`, `deferred`.
-- `deferred` (nach Abstieg oder Rotation + Retry von C) schaltet für den Rest des Laufs auf das heutige Verhalten: kein früher Abbruch, Stopps werden zu Aufstiegen. Laut Phase 0 ist das selten (Abstiege 3–7 pro 4 M Inserts, Rotation + Retry 0).
-- Rekursion wäre nur ein versteckter Stack und bringt keinen Korrektheitsgewinn.
-- **O2b (optional):** Seed-Iteration sparen; nur im Publikationspfad am Ziel statt am Blatt starten. `repairNodeForTest` muss weiter am übergebenen Knoten starten.
+- All open obligations in a run lie on the cursor's ancestor path; the `parent` references already represent this path.
+- Three local flags in `rebalanceRepairWithWriteLocksImpl` are sufficient: `changed`, `ascended`, `deferred`.
+- `deferred` (after descent or rotation + retry of C) switches to today's behavior for the rest of the run: no early exit, and stops become ascents. Phase 0 indicates this is rare (3–7 descents per 4M inserts, 0 rotations + retries).
+- Recursion would only be a hidden stack and would provide no correctness benefit.
+- **O2b (optional):** Save the seed iteration; start at the target only in the publication path, rather than at the leaf. `repairNodeForTest` must continue to start at the supplied node.
 
-**O3 Early Exit.** Der Fast Path endet, wenn `current` konsistent und unverändert ist **und** der Lauf schon etwas geändert hat (`changed`), in diesen Knoten aufgestiegen ist (`ascended`) und keine Pflicht zurückgestellt hat (`!deferred`).
+**O3 Early Exit.** The fast path ends when `current` is consistent and unchanged **and** the run has already changed something (`changed`), ascended to this node (`ascended`), and has no deferred obligation (`!deferred`).
 
-- Begründung jeder Bedingung, zusätzliche Lecks (L4, L5) und Code-Gerüst: [`session_handoff.md`](session_handoff.md), Abschnitt 4.
+- Rationale for each condition, additional leaks (L4, L5), and code skeleton: [`session_handoff.md`](session_handoff.md), section 4.
 
-**O4 Nach einer Rotation nur P prüfen (unter Lock).** Die ungesperrten Prüfungen von C und L sind Hilfe für fremde Pflichten; sie entfallen oder werden optional.
+**O4 After a rotation, check only P (under lock).** The unlocked checks of C and L support other obligations; remove them or make them optional.
 
-**O5 (optional) Reine Höhenkorrektur ohne Kind-Locks.** So arbeitet der Fast Path heute schon für Höhe < 3. Ein späterer Schreiber einer Kindhöhe trägt nach I4 selbst die Pflicht für den Knoten.
+**O5 (optional) Height correction without child locks.** The fast path already works this way today for heights < 3. Under I4, a later writer of a child height carries the obligation for the node itself.
 
-**Erwartung ohne Interferenz.**
+**Expected behavior without interference.**
 
-- Der Pfad reicht vom Ziel bis S, mit höchstens einer Rotation.
-- Beispiel aus Docu 4.2 (absorbierender Knoten U): 2 Iterationen (Ziel/U, U/Parent) statt heute Seed + T + U + Tiefe(U).
+- The path runs from the target to S, with at most one rotation.
+- Example from documentation section 4.2 (absorbing node U): 2 iterations (target/U, U/parent) instead of today's seed + T + U + depth(U).
 
-**Vertragsentscheidung (offen, D1).** Die Heil-Tests (Docu 4.4) verlangen den bedingungslosen Aufstieg. Möglichkeiten:
+**Contract decision (open, D1).** The healing tests (documentation section 4.4) require unconditional ascent. Options:
 
-- (a) separater Heil-Einstieg mit der heutigen konservativen Fortsetzung, z. B. ein Flag nur für test- und stress-gestartete Repairs;
-- (b) Testaufbauten auf „gültiger AVL-Baum + ausstehende Änderungen“ umstellen;
-- (c) beides.
+- (a) use a separate healing entry point with today's conservative continuation, e.g. a flag only for test- and stress-initiated repairs;
+- (b) change test setups to "valid AVL tree + pending changes";
+- (c) both.
 
-**Gate.** Die deterministischen Lecktests (Abschnitt 5) müssen mit naivem Early Exit **fehlschlagen** und mit O1–O3 bestehen. Erst dann gilt die KI003-Hypothese aus Docu 4.5 als bestätigt.
+**Gate.** The deterministic leak tests (section 5) must **fail** with a naive early exit and pass with O1–O3. Only then is the KI003 hypothesis from documentation section 4.5 considered confirmed.
 
-#### Option B – kritisches Segment (Knuth S): „sequentieller Repair durch geeignetes Locken“
+#### Option B – Critical Segment (Knuth's S): "Sequential Repair Through Appropriate Locking"
 
-**Ablauf.**
+**Procedure.**
 
-1. Optimistischer Abstieg nach T1. Dabei aus den gespeicherten Höhen die Balance jedes Pfadknotens bestimmen; S (tiefster Knoten mit Balance ≠ 0) und dessen Parent P_S merken.
-2. Am leeren Rand top-down und stabil sperren:
-   - P_S → S → Pfad bis zum Ziel;
-   - bei Einfügung auf der schweren Seite von S zusätzlich das Rotationsumfeld: leichtes Kind von S, anderes Kind von H, bei Doppelrotation das andere Pivot-Kind.
-3. Unter den Locks validieren:
-   - Kanten unverändert, Zielkante leer;
-   - S hat weiterhin Balance ≠ 0. Hat ein tieferer Pfadknoten inzwischen Balance ≠ 0, ist das unkritisch – der Repair endet dann eben dort.
-   - Ist S inzwischen balanciert: alles freigeben und ab einem gültigen Anker neu beginnen.
-4. Publizieren, Höhen im Segment von unten aktualisieren, an S absorbieren oder genau einmal rotieren. Markiert wird nur während der Zeigerschreibvorgänge.
-5. Freigeben.
+1. Perform optimistic descent according to T1. Determine the balance of each path node from stored heights; remember S (the lowest node with balance ≠ 0) and its parent P_S.
+2. At the empty edge, acquire stable locks top-down:
+   - P_S → S → path to the target;
+   - when inserting on S's heavy side, also lock the rotation neighborhood: S's light child, H's other child, and, for a double rotation, the pivot's other child.
+3. Validate under the locks:
+   - edges are unchanged and the target edge is empty;
+   - S still has balance ≠ 0. If a lower path node now has balance ≠ 0, that is harmless—the repair simply ends there.
+   - If S is now balanced, release everything and restart from a valid anchor.
+4. Publish, update heights in the segment from bottom to top, absorb at S or perform exactly one rotation. Mark only while writing pointers.
+5. Release locks.
 
-**Eigenschaften.**
+**Properties.**
 
-- Kein „published-not-propagated“-Zustand ist für andere Repairs sichtbar; sie bräuchten dieselben Locks.
-- Außerhalb gesperrter Segmente bilden die gespeicherten Höhen immer einen gültigen AVL-Zustand.
-  - KI001-Inputs können nicht entstehen.
-  - Abstiegslogik und Shared Convergence werden für Inserts überflüssig; sie bleiben als Assertion erhalten.
-- Knuths Satz gilt pro Insert: höchstens eine Rotation, Pfad bis S.
-- Deadlock-frei, weil – wie heute – nur top-down gesperrt wird.
+- No "published-not-propagated" state is visible to other repairs; they would need the same locks.
+- Outside locked segments, stored heights always represent a valid AVL state.
+  - KI001 inputs cannot arise.
+  - Descent logic and shared convergence become unnecessary for inserts; retain them as assertions.
+- Knuth's result holds per insert: at most one rotation, with a path to S.
+- Deadlock-free because, as today, locks are acquired only top-down.
 
-**Offene Punkte.**
+**Open issues.**
 
-- ValueFactory: Unter allen Segment-Locks verlängert sie die Haltezeit; vor den Locks ändert sie die Semantik (Wert kann verworfen werden) → Entscheidung D2.
-- Neuer Versuch, wenn S zwischen Abstieg und Locking balanciert wurde.
-- Serialisierung, wenn S hoch liegt (alle Pfadknoten balanciert; selten).
-- Deletion (KI005) braucht ein eigenes Konzept, denn AVL-Löschen kann O(log n) Rotationen erfordern.
+- ValueFactory: running it while all segment locks are held increases lock duration; running it before locking changes semantics (the value may be discarded) → decision D2.
+- Retry if S became balanced between descent and locking.
+- Serialization when S is high (all path nodes are balanced; rare).
+- Deletion (KI005) needs its own design because AVL deletion may require O(log n) rotations.
 
-**Empfehlung.** Als separater Prototyp (z. B. `AvlTree2mfr3`) mit denselben Tests und Benchmarks – erst nach Phase 0–2.
+**Recommendation.** Build it as a separate prototype (e.g. `AvlTree2mfr3`) with the same tests and benchmarks—only after phases 0–2.
 
-## 4. Phasenplan
+## 4. Phase Plan
 
-| Phase | Inhalt | Branch | Gate |
+| Phase | Contents | Branch | Gate |
 |---|---|---|---|
-| 0 | Messung M1–M7 als Baseline | `analysis/…`, verwerfbar; Produktionszähler werden nicht gemergt | Bericht mit Zahlen für 1/16/24 Threads, unique und high-collision |
-| 1 | V1, V2, V3, V4, V5 – je ein Commit | `perf/…` | Tests aus Abschnitt 5; Multi3 ≥ 100×; Benchmark je Commit |
-| 2 | T1–T4 | `perf/…` | wie Phase 1; M1/M3 vorher/nachher |
-| 3 | O1 + deterministische Lecktests | `perf/…` | verhaltensneutral; volle Suite grün |
-| 4 | O2–O5 + Entscheidung D1 | `perf/…` | Lecktests; M5/M6; Heil-Tests gemäß D1 |
-| 5 | Option B als Prototyp | `experiment/…` | gleiche Suite; A/B-Benchmark gegen den Stand nach Phase 4 |
+| 0 | Measure M1–M7 as baseline | `analysis/…`, disposable; production counters are not merged | Report with results for 1/16/24 threads, unique and high-collision |
+| 1 | V1, V2, V3, V4, V5 – one commit each | `perf/…` | Tests from section 5; Multi3 ≥ 100×; benchmark each commit |
+| 2 | T1–T4 | `perf/…` | As in phase 1; M1/M3 before and after |
+| 3 | O1 + deterministic leak tests | `perf/…` | behavior-neutral; full suite green |
+| 4 | O2–O5 + decision D1 | `perf/…` | leak tests; M5/M6; healing tests according to D1 |
+| 5 | Option B as a prototype | `experiment/…` | Same suite; A/B benchmark against the state after phase 4 |
 
-### Phase 0 im Detail
+### Phase 0 in Detail
 
-- **Zählstellen** (statische `LongAdder`, nur im Analyse-Branch):
-  - jede Retry-Stelle (1499, 1506, 1537, 1544, 1559, 1581, 1599, 1639, 1658, 1675);
-  - Anker-Ergebnis je Ebene bzw. Root-Neustart;
-  - Klassifikation N/U über `current.downRotationGeneration != expectedCurrentDownRotationGeneration` zum Fehlerzeitpunkt;
-  - jede Inkrementstelle der Version samt Ergebnisart;
-  - optional die Dauer markierter Fenster.
-- **Repair-Größen** test-only (O0).
-- **Sequentielles Replay** derselben Schlüssel für M6.
-- **Entscheidungsregeln:**
-  - Hoher Anteil von Läufen bis zur Wurzel bzw. Iterationen pro Publikation deutlich über 3 → Phasen 3/4 vorziehen.
-  - R und U dominieren → Phasen 1/2 zuerst (Default).
-  - Hohe Abstiegsrate → Option B früher prüfen.
+- **Counter locations** (static `LongAdder`, analysis branch only):
+  - each retry location (1499, 1506, 1537, 1544, 1559, 1581, 1599, 1639, 1658, 1675);
+  - anchor result at each level or root restart;
+  - classify N/U using `current.downRotationGeneration != expectedCurrentDownRotationGeneration` at the failure point;
+  - each version increment location and result type;
+  - optionally, duration of marked windows.
+- **Repair metrics** in tests only (O0).
+- **Sequential replay** of the same keys for M6.
+- **Decision rules:**
+  - A high proportion of runs to the root or iterations per publication significantly above 3 → prioritize phases 3/4.
+  - R and U dominate → phases 1/2 first (default).
+  - High descent rate → evaluate Option B earlier.
 
-### Benchmark je Phase
+### Benchmark for Each Phase
 
-- `../../../../benchmark-commits` mit benachbarten, vollständigen Commit-Hashes; doppelte Einträge als Plausibilitätskontrolle.
-- Szenarien: `single-create`, `parallel-create`, `parallel-replace`, `parallel-atomic-update`.
-- `parallel-create` zeigt Regime-Wechsel (KI004) und taugt nur für große Effekte; für kleine Repair-Änderungen ist `single-create` aussagekräftiger.
+- Use `../../../../benchmark-commits` with adjacent, full commit hashes; duplicate entries serve as a plausibility check.
+- Scenarios: `single-create`, `parallel-create`, `parallel-replace`, `parallel-atomic-update`.
+- `parallel-create` shows a regime change (KI004) and is suitable only for large effects; `single-create` is more informative for small repair changes.
 
-## 5. Teststrategie
+## 5. Test Strategy
 
-Neue deterministische Tests in `AvlTreeConcurrentInsertRotationInterleavingTest` – Hooks, Latches und Endinvarianten wie in den bestehenden Tests:
+Add new deterministic tests to `AvlTreeConcurrentInsertRotationInterleavingTest`, using hooks, latches, and final invariants as in the existing tests:
 
 | Test (Arbeitstitel) | belegt |
 |---|---|
-| `insertTraversesRepairLockSetDuringDecisionAndPublishesBelow` | V2/V3 sind sicher: Durchlauf während der Entscheidung verfälscht nichts |
+| `insertTraversesRepairLockSetDuringDecisionAndPublishesBelow` | V2/V3 are safe: traversal during the decision does not corrupt anything |
 | `failedPublicationDoesNotChangeStructureVersion` | V1 |
-| `valueFactoryDoesNotBlockTraversalThroughTarget` | V1 (Repair wartet weiterhin auf Ownership) |
-| `insertAtTransferredSubtreeContinuesAfterSingleRotation` | T1: U5 entfällt |
-| `insertAtShrunkNodeRecoversFromParentAnchor` | T1/T4: N wird erkannt |
+| `valueFactoryDoesNotBlockTraversalThroughTarget` | V1 (repair still waits for ownership) |
+| `insertAtTransferredSubtreeContinuesAfterSingleRotation` | T1: U5 is eliminated |
+| `insertAtShrunkNodeRecoversFromParentAnchor` | T1/T4: N is detected |
 | `publicationIsNotInvalidatedByRotationOnSiblingSide` | T2 |
 | `oddAnchorIsWaitedForInsteadOfRootRestart` | T4 |
 | `secondChildPublicationCarriesHeightChange` | L1 |
 | `descendDoesNotLoseParentHeightObligation` | L2 |
 | `rotationFollowedByRetryStillVerifiesOuterParent` | L3 |
-| `repairStopsAtAbsorbingParentOfTarget` | O3: Pfadlänge |
+| `repairStopsAtAbsorbingParentOfTarget` | O3: path length |
 | `singleInsertPerformsAtMostOneRotation` | O3/O4: Rotationen pro Repair-ID |
 
-Bestehende Tests:
+Existing tests:
 
-- Alle müssen nach den Phasen 1–3 unverändert grün bleiben.
-- Das Klassen-Javadoc („write-locked“) nach V1 auf „structure-owned“ anpassen.
-- In Phase 4 die Heil-Tests nach D1 behandeln.
+- All must continue to pass unchanged after phases 1–3.
+- After V1, change the class Javadoc from "write-locked" to "structure-owned".
+- In phase 4, handle the healing tests according to D1.
 
-Prüfreihenfolge je Commit:
+Validation sequence for each commit:
 
 1. `mvn -Dtest=AvlTreeConcurrentInsertRotationInterleavingTest test`
-2. `mvn -Dtest=AvlTreeConcurrencyInsertTest test`, Multi3 wiederholt
-3. Stress- und Analyse-Tests
+2. `mvn -Dtest=AvlTreeConcurrencyInsertTest test`, repeat Multi3
+3. Stress and analysis tests
 4. `mvn test`, `git diff --check`
 
-## 6. Risiken und offene Entscheidungen
+## 6. Risks and Open Decisions
 
-| ID | Frage | Optionen |
+| ID | Question | Options |
 |---|---|---|
-| D1 | Ist Repair ein allgemeiner „Heiler“ oder nur für Pflichten aus Publikationen und Rotationen zuständig? | (a) separater Heil-Einstieg, (b) Tests anpassen, (c) beides |
-| D2 | Wo läuft die ValueFactory? | unter versionsstiller Ownership (V1, empfohlen) / vor allen Locks (Semantikänderung) |
-| D3 | Wird der größere Umbau von `insertOptimistically` (T1–T4) akzeptiert? | ja / schrittweise im Analyse-Branch vorab erproben |
-| D4 | Option B verfolgen? | nach Phase 0–2 entscheiden |
-| D5 | `rootSentinel` vs. `RootAnchor` (ADR) | unabhängig davon; T4 behandelt `rootSentinel` bereits als normalen, nie schrumpfenden Anker |
+| D1 | Is repair a general "healer" or responsible only for obligations from publications and rotations? | (a) separate healing entry point, (b) adapt tests, (c) both |
+| D2 | Where does the ValueFactory run? | under version-silent ownership (V1, recommended) / before all locks (semantic change) |
+| D3 | Is the larger `insertOptimistically` redesign (T1–T4) acceptable? | yes / trial it stepwise in the analysis branch first |
+| D4 | Pursue Option B? | Decide after phases 0–2 |
+| D5 | `rootSentinel` vs. `RootAnchor` (ADR) | independent; T4 already treats `rootSentinel` as a normal, never-shrinking anchor |
 
-Weitere Risiken:
+Additional risks:
 
-- Deletion (KI005) bricht T3 und I1, solange es keinen „removed“-Zustand gibt.
-- Benchmark-Rauschen (KI004).
-- Hook-basierte Tests laufen bei verschwundenen Codepfaden in Timeouts, statt klar zu scheitern (KI001-Notizen). Gegenmittel: das `HookObserver`-Muster.
+- Deletion (KI005) breaks T3 and I1 until there is a "removed" state.
+- Benchmark noise (KI004).
+- Hook-based tests time out when code paths disappear instead of failing clearly (KI001 notes). Mitigation: the `HookObserver` pattern.
 
-## 7. Was ausdrücklich bleibt
+## 7. What Explicitly Remains
 
-- Validierung der Rotationsinputs unter Lock (KI001).
-- Top-down-Lock-Reihenfolge.
-- Äußere `synchronized`-Blöcke (Performance-Workaround; eigenes Thema).
-- Trennung von Wert- und Struktur-Domäne.
-- Nicht-reentrante Structure-Ownership.
+- Validate rotation inputs under lock (KI001).
+- Top-down lock order.
+- Outer `synchronized` blocks (performance workaround; separate topic).
+- Separation of value and structure domains.
+- Non-reentrant structure ownership.
 
-## 8. Literatur
+## 8. References
 
-In dieser Sitzung nicht online gegengeprüft.
+Not cross-checked online in this session.
 
-- D. E. Knuth: *The Art of Computer Programming*, Bd. 3, Abschnitt 6.2.3, Algorithmus A – kritischer Knoten S, höchstens eine Rotation pro Einfügung.
-- N. G. Bronson, J. Casper, H. Chafi, K. Olukotun: *A Practical Concurrent Binary Search Tree*, PPoPP 2010 – optimistische Validierung mit Versionen, die nur bei schrumpfenden Ranges invalidieren; Vorbild für T1/T4.
-- K. S. Larsen: *AVL Trees with Relaxed Balance* – Rebalancing als lokal abarbeitbare, entkoppelte Pflichten; Hintergrund für I4/O2.
+- D. E. Knuth: *The Art of Computer Programming*, vol. 3, section 6.2.3, Algorithm A – critical node S, at most one rotation per insertion.
+- N. G. Bronson, J. Casper, H. Chafi, K. Olukotun: *A Practical Concurrent Binary Search Tree*, PPoPP 2010 – optimistic validation with versions that invalidate only when ranges shrink; inspiration for T1/T4.
+- K. S. Larsen: *AVL Trees with Relaxed Balance* – rebalancing as locally processable, decoupled obligations; background for I4/O2.

@@ -50,7 +50,7 @@ Additional reported checks:
 - `git diff --check`: successful.
 - The owner subsequently ran `mvn -Dtest=AvlTreeConcurrencyDeleteTest test`: 127 tests,
   0 failures, 0 errors, 0 skipped.
-- The full Maven test suite was not run; the 127-test result is limited to `AvlTreeConcurrencyDeleteTest`.
+- The full Maven test suite was not run; the 127-test result is limited to `AvlTreeConcurrencyDeleteStressTest`.
 
 These results are the focused evidence reported for Tasks 2.3 and 2.3.1; they are not a proof of
 all concurrent executions.

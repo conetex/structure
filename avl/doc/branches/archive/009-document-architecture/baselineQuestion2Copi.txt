@@ -1,7 +1,7 @@
 sage mir
-a.) wie der insert-repair-pfad durch den baum läuft
-b.) was die abbruchbedingungen für repair sind
-c.) wie am knoten insert vrs repair/balance priorisiert ist
+a.) how the insert-repair path moves through the tree
+b.) what the repair termination conditions are
+c.) how insert is prioritized against repair/balance at a node
 
 Kontext: Alles
 

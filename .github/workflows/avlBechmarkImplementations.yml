@@ -1,4 +1,4 @@
-name: AVL Implementations Benchmark
+name: AVL Benchmark Implementations
 
 on:
   workflow_dispatch:
@@ -11,11 +11,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Set up Java 18
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '18'
           cache: maven
 
       - name: Run AVL implementations benchmark
@@ -23,4 +23,3 @@ jobs:
           mvn test
           "-Dtest=AvlTreeImplementationsPerformance"
           "-Dbenchmark.implementations=true"
-          "-Dbenchmark.performance=true"

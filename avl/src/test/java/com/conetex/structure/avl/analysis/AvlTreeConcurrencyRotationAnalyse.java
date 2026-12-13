@@ -24,13 +24,13 @@ import static com.conetex.structure.avl.AvlTreePrinter.printNodes;
 import static org.junit.jupiter.api.Assertions.*;
 
 
-/**
- * Test for repairWithWriteLocks under multithreading conditions.
- * <p>
- * Strategy:
- * 1. Build unbalanced tree with skipRepair=true (inserts without triggering repairs)
- * 2. Launch multiple threads that walk the tree and call repairWithWriteLocks on random nodes
- * 3. Verify no deadlocks occur and BST properties are maintained
+/*
+  Test for repairWithWriteLocks under multithreading conditions.
+  <p>
+  Strategy:
+  1. Build unbalanced tree with skipRepair=true (inserts without triggering repairs)
+  2. Launch multiple threads that walk the tree and call repairWithWriteLocks on random nodes
+  3. Verify no deadlocks occur and BST properties are maintained
  */
 /*
 TODO
@@ -948,8 +948,8 @@ public class AvlTreeConcurrencyRotationAnalyse {
         }
 
         System.out.println("\n___________________________________________________ STATISTICS ___________________________________________________");
-        System.out.println(String.format("%-7s | %-12s | %-12s | %-12s | %-12s | %-12s | %-12s | %-12s",
-                "Iter/Tr", "RotL", "RotR", "RotLR", "RotRL", "RotSum", "BalErr", "BalErrDelta"));
+        System.out.printf("%-7s | %-12s | %-12s | %-12s | %-12s | %-12s | %-12s | %-12s%n",
+                "Iter/Tr", "RotL", "RotR", "RotLR", "RotRL", "RotSum", "BalErr", "BalErrDelta");
         System.out.println("--------|--------------|--------------|--------------|--------------|--------------|--------------|---------------");
 
         Integer lastPrintedBalanceErrors = null;
@@ -979,7 +979,7 @@ public class AvlTreeConcurrencyRotationAnalyse {
                         stat.balanceErrors,
                         deltaStr));
 
-                lastPrintedBalanceErrors = Integer.valueOf(stat.balanceErrors);
+                lastPrintedBalanceErrors = stat.balanceErrors;
             }
         }
 

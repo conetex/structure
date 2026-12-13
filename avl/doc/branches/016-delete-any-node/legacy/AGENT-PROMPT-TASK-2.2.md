@@ -86,7 +86,7 @@ Inspect method parameters, locals, traversal-state members, tests, and comments 
 
 ### Correct existing tests to call the new API
 
-- Change `AvlTreeConcurrencyDeleteTest` workers to call `tree.delete(key)` directly (inherited public `AbstractTree.delete(K)`). Current `deleteFromTree(...)` delegates to legacy `deleteRecursiveNEW(...)`, not the new path.
+- Change `AvlTreeConcurrencyDeleteStressTest` workers to call `tree.delete(key)` directly (inherited public `AbstractTree.delete(K)`). Current `deleteFromTree(...)` delegates to legacy `deleteRecursiveNEW(...)`, not the new path.
 - Keep `AvlTreeSuccessorRangeShrinkInterleavingTest`; ensure it calls `delete(K)` directly. This is the key in-flight insert regression for a key between target and successor.
 - Do not claim coverage unless the call path demonstrably reaches `AbstractTree.delete(K)`.
 

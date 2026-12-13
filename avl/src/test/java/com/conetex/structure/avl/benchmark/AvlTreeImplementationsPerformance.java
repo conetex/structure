@@ -11,6 +11,7 @@ import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -18,21 +19,21 @@ import java.util.function.Function;
  * Long-running comparison of {@code AvlMap} with other concurrent maps.
  *
  * <p>Skipped in a normal {@code mvn test}. It only runs when the system property
- * {@code benchmark.performance=true} is set. Direct invocation (repository root, PowerShell):</p>
+ * {@code benchmark.implementations=true} is set. Direct invocation (repository root, PowerShell):</p>
  *
  * <pre>
- * mvn -q test "-Dtest=AvlTreeImplementationsPerformance" "-Dbenchmark.performance=true"
+ * mvn -q test "-Dtest=AvlTreeImplementationsPerformance" "-Dbenchmark.implementations=true"
  * </pre>
  *
- * <p>In an IDE run configuration add {@code -Dbenchmark.performance=true} as VM option.</p>
+ * <p>In an IDE run configuration add {@code -Dbenchmark.implementations=true} as VM option.</p>
  */
-@EnabledIfSystemProperty(named = "benchmark.performance", matches = "true")
-
+@EnabledIfSystemProperty(named = "benchmark.implementations", matches = "true")
 public class AvlTreeImplementationsPerformance {
 
     private static final int OPERATIONS_OVERALL = 4_000_000;
 
     static final long baseSeed = 12345L;
+    private static final AtomicLong SORT_CHECKSUM = new AtomicLong();
 
     /**
      * WARNING: the ORDER of the workloads is significant!
@@ -48,7 +49,7 @@ public class AvlTreeImplementationsPerformance {
     enum Workload {
 //        READ_HEAVY("a) Heavy Read (90% Read, 8% Write, 2% Delete)", 90, 8),
         //TMPCHANGED_THIS_ORIGINAL: WRITE_HEAVY_NO_DELETE("b) Heavy Insert (10% Read, 90% Create/Update, 0% Delete)", 10, 90),
-        WRITE_HEAVY_NO_DELETE          ("Heavy create (0% Read, 100% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 100),
+        WRITE_HEAVY_NO_DELETE          ("Heavy create (0% Read, 100% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 100, true),
         WRITE_HEAVY_NO_DELETE_PREFILLED("Heavy update (0% Read, 100% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 100),
         DELETE_INSERT_50_50            ("Balanced delete/insert (0% Read, 50% Create/Update, 50% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 50),
         DELETE_100                      ("Heavy delete (0% Read, 0% Create/Update, 100% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 0),
@@ -59,9 +60,12 @@ public class AvlTreeImplementationsPerformance {
 //        WRITE_HEAVY_WITH_DELETE_90("Heavy Delete (5% Read, 5% Create/Update, 90% Delete of " + OPERATIONS_OVERALL + " operations)", 5, 5),
 //        BALANCED_DELETE_50("Balanced (25% Read, 25% Create/Update, 50% Delete of " + OPERATIONS_OVERALL + " operations)", 25, 25)
         ;
-        final String name; final int readPct, writePct;
+        final String name; final int readPct, writePct; final boolean sort;
         Workload(String name, int r, int w) {
-            this.name = name; this.readPct = r; this.writePct = w;
+            this(name, r, w, false);
+        }
+        Workload(String name, int r, int w, boolean sort) {
+            this.name = name; this.readPct = r; this.writePct = w; this.sort = sort;
         }
     }
 
@@ -79,11 +83,11 @@ public class AvlTreeImplementationsPerformance {
     }
 
     enum Contention {
-        SUPER_HIGH("High Collision heavy update: 10% create (ops2rangeFactor 0.1)", 0.1),
+        SUPER_HIGH("High Collision", 0.1), // ops2rangeFactor 0.1 leads to heavy update: 10% create
         //HIGH("High Collision 30% create (ops2rangeFactor 0.32)", 0.32),
         //MIDDLE("Middle Collision 50% create (ops2rangeFactor 0.6)", 0.6),
         //LOW("Low Collision 70% create (ops2rangeFactor 1.3)", 1.3),
-        SUPER_LOW("Low Collision heavy create: 90% create (ops2rangeFactor 6)", 6.0),
+        SUPER_LOW("Low Collision", 6.0), // ops2rangeFactor 6 leads to heavy create: 90% create
         ;
         final String name; final double keyRange2operationsFactor;
         Contention(String name, double kr) { this.name = name; this.keyRange2operationsFactor = kr; }
@@ -100,15 +104,15 @@ public class AvlTreeImplementationsPerformance {
 
     @Test
     public void runBenchmarkSuite() throws InterruptedException {
-        System.out.print("------ BENCHMARK SUITE ");
+        System.out.println("====== BENCHMARK SUITE ======");
 
         for (Contention c : Contention.values()) {
 
-            System.out.print("---");
+            System.out.println("=== " + c.name + " ===");
 
             for (Parallelism p : Parallelism.values()) {
 
-                System.out.println("---");
+                System.out.println("--- " + p.name + " ---");
 
                 // instantiate the maps
                 Map<Integer, String> cslm = new ConcurrentSkipListMap<>();
@@ -144,6 +148,18 @@ public class AvlTreeImplementationsPerformance {
                     System.out.printf(" | prefill: %,9d %,9d %,9d %,9d %,9d   ",
                             cslmSizePre, avlTreeSizePre, syncTreeSizePre, jdkChmSizePre, eclipseChmSizePre);
                     System.out.printf("%n");
+
+                    if (w.sort) {
+                        long tSortCslm = measureSortedTraversal(cslm, true);
+                        long tSortAvlTree = 0;
+                        long tSortSyncTree = measureSortedTraversal(syncTree, true);
+                        long tSortJdkChm = measureSortedTraversal(jdkChm, false);
+                        long tSortEclipseChm = measureSortedTraversal(eclipseChm, false);
+                        System.out.printf("=> CSLM: %,6dms | AVL: %,6dms | SyncTree: %,6dms | JdkCHM: %,6dms | EclipseCHM: %,6dms |  SORTED: %,9d %,9d %,9d %,9d %,9d",
+                                tSortCslm, tSortAvlTree, tSortSyncTree, tSortJdkChm, tSortEclipseChm,
+                                cslmSizePost, avlTreeSizePost, syncTreeSizePost, jdkChmSizePost, eclipseChmSizePost);
+                        System.out.printf("      [SCENARIO] Sort (single thread traversal in sorted order)%n");
+                    }
 
                     AvlTreeValidator.validateTree(avlTree);
 
@@ -203,5 +219,17 @@ public class AvlTreeImplementationsPerformance {
             throw new AssertionError("Benchmark workers remain active after cancellation");
         }
         return System.currentTimeMillis() - start;
+    }
+
+    private long measureSortedTraversal(Map<Integer, String> map, boolean alreadySorted) {
+        long start = System.nanoTime();
+        long checksum = 0;
+        Map<Integer, String> orderedMap = alreadySorted ? map : new TreeMap<>(map);
+        for (Integer key : orderedMap.keySet()) {
+            checksum += key;
+        }
+        long elapsedNanos = System.nanoTime() - start;
+        SORT_CHECKSUM.addAndGet(checksum);
+        return TimeUnit.NANOSECONDS.toMillis(elapsedNanos);
     }
 }

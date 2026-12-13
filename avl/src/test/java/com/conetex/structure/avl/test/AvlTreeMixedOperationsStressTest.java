@@ -1,10 +1,14 @@
 package com.conetex.structure.avl.test;
 
 import com.conetex.structure.avl.AvlTree;
+import com.conetex.structure.avl.AvlMap;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import java.util.HashSet;
+import java.util.SplittableRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -17,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Each writer owns a disjoint key range, so final membership is deterministic
  * regardless of scheduling. Readers deliberately inspect keys being modified.
  */
-class AvlTreeMixedOperationsStressTest {
+public class AvlTreeMixedOperationsStressTest {
     private static final int WRITERS = 4;
     private static final int KEYS_PER_WRITER = 32;
     private static final int ROUNDS = 256;
@@ -119,6 +123,139 @@ class AvlTreeMixedOperationsStressTest {
             }
             for (Thread worker : workers) worker.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
         }
+    }
+
+
+
+    /**
+     * Reproduces the parallel-create-delete benchmark workload outside run.ps1:
+     * same half-prefill, disjoint congruence-class partitions, per-worker seeded
+     * random plan, and 50/50 insert/delete decisions subject to membership.
+     * The default values mirror parallel-create-delete.properties.
+     * Override -Davl.mixedRepro.operations=100000 for a short diagnostic run.
+     */
+    @Test
+    public void benchmarkEquivalentInsertDeleteReportsFirstFalseNegative() throws Exception {
+        final int threads = 16;
+        final int keyRange = 200_000;
+        final long totalOps = Long.getLong("avl.mixedRepro.operations", 16_000_000L);
+        final long seed = 12345L;
+        assertTrue(totalOps > 0 && totalOps <= 16_000_000L, "invalid diagnostic operations");
+
+        AvlMap<Integer, String> map = new AvlMap<>();
+        boolean[] expected = new boolean[keyRange];
+        for (int key = 0; key < keyRange; key++) {
+            if (((key / threads) & 1) == 0) {
+                map.insertIntoTree(key, "v0");
+                expected[key] = true;
+            }
+        }
+        int[][] plans = new int[threads][];
+        for (int worker = 0; worker < threads; worker++) {
+            long workerOps = totalOps / threads + (worker < totalOps % threads ? 1 : 0);
+            plans[worker] = benchmarkPlan(keyRange, worker, threads, workerOps, seed, expected);
+        }
+        // The plan is complete before any worker starts; each key belongs to one worker.
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        AtomicInteger completed = new AtomicInteger();
+        Thread[] workers = new Thread[threads];
+        for (int lane = 0; lane < threads; lane++) {
+            final int owner = lane;
+            workers[lane] = new Thread(() -> {
+                ready.countDown();
+                try {
+                    start.await();
+                    int[] plan = plans[owner];
+                    for (int i = 0; i < plan.length && failure.get() == null; i++) {
+                        int encoded = plan[i];
+                        if (encoded >= 0) {
+                            map.insertIntoTree(encoded, "v0");
+                        } else {
+                            int key = ~encoded;
+                            if (map.remove(key) == null) {
+                                String after = map.get(key);
+                                throw new AssertionError("BENCHMARK_REPRO_DELETE_MISS worker=" + owner
+                                        + " opIndex=" + i + " key=" + key
+                                        + " immediateGet=" + after);
+                            }
+                        }
+                    }
+                    completed.incrementAndGet();
+                } catch (Throwable t) {
+                    failure.compareAndSet(null, t);
+                }
+            }, "benchmark-repro-" + lane);
+        }
+        for (Thread t : workers) t.start();
+        assertTrue(ready.await(30, TimeUnit.SECONDS), "workers did not become ready");
+        start.countDown();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(180);
+        for (Thread t : workers) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining > 0) t.join(TimeUnit.NANOSECONDS.toMillis(remaining) + 1);
+        }
+        for (Thread t : workers) {
+            if (t.isAlive()) t.interrupt();
+        }
+        for (Thread t : workers) t.join(1_000);
+        for (Thread t : workers) {
+            assertFalse(t.isAlive(), "worker did not terminate: " + t.getName());
+        }
+        Throwable error = failure.get();
+        if (error != null) {
+            // Only inspect the tree after workers have stopped, never concurrently.
+            try {
+                AvlTreeValidator.validateTree(map);
+            } catch (Throwable validationError) {
+                error.addSuppressed(validationError);
+            }
+            throw new AssertionError("Benchmark-equivalent mixed workload failed", error);
+        }
+        for (Thread t : workers) assertFalse(t.isAlive(), "worker did not terminate: " + t.getName());
+        assertEquals(threads, completed.get());
+        Set<Integer> expectedKeys = new HashSet<>();
+        for (int key = 0; key < expected.length; key++) {
+            if (expected[key]) expectedKeys.add(key);
+        }
+        assertEquals(expectedKeys.size(), AvlTreeValidator.validateStrict(map, expectedKeys));
+    }
+
+    /** Same random key-plan construction as the benchmark's insert-delete worker. */
+    private static int[] benchmarkPlan(int keyRange, int workerIndex, int workerCount,
+                                       long workerOps, long seed, boolean[] expected) {
+        assertTrue(workerOps <= Integer.MAX_VALUE);
+        int slots = (keyRange - 1 - workerIndex) / workerCount + 1;
+        int[] present = new int[slots];
+        int[] absent = new int[slots];
+        int np = 0, na = 0;
+        for (int i = 0; i < slots; i++) {
+            int key = workerIndex + i * workerCount;
+            if ((i & 1) == 0) present[np++] = key;
+            else absent[na++] = key;
+        }
+        int[] plan = new int[(int) workerOps];
+        SplittableRandom random = new SplittableRandom(seed + workerIndex);
+        for (int i = 0; i < plan.length; i++) {
+            boolean delete = np > 0 && (na == 0 || random.nextBoolean());
+            if (delete) {
+                int j = random.nextInt(np);
+                int key = present[j];
+                present[j] = present[--np];
+                absent[na++] = key;
+                plan[i] = ~key;
+                expected[key] = false;
+            } else {
+                int j = random.nextInt(na);
+                int key = absent[j];
+                absent[j] = absent[--na];
+                present[np++] = key;
+                plan[i] = key;
+                expected[key] = true;
+            }
+        }
+        return plan;
     }
 
     private static String roundValue(int key) {

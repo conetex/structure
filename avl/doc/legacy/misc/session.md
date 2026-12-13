@@ -1,4 +1,4 @@
-Ja — in diesem Ask-Modus kann ich die Datei nicht direkt anlegen, aber hier ist der fertige Inhalt für `NOTES_COPILOT_SESSION.md`, den du morgen als Kontext verwenden kannst.
+Yes—in this Ask mode I cannot create the file directly, but here is the complete content for `NOTES_COPILOT_SESSION.md` to use as context tomorrow.
 
 ```markdown
 # NOTES_COPILOT_SESSION.md
@@ -8,47 +8,46 @@ Projekt: `C:\PRO_GITHUB\com-conetex-datastructures`
 Hauptdatei: `src/main/java/org/conetex/runtime/instrument/collection/AvlTree2mfr2.java`  
 Wichtiger Test: `src/test/java/org/conetex/runtime/instrument/collection/AvlTreeConcurrencyTest.java`
 
-## Ausgangslage
+## Background
 
-Es geht um eine experimentelle concurrent AVL-Tree-Implementierung in Java: `AvlTree`.
+This concerns an experimental concurrent AVL tree implementation in Java: `AvlTree`.
 
-Der Baum verwendet Parent-Referenzen. Inserts liefen ursprünglich über:
+The tree uses parent references. Inserts originally followed this path:
 
 - `insertRecursiveNEW3(...)`
-- danach `repair(...)` über Parent-Referenzen nach oben
-- Rotationen sollten nicht global blockieren
-- Ziel: hohe Parallelität bei Inserts
+- then `repair(...)` moved upward through parent references
+- rotations were not supposed to block globally
+- goal: high insert concurrency
 
-Problem vor der Session:
+Problems before the session:
 
-- Unter massivem Multithreading wurden AVL-/BST-Invarianten verletzt.
-- Teilweise war der Baum zwar balanciert, aber nicht korrekt sortiert.
-- Knoten waren physisch noch im Baum, aber über `findInTree(key)` nicht mehr auffindbar.
-- Es gab Livelocks/Deadlocks rund um:
+- Heavy multithreading violated AVL/BST invariants.
+- The tree was sometimes balanced but not correctly ordered.
+- Nodes were physically still in the tree but could no longer be found through `findInTree(key)`.
+- Livelocks/deadlocks occurred around:
     - `passLockedForInsertBarrier`
     - `blockedByRepair`
     - `blockedByInsert`
 
-## Analyse der ursprünglichen Fehler
+## Analysis of the original failures
 
-Wichtige gefundene Probleme:
+Important problems found:
 
 1. `blockedByRepair` und `blockedByInsert` waren kein atomar gekoppeltes Protokoll.
-2. `passLockedForInsertBarrier()` wartete/spinnte potentiell während Monitore gehalten wurden.
-3. `insertRecursiveNEW3(...)` konnte nach einer Rotation in einen inzwischen verschobenen Teilbaum weiterlaufen.
-4. Lock/Unlock von `blockedByInsert` war nicht sauber paarig mit `try/finally` abgesichert.
-5. Es gab konkrete Bugs:
-    - im linken Repair-Zweig wurde zeitweise `thizChild.blockedByRepair = false` gesetzt, obwohl vermutlich `true` nötig
-      war.
-    - in einem rechten Repair-Zweig fehlte zeitweise ein Reset von `thiz.blockedByRepair = false`.
-6. Die Annahme „eine Rotation pro Insert reicht“ gilt sequentiell, aber nicht automatisch bei parallel laufenden Inserts
-   mit entkoppeltem Repair über Parent-Referenzen.
+2. `passLockedForInsertBarrier()` could wait/spin while monitors were held.
+3. `insertRecursiveNEW3(...)` could continue into a subtree that had been moved by a rotation.
+4. Lock/unlock operations for `blockedByInsert` were not consistently paired with `try/finally`.
+5. Concrete bugs were found:
+    - The left repair branch sometimes set `thizChild.blockedByRepair = false` when `true` was likely required.
+    - A right repair branch sometimes failed to reset `thiz.blockedByRepair = false`.
+6. The assumption “one rotation per insert is enough” holds sequentially, but not automatically for concurrent inserts
+   with repair decoupled through parent references.
 
-## Erste vorgeschlagene Variante C
+## First proposed variant C
 
-Es wurde versucht, pro Node ein `ReentrantReadWriteLock` einzuführen.
+An attempt was made to introduce a `ReentrantReadWriteLock` per node.
 
-Neue/angepasste Konzepte:
+New/adjusted concepts:
 
 - `Node.nodeLock`
 - `lockRead()`
@@ -59,24 +58,24 @@ Neue/angepasste Konzepte:
 - `heightOf(...)`
 - `recalculateHeightLocked()`
 
-Der öffentliche Insert-Pfad wurde umgestellt:
+The public insert path was changed:
 
 - `AbstractTree.insertRecursiveNEW(...)`
-    - ruft nun `insertWithWriteLocks(...)`
-    - danach `Node.repairWithWriteLocks(...)`
+    - now calls `insertWithWriteLocks(...)`
+    - then calls `Node.repairWithWriteLocks(...)`
 
-Der Read-Pfad wurde ebenfalls angepasst:
+The read path was also adjusted:
 
 - `AbstractTree.findInTree(...)`
-    - nutzt lock-coupled Read-Locks
+    - uses lock-coupled read locks
 
-## Deadlock in erster Variante-C-Umsetzung
+## Deadlock in the first variant-C implementation
 
-Die erste Umsetzung erzeugte einen Deadlock.
+The first implementation caused a deadlock.
 
-Ursache:
+Cause:
 
-Repair hielt mehrere Write-Locks gleichzeitig und wartete blockierend auf tiefere Locks:
+Repair held several write locks simultaneously and blocked while waiting for deeper locks:
 
 ```text
 parent.lockWrite()
@@ -86,7 +85,7 @@ right.lockWrite()
 ...
 ```
 
-Deadlock-Szenario:
+Deadlock scenario:
 
 ```text
 Repair hält parent/current und wartet auf child
@@ -94,21 +93,21 @@ Insert hält child oder läuft in diesem Subtree
 Insert/anderer Repair braucht wiederum einen von Repair gehaltenen Lock
 ```
 
-Dadurch konnte ein Zyklus entstehen.
+This could create a cycle.
 
-## Korrektur des Deadlocks
+## Deadlock correction
 
-Die Deadlock-Korrektur bestand darin:
+The deadlock was corrected as follows:
 
-- Insert läuft weiterhin lock-coupled top-down mit Write-Locks.
-- Repair nimmt nur den ersten Parent-Lock blockierend.
-- Alle weiteren Locks im Repair werden per `tryLockWrite()` genommen.
-- Wenn ein Lock nicht sofort verfügbar ist:
-    - bereits genommene Locks werden freigegeben
-    - Repair retryt
-    - kein blockierendes Warten unter gehaltenen Multi-Locks
+- Insert continues to use top-down lock coupling with write locks.
+- Repair acquires only the first parent lock with blocking.
+- All subsequent repair locks are acquired through `tryLockWrite()`.
+- If a lock is not immediately available:
+    - release all locks already acquired
+    - retry repair
+    - never wait while holding multiple locks
 
-Zusätzlich wurde ein kleines Backoff eingebaut:
+An additional small backoff was added:
 
 ```java
 private static void retryBackoff(int retryCount) {
@@ -121,11 +120,11 @@ private static void retryBackoff(int retryCount) {
 }
 ```
 
-Wichtig: In der ersten `tryLock`-Korrektur gab es kurz einen Lock-Leak, wenn z. B. der erste Kind-Lock erfolgreich war, aber der zweite `tryLock` fehlschlug. Das wurde danach korrigiert: bei jedem `tryLock`-Fehlschlag werden vorher in derselben Methode erworbene Locks freigegeben.
+Important: The first `tryLock` correction briefly had a lock leak when, for example, the first child lock succeeded but the second `tryLock` failed. This was then corrected: whenever `tryLock` fails, all locks previously acquired in the same method are released.
 
-## Aktuelle zentrale Methoden in `../../../src/main/java/org/conetex`
+## Current key methods in `../../../src/main/java/org/conetex`
 
-Wichtige neue/geänderte Stellen:
+Important new/changed locations:
 
 - `Node.nodeLock`
 - `Node.lockRead()`

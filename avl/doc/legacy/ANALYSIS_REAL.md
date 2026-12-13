@@ -1,41 +1,41 @@
-# Tiefgehende Analyse: Concurrent AVL Tree Race Condition
+# In-Depth Analysis: Concurrent AVL Tree Race Condition
 
-## 1. AVL-BASIC ALGORITHMUS - Theorie
+## 1. AVL BASIC ALGORITHM - Theory
 
 ### Single-Threaded AVL Insert + Repair
 
 ```
 Insert: root -> down (finding position)
 Repair: leaf -> up (rebalancing)
-  Loop auf aktuellem Knoten:
-    1. Berechne Balance
-    2. Wenn |Balance| > 1:
-       - Führe rotation/double-rotation durch
-       - parent.height bleibt gleich (!) -> STOP
-    3. Wenn |Balance| <= 1:
+  Loop on current node:
+    1. Calculate balance
+    2. If |Balance| > 1:
+       - Perform rotation/double rotation
+       - parent.height remains the same (!) -> STOP
+    3. If |Balance| <= 1:
        - recalculate height
-       - Wenn height nicht geändert -> STOP
-       - Wenn height geändert -> continue zu parent
+       - If height did not change -> STOP
+       - If height changed -> continue to parent
 ```
 
-**KEY INSIGHT**: Nach einer Rotation bleibt die Höhe des Eltern-Knotens gleich!
-Das ist das Fundament für "max 1 rotation pro insert".
+**KEY INSIGHT**: After a rotation, the parent node's height remains unchanged!
+This is the foundation for "at most 1 rotation per insert".
 
 ### Multi-Threaded AVL Insert + Repair (Concurrent)
 
-**Annahmen des aktuellen Designs:**
-- Jeder Thread repariert seinen Insert-Pfad von inserted node zu root
-- Via parent-Referenzen (nicht Callstack)
-- Max eine rotation/doppelrotation pro Thread nötig
-- Andere Threads können parallel auf anderen Pfaden arbeiten
+**Assumptions of the current design:**
+- Each thread repairs its insert path from the inserted node to the root
+- Via parent references (not the call stack)
+- At most one rotation/double rotation per thread is needed
+- Other threads can work on different paths in parallel
 
-**Kritische Frage**: Gelten die Single-Threaded Regeln auch im Multi-Threaded Fall?
+**Critical question**: Do the single-threaded rules also apply in the multithreaded case?
 
 ---
 
-## 2. LOCK-STRATEGIE ANALYSE
+## 2. LOCK STRATEGY ANALYSIS
 
-### Lock-Hierarchie (aus Code)
+### Lock Hierarchy (from the Code)
 ```java
 // rebalanceOneLevelWithWriteLocks(current, grandchild)
 parent.lockWrite();                      // Line 627
@@ -45,118 +45,118 @@ left.lockWrite();                        // Line 716
 right.lockWrite();                       // Line 720
 ```
 
-### Was ist gesichert (protected)?
+### What Is Protected?
 
-1. **Parent-Referenzen**: Nur änderbar wenn parent AND child beide gelockt
-   - `current.parent` ist sicher während parent + current locked
-   - Ein neuer parent kann `current` nur als child setzen wenn BEIDE gelockt
+1. **Parent references**: Can only be changed when both parent AND child are locked
+   - `current.parent` is safe while parent + current are locked
+   - A new parent can set `current` as a child only when BOTH are locked
 
-2. **Child-Referenzen**: Nur änderbar wenn parent AND child beide gelockt
-   - `current.left` ist sicher während current gelockt IF:
-     - current ist gelockt UND
-     - Die Operation, die current.left ändert, hat auch left gelockt
-   - ABER: Wenn left selbst rotiert wird (left wird parent), ändert sich current.left!
-     - Dies ist nur möglich wenn current AND left beide gelockt sind
+2. **Child references**: Can only be changed when both parent AND child are locked
+   - `current.left` is safe while current is locked IF:
+     - current is locked AND
+     - the operation that changes `current.left` also locks `left`
+   - BUT: If left itself is rotated (left becomes the parent), `current.left` changes!
+     - This is only possible when both current AND left are locked
 
-3. **Heights**: Sind volatile, gelesen in verschiedenen Kontexten
-   - `parent.height` gespeichert vor Lock (Zeile 537: `parentHeightOld`)
-   - Nach rebalance wird neu berechnet (Zeile 658: `parent.recalculateHeightLocked()`)
-   - Aber: Heights können von anderen Threads geändert werden!
+3. **Heights**: Are volatile and read in different contexts
+   - `parent.height` is saved before locking (line 537: `parentHeightOld`)
+   - Recalculated after rebalancing (line 658: `parent.recalculateHeightLocked()`)
+   - However, heights can be changed by other threads!
 
 ---
 
-## 3. KRITISCHE CODE-STELLEN
+## 3. CRITICAL CODE LOCATIONS
 
-### A. repairWithWriteLocks - Abbruch-Bedingung
+### A. repairWithWriteLocks - Termination Condition
 
 ```java
-// Line 537: Speichere parent height VOR Reparatur
+// Line 537: Save parent height BEFORE repair
 int parentHeightOld = parent.height;
 
-// Line 539: Repariere einen Level
+// Line 539: Repair one level
 Node<K, V> whatever = rebalanceOneLevelWithWriteLocks(current, start);
 
-// Line 540-556: Nach Rotation
+// Line 540-556: After rotation
 if(whatever == null) {
-    // Rotation gemacht
+    // Rotation performed
     if(current.parent == parent) {
         if(parentHeightOld == parent.height) {
             current = null;  // STOP
         }
     } else {
-        current = null;  // STOP (parent hat sich geändert)
+        current = null;  // STOP (parent changed)
     }
     start = null;
 }
-// Line 558-609: Nach NO-Rotation
+// Line 558-609: After NO rotation
 else {
-    // Kein rotation gemacht
-    // ... sehr komplexe Logik ...
+    // No rotation performed
+    // ... very complex logic ...
     start = current;
-    current = (Node<K, V>) current.parent;  // Continue zu parent
+    current = (Node<K, V>) current.parent;  // Continue to parent
 }
 ```
 
-**PROBLEM 1**: Zeile 537: `parentHeightOld` wird gelesen, BEVOR parent gelockt ist!
-- parent ist zu diesem Zeitpunkt nicht gelockt
-- Ein anderer Thread könnte parent in der Zwischenzeit rotieren!
-- Dann ist `parentHeightOld` stale vor wir parent überhaupt sperren
+**PROBLEM 1**: Line 537: `parentHeightOld` is read BEFORE parent is locked!
+- parent is not locked at this point
+- Another thread could rotate parent in the meantime!
+- Then `parentHeightOld` is stale before we even lock parent
 
-**PROBLEM 2**: Nach Rotation (Zeile 542): `if(current.parent == parent)`
-- Wir vergleichen mit dem alten parent
-- Aber wenn ein anderer Thread current selbst rotiert hat, ist dies parent falsch!
-- Die Rotation muss aber current durch parent gehen, was requires parent+current locks
+**PROBLEM 2**: After rotation (line 542): `if(current.parent == parent)`
+- We compare against the old parent
+- But if another thread rotated current itself, this parent is wrong!
+- However, the rotation must pass through current's parent, which requires parent+current locks
 
-Moment - wenn parent+current locked sind, kann kein anderer Thread current rotieren! 
+Wait—if parent+current are locked, no other thread can rotate current!
 
-**Revision**: Zeile 537 ist OUTSIDE der locks von rebalanceOneLevelWithWriteLocks
-- Dort sind parent+current NICHT gelockt
-- Ein anderer Thread könnte einen Knoten ÜBER dem aktuellen parent rotieren
-- Das würde parent.height ändern
-- Aber nicht current.parent (denn das würde current's locks need)
+**Revision**: Line 537 is OUTSIDE the locks of rebalanceOneLevelWithWriteLocks
+- parent+current are NOT locked there
+- Another thread could rotate a node ABOVE the current parent
+- That would change parent.height
+- But not current.parent (because that would require current's locks)
 
-**Also**: `parentHeightOld` ist parent.height BEFORE any lock is acquired.
+**Therefore**: `parentHeightOld` is parent.height BEFORE any lock is acquired.
 
-### B. rebalanceOneLevelWithWriteLocks - Lock-Order
+### B. rebalanceOneLevelWithWriteLocks - Lock Order
 
 ```java
-// Line 620-625: Lese parent OHNE Lock
+// Line 620-625: Read parent WITHOUT a lock
 if (!(current.parent instanceof Node<?, ?> parentUntyped)) {
     return null;
 }
 Node<K, V> parent = (Node<K, V>) parentUntyped;
 
-// Line 627: Lockiere parent - jetzt parent references sind stabil
+// Line 627: Lock parent - parent references are now stable
 parent.lockWrite();
 int oldHeight = parent.height;  // Line 628
 boolean parentLocked = true;
 
-// Line 631: Prüfe ob current ist noch valid child von parent
+// Line 631: Check whether current is still a valid child of parent
 if (current.parent != parent || !isDirectChild(parent, current)) {
-    // Pfad hat sich geändert -> retry
+    // Path changed -> retry
     continue;
 }
 
-// Line 640: Lockiere current
+// Line 640: Lock current
 current.lockWrite();
 
-// Jetzt: parent + current beide gelockt!
-// -> Keine anderen Threads können ihre Beziehung ändern
+// Now: parent + current are both locked!
+// -> No other threads can change their relationship
 ```
 
-**CRITICAL**: Zeile 631 Prüfung ist RICHTIG!
-- Sie catch den Fall wo zwischen Zeile 625 (Lesen von current.parent) 
-  und Zeile 627 (Lockieren von parent) sich die Dinge geändert haben
+**CRITICAL**: The check on line 631 is CORRECT!
+- It catches the case where things changed between line 625 (reading current.parent)
+  and line 627 (locking parent)
 
-### C. rebalanceAtLocked - Abbruch-Logik
+### C. rebalanceAtLocked - Termination Logic
 
 ```java
 private static <K extends Comparable<K>, V> LocalRebalanceStatus rebalanceAtLocked(
-    Node<K, V> parent,  // parent + current sind gelockt beim Aufruf
+    Node<K, V> parent,  // parent + current are locked when called
     Node<K, V> current
 ) {
-    Node<K, V> left = current.left;   // Line 711 - current ist gelockt!
-    Node<K, V> right = current.right; // Line 712 - current ist gelockt!
+    Node<K, V> left = current.left;   // Line 711 - current is locked!
+    Node<K, V> right = current.right; // Line 712 - current is locked!
     
     if (left != null) {
         left.lockWrite();  // Line 716
@@ -165,7 +165,7 @@ private static <K extends Comparable<K>, V> LocalRebalanceStatus rebalanceAtLock
         right.lockWrite();  // Line 720
     }
     
-    // Jetzt: parent + current + left + right sind alle gelockt!
+    // Now: parent + current + left + right are all locked!
     
     try {
         int balance = heightOf(left) - heightOf(right);  // Line 739
@@ -188,73 +188,73 @@ private static <K extends Comparable<K>, V> LocalRebalanceStatus rebalanceAtLock
 }
 ```
 
-**ANALYSE**: 
-- Line 711-712: left/right werden gelesen während current gelockt ist
-- Können sie sich ändern? NUR wenn left/right selbst rotiert werden
-- Rotation von left würde erfordern: current + left beiden gelockt
-- Wir haben current gelockt, aber left noch NICHT gelockt!
-- **RACE**: Zwischen Line 711 (Lesen von current.left) und Line 716 (Lockieren von left)
-  könnte ein anderer Thread left selbst rotieren!
-- **ABER**: Das würde erfordern dass der andere Thread left rotiert
-  - Was wiederum erfordert: grandparent + current + left locked
-  - Wir haben aber bereits current gelockt!
-  - Der andere Thread braucht auch current gelockt!
-  - **DEADLOCK?** Nein - der andere Thread ist auf einem anderen Pfad
+**ANALYSIS**:
+- Lines 711-712: left/right are read while current is locked
+- Can they change? ONLY if left/right themselves are rotated
+- Rotating left would require both current + left to be locked
+- We have current locked, but left is NOT locked yet!
+- **RACE**: Between line 711 (reading current.left) and line 716 (locking left),
+  another thread could rotate left itself!
+- **BUT**: That would require the other thread to rotate left
+  - Which in turn requires grandparent + current + left locked
+  - But we already have current locked!
+  - The other thread also needs current locked!
+  - **DEADLOCK?** No—the other thread is on a different path
 
-**KEY INSIGHT**: Der andere Thread arbeitet auf SEINEM insert path!
-- Sein Reparatur-Pfad geht nicht durch current.left (oder right)
-- Ausser sein insert war in dem Subtree von current.left
+**KEY INSIGHT**: The other thread is working on ITS insert path!
+- Its repair path does not go through current.left (or right)
+- Unless its insert was in the current.left subtree
 
 ---
 
-## 4. HYPOTHESE: Wo ist der Bug?
+## 4. HYPOTHESIS: Where Is the Bug?
 
-### Hypothese 1: Height ist nicht aktuell
+### Hypothesis 1: Height Is Not Current
 
-**Szenario:**
-1. Thread A: Insert in left subtree von current
-   - Repariert left subtree
-   - Am Ende rechnet left.height neu aus
-   - left.height ändert sich!
+**Scenario:**
+1. Thread A: Inserts into the left subtree of current
+   - Repairs the left subtree
+   - Recalculates left.height at the end
+   - left.height changes!
    
-2. Thread B: Arbeitet auf current
-   - Zeile 537: Speichert `parentHeightOld = parent.height` (nicht gelockt!)
-   - parent ist zu dieser Zeit nicht gelockt
-   - Thread A könnte parallel parent.height in einer Rotation ändern!
+2. Thread B: Works on current
+   - Line 537: Saves `parentHeightOld = parent.height` (without a lock!)
+   - parent is not locked at this time
+   - Thread A could change parent.height in a rotation concurrently!
    
-3. Dann: Thread B lockt parent, und vergleicht alte height mit neuer
-   - Aber die alte height ist stale!
+3. Then: Thread B locks parent and compares the old height with the new one
+   - But the old height is stale!
 
-**Konkret:**
+**Specifically:**
 ```
-Thread A (auf left subtree):
-  ...repariere left...
-  -> left.height wird zu 5
-  -> left.parent ist current
-  -> current.height wird zu 6 (via recalculation)
+Thread A (on left subtree):
+  ...repair left...
+  -> left.height becomes 5
+  -> left.parent is current
+  -> current.height becomes 6 (via recalculation)
   
-Thread B (auf current):
-  Line 537: parentHeightOld = parent.height  // parent.height war 3, current wird parent
-  // Moment: parent ist NICHT current hier, parent ist current.parent!
-  // Also parent ist der Großeltern-Knoten
+Thread B (on current):
+  Line 537: parentHeightOld = parent.height  // parent.height was 3; current is the parent
+  // Wait: parent is NOT current here; parent is current.parent!
+  // So parent is the grandparent node
   
-  Dann:
+  Then:
   Line 539: rebalanceOneLevelWithWriteLocks(current, ...)
-    -> Dort wird current + parent(=grandparent) gelockt
-    -> current wird rebalanciert
-    -> current.height neu berechnet
+    -> There, current + parent(=grandparent) are locked
+    -> current is rebalanced
+    -> current.height is recalculated
     
   Line 658: parent.recalculateHeightLocked()
-    -> aber parent hier ist wieder der Großeltern-Knoten!
+    -> but parent here is again the grandparent node!
 ```
 
-Wait, lass mich den Code nochmal ganz genau lesen...
+Wait, let me read the code very carefully again...
 
 ---
 
-## 5. GENAUE TRACE DURCH CODE
+## 5. EXACT TRACE THROUGH THE CODE
 
-### Scenario: Two concurrent inserts affecting parent.height check
+### Scenario: Two Concurrent Inserts Affecting the parent.height Check
 
 ```
 Tree state before inserts:
@@ -267,81 +267,81 @@ Tree state before inserts:
 
 **Thread A** (inserts in L subtree):
 ```
-1. repairWithWriteLocks(L) aufgerufen
+1. repairWithWriteLocks(L) is called
 2. current = L
-3. parent = C (Line 536: current.parent)
-4. parentHeightOld = C.height (zB 3) - LINE 537, C IST NICHT GELOCKT
-5. rebalanceOneLevelWithWriteLocks(L, ...) wird aufgerufen mit L gelockt+C gelockt
+3. parent = C (line 536: current.parent)
+4. parentHeightOld = C.height (e.g. 3) - LINE 537, C IS NOT LOCKED
+5. rebalanceOneLevelWithWriteLocks(L, ...) is called with L locked + C locked
 6. In rebalanceAtLocked(C, L):
-   - L ist unbalanciert
-   - Rotation wird gemacht
-   - C.height wird neuberechnet -> jetzt 4 (statt 3)
+   - L is unbalanced
+   - Rotation is performed
+   - C.height is recalculated -> now 4 (instead of 3)
    - return null (rotated)
-7. Zurück in repairWithWriteLocks:
+7. Back in repairWithWriteLocks:
    - rebalanceStatus == null (rotated)
    - Line 542: if(L.parent == C) -> TRUE
    - Line 543: if(parentHeightOld == C.height) -> if(3 == 4) -> FALSE
-   - Daher: current = null, STOP
+   - Therefore: current = null, STOP
 ```
 
-Bis hier: Normal, kein Problem.
+So far: normal, no problem.
 
 **Thread B** (parallel insert in R subtree):
 ```
-1. repairWithWriteLocks(R) aufgerufen
+1. repairWithWriteLocks(R) is called
 2. current = R
-3. parent = C (Line 536: current.parent)
-4. parentHeightOld = C.height (zB 4, denn Thread A hat's auf 4 gesetzt!) - LINE 537
-5. rebalanceOneLevelWithWriteLocks(R, ...) wird aufgerufen
+3. parent = C (line 536: current.parent)
+4. parentHeightOld = C.height (e.g. 4, because Thread A set it to 4!) - LINE 537
+5. rebalanceOneLevelWithWriteLocks(R, ...) is called
 6. In rebalanceAtLocked(C, R):
-   - R ist balanced (denn nur L wurde rotiert)
+   - R is balanced (because only L was rotated)
    - current.recalculateHeightLocked() (R)
-   - R.height bleibt 2
+   - R.height remains 2
    - return BALANCED_HEIGHT_NOT_CHANGED
-7. Zurück in repairWithWriteLocks:
+7. Back in repairWithWriteLocks:
    - rebalanceStatus != null (NOT rotated)
-   - Line 560-606: Sehr komplexe Logik...
-   - Line 565-572: current == parent.right (R == C.right) -> TRUE
+   - Lines 560-606: Very complex logic...
+   - Lines 565-572: current == parent.right (R == C.right) -> TRUE
    - Line 566: start = current (= R)
    - Line 567: current = current.parent (= C)
    - CONTINUE LOOP!
    
-8. Nächste Iteration:
-   - current = C (der alte parent)
+8. Next iteration:
+   - current = C (the old parent)
    - parent = G (C.parent)
-   - parentHeightOld = G.height - NICHT GELOCKT!
+   - parentHeightOld = G.height - NOT LOCKED!
    - ...
 ```
 
-**ABER WARTE**: In Iteration 8, wo wurde start benutzt?
+**BUT WAIT**: In iteration 8, where was start used?
 
 Looking at Line 539: `rebalanceOneLevelWithWriteLocks(current, start)`
 
-start wird als grandchild Parameter übergeben. Was macht der damit?
+start is passed as the grandchild parameter. What does it do with it?
 
 ```java
 private static <K extends Comparable<K>, V> Node<K, V> rebalanceOneLevelWithWriteLocks(
     Node<K, V> current, 
-    Node grandchild  // <- Das ist der start!
+    Node grandchild  // <- This is start!
 ) {
     // ...
     Line 643: if(grandchild != null && grandchild.parent != current){
-        // Prüfe: ist der alte insert-punkt noch unten von mir?
-        // Wenn nicht: pfad hat sich geändert, mach retry weiter unten
+        // Check: is the old insert point still below me?
+        // If not: the path changed, retry farther down
         return rebalanceOneLevelWithWriteLocks((Node<K, V>)grandchild.parent, grandchild);
     }
 ```
 
-Ah! Also der `grandchild` (start) dient dazu zu prüfen:
-"War der ursprüngliche insert noch unten von mir, oder wurde der pfad oben rotiert?"
+Ah! So `grandchild` (start) is used to check:
+"Is the original insert point still below me, or was the path rotated above?"
 
-Wenn grandchild.parent != current, bedeutet: Rotation hat den Pfad ändert.
+If grandchild.parent != current, that means a rotation changed the path.
 
 ---
 
-## 6. KONKRETE THESE
+## 6. CONCRETE HYPOTHESIS
 
-### These: Die Abbruch-Bedingung bei Zeile 665 ist FALSCH
+### Hypothesis: The Termination Condition at Line 665 Is WRONG
 
 **Code:**
 ```java
@@ -354,83 +354,83 @@ if (       parent.height > 2
 ```
 
 **Problem:**
-- `oldHeight` wurde zu Beginn von repairWithWriteLocks Zeile 537 gelesen
-- Zu dieser Zeit waren parent und current NICHT gelockt!
-- Ein anderer Thread könnte parent.height in der Zwischenzeit geändert haben!
-- Dann ist der Vergleich oldHeight == parent.height möglicherweise falsch
+- `oldHeight` was read at the beginning of repairWithWriteLocks, line 537
+- At that time, parent and current were NOT locked!
+- Another thread could have changed parent.height in the meantime!
+- The comparison oldHeight == parent.height may therefore be wrong
 
-**Beispiel Race:**
+**Race Example:**
 ```
-Zeitpunkt 1: Thread B liest parentHeightOld = 3
+Time 1: Thread B reads parentHeightOld = 3
 
-Zeitpunkt 2: Thread A macht Rotation oberhalb von current
-            -> parent.height ändert sich zu 4
+Time 2: Thread A performs a rotation above current
+        -> parent.height changes to 4
 
-Zeitpunkt 3: Thread B lockt parent+current
-            -> rebalanciert current (keine rotation)
-            -> parent.recalculateHeightLocked() -> parent.height bleibt 4
+Time 3: Thread B locks parent+current
+        -> rebalances current (no rotation)
+        -> parent.recalculateHeightLocked() -> parent.height remains 4
 
-Zeitpunkt 4: Thread B Zeile 665: if(oldHeight == parent.height)
-            -> if(3 == 4) -> FALSE
-            -> Repair wird NICHT abgebrochen, obwohl it should
+Time 4: Thread B, line 665: if(oldHeight == parent.height)
+        -> if(3 == 4) -> FALSE
+        -> Repair does NOT stop, although it should
 
-ODER:
+OR:
 
-Zeitpunkt 1: Thread A: parentHeightOld = 5
+Time 1: Thread A: parentHeightOld = 5
 
-Zeitpunkt 2: Thread B macht Rotation oberhalb
-            -> parent.height ändert sich zu 4
+Time 2: Thread B performs a rotation above
+        -> parent.height changes to 4
 
-Zeitpunkt 3: Thread A lockt, rebalanciert
-            -> parent.height wird zu 4
+Time 3: Thread A locks and rebalances
+        -> parent.height becomes 4
 
-Zeitpunkt 4: Thread A: if(oldHeight == parent.height)
-            -> if(5 == 4) -> FALSE
-            -> Repair wird NICHT abgebrochen
+Time 4: Thread A: if(oldHeight == parent.height)
+        -> if(5 == 4) -> FALSE
+        -> Repair does NOT stop
 
-ABER: eigentlich sollte repair abgebrochen werden!
-      Denn: die höhe oberhalb von current hat sich durch
-            die rotation von thread B geändert.
-            Das ist nicht mein Problem - mein insert wurde
-            schon kompensiert!
+BUT: repair should actually stop!
+     Because the height above current changed due to
+     thread B's rotation.
+     That is not my problem—my insert has
+     already been compensated for!
 ```
 
-### These 2: Höhen sind im Multithread nicht konsistent
+### Hypothesis 2: Heights Are Inconsistent in Multithreaded Execution
 
-Die Entscheidung "abbrechen oder weitermachen" hängt von heights ab:
-- Nach rotation: "parent.height hat sich nicht geändert -> STOP"
-- Nach no-rotation: "current.height hat sich geändert -> continue"
+The "stop or continue" decision depends on heights:
+- After a rotation: "parent.height did not change -> STOP"
+- After no rotation: "current.height changed -> continue"
 
-Aber: Heights können von vielen Threads parallel geändert werden!
+But heights can be changed concurrently by many threads!
 
-**Szenario:**
+**Scenario:**
 ```
 current = C
 parent = G
 
-Thread A: Repariert in linkem Subtree von C
-Thread B: Repariert C
+Thread A: Repairs the left subtree of C
+Thread B: Repairs C
 
-A: C.height wird 5
-B: (noch vor A's recalc) liest C.height als 4, speichert oldHeight=4
+A: C.height becomes 5
+B: (before A's recalculation) reads C.height as 4 and saves oldHeight=4
 
-Nach rebalance von B: C wird zu 5
+After B's rebalance: C becomes 5
 B: if(oldHeight==C.height) -> if(4==5) -> FALSE
-   -> B macht continue zum parent G
+   -> B continues to parent G
    
-Aber: Die höhen-änderung von 4->5 wurde durch A gemacht!
-      B sollte nicht B's insert-reparatur zu parent weitermachen!
-      Es war A's insert das C's höhe geändert hat!
+But the height change from 4->5 was made by A!
+B should not continue its insert repair to the parent!
+It was A's insert that changed C's height!
 ```
 
 ---
 
 ## 7. LOGGING / VERIFICATION STRATEGY
 
-Um diese These zu verifizieren:
+To verify this hypothesis:
 
-1. **Zeige alle leser von heights ohne Lock**
-2. **Zeige alle Schreiber zu heights**
-3. **Zeige wenn oldHeight != newHeight nach rebalance**
-4. **Zeige wenn oldHeight außerhalb des locks gelesen wurde, aber dann genutzt für Entscheidung**
+1. **Show all readers of heights without a lock**
+2. **Show all writers of heights**
+3. **Show when oldHeight != newHeight after rebalancing**
+4. **Show when oldHeight was read outside the lock but then used for a decision**
 

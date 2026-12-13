@@ -1,259 +1,259 @@
-# Abweichungsanalyse: Insert/Repair in `AvlTree` gegenüber dem Ziel „kürzester Repair-Pfad, minimale Retries“
+# Deviation Analysis: Insert/Repair in `AvlTree` Versus the Goal of "Shortest Repair Path, Fewest Retries"
 
-> Begleitdokument zu [`optimize.md`](optimize.md). Hier steht der **Ist-Zustand** mit Begründung; die Maßnahmen stehen in `optimize.md`.
+> Companion document to [`optimize.md`](optimize.md). This describes the **current state** and rationale; the measures are in `optimize.md`.
 
-## 0. Stand und Kennzeichnung
+## 0. State and Labels
 
-- Code-Stand: `../../../../src/main/java/org/conetex/runtime/instrument/collection/AvlTree2mfr2.java`, Branch `011-optimize`, HEAD `86032bb` („feat: added synchronized to repair path“). Alle Zeilennummern beziehen sich auf diesen Stand.
-- Gelesen wurden:
+- Code state: `../../../../src/main/java/org/conetex/runtime/instrument/collection/AvlTree2mfr2.java`, branch `011-optimize`, HEAD `86032bb` ("feat: added synchronized to repair path"). All line numbers refer to this state.
+- Files reviewed:
   - `AvlTree2mfr2.java`;
-  - `AvlTreeConcurrentInsertRotationInterleavingTest.java` und die zugehörigen Hooks in `InstrumentedAvlTreeSupport.java`;
-  - alle Markdown-Dateien des Projekts außer `summary.md`.
-- Kennzeichnung:
-  - **[Code]**: am Quelltext verifiziert;
-  - **[Doku]**: in der Projektdokumentation festgehalten;
-  - **[Hypothese]**: abgeleitet, noch nicht gemessen oder durch einen Test belegt.
-- Für die aktuelle Revision gibt es **keine Messung** der Retry-, Root-Neustart- oder Repair-Pfad-Häufigkeiten.
-  - Das einzige Profil (VisualVM, `../../../legacy/SESSION_HANDOFF_2026-10-24.md` §6) ist älter als lokale Recovery, Stable-Ownership und der KI001-Fix.
-  - Häufigkeitsaussagen sind deshalb Hypothesen (siehe `optimize.md`, Phase 0).
+  - `AvlTreeConcurrentInsertRotationInterleavingTest.java` and its associated hooks in `InstrumentedAvlTreeSupport.java`;
+  - all Markdown files in the project except `summary.md`.
+- Labels:
+  - **[Code]**: verified against source code;
+  - **[Docs]**: recorded in project documentation;
+  - **[Hypothesis]**: inferred, not yet measured or verified by a test.
+- For the current revision, there are **no measurements** of retry, root-restart, or repair-path frequencies.
+  - The only profile (VisualVM, `../../../legacy/SESSION_HANDOFF_2026-10-24.md` §6) predates local recovery, stable ownership, and the KI001 fix.
+  - Frequency statements are therefore hypotheses (see `optimize.md`, Phase 0).
 
-## 1. Referenzmodell (Soll)
+## 1. Reference Model (Target)
 
-### 1.1 Sequentielles Einfügen: der kritische Knoten S
+### 1.1 Sequential Insertion: Critical Node S
 
-Nach Knuth (TAOCP Bd. 3, 6.2.3, Algorithmus A) sei S der tiefste Knoten des Suchpfads mit Balance ≠ 0.
+According to Knuth (TAOCP vol. 3, 6.2.3, Algorithm A), let S be the lowest node on the search path with balance ≠ 0.
 
-- Alle Pfadknoten unterhalb von S haben Balance 0 und wachsen um 1.
-- An S wird entweder **absorbiert** (Einfügung in den kürzeren Teilbaum: Balance → 0, Höhe unverändert)
-  oder es folgt **genau eine** Einfach- oder Doppelrotation, die die Teilbaumhöhe auf den Vorher-Wert zurücksetzt.
-- Oberhalb von S ändert sich nichts.
+- All path nodes below S have balance 0 and grow by 1.
+- At S, the change is either **absorbed** (insertion into the shorter subtree: balance → 0, height unchanged),
+  or **exactly one** single or double rotation restores the subtree to its previous height.
+- Nothing changes above S.
 
-Der ideale Repair-Pfad reicht also vom neuen Blatt bis S (plus Prüfung des Parents von S) und enthält höchstens eine Rotation. Er ist schon beim Abstieg bestimmbar.
+The ideal repair path therefore runs from the new leaf to S (plus a check of S's parent) and contains at most one rotation. It can already be determined during descent.
 
-### 1.2 Nebenläufige Traversierung: wann ist eine Position gültig?
+### 1.2 Concurrent Traversal: When Is a Position Valid?
 
-Eine Traversierungsposition „Knoten X für Schlüssel k“ ist genau dann gültig, wenn k im Schlüsselbereich (Range) von X liegt. Rotationen verändern Ranges so:
+A traversal position "node X for key k" is valid exactly when k lies in X's key range. Rotations change ranges as follows:
 
-| Rolle in der Rotation | Einfachrotation | Doppelrotation | Range | Kindzeiger werden geschrieben | `downRotationGeneration++` [Code] |
+| Role in rotation | Single rotation | Double rotation | Range | Child pointers are written | `downRotationGeneration++` [Code] |
 |---|---|---|---|---|---|
-| P (äußerer Parent) | bleibt | bleibt | unverändert | ja (ein Zeiger) | nein |
-| C (rotierter Knoten) | rutscht ab | rutscht ab | **schrumpft** | ja | ja (1012, 1056, 1110, 1164) |
-| H (schweres Kind) | steigt auf | wird Kind des Pivots | wächst / **schrumpft** | ja | nur Doppelrotation (1103, 1160) |
-| Pivot (innerer Enkel) | – | steigt auf | wächst | ja | nein |
-| Transfer-Teilbaum (`H.inner` bzw. Pivot-Kinder) | Parent wechselt | Parent wechselt | unverändert | nein | nein |
-| leichtes Kind von C, äußerer Enkel `H.outer` | bleibt | bleibt | unverändert | nein | nein |
+| P (outer parent) | stays | stays | unchanged | yes (one pointer) | no |
+| C (rotated node) | moves down | moves down | **shrinks** | yes | yes (1012, 1056, 1110, 1164) |
+| H (heavy child) | moves up | becomes a child of the pivot | grows / **shrinks** | yes | double rotation only (1103, 1160) |
+| Pivot (inner grandchild) | – | moves up | grows | yes | no |
+| Transfer subtree (`H.inner` or pivot children) | parent changes | parent changes | unchanged | no | no |
+| Light child of C, outer grandchild `H.outer` | stays | stays | unchanged | no | no |
 
-Folgerungen:
+Consequences:
 
-- Eine Position wird nur ungültig, wenn **ihr eigener Knoten schrumpft**. Genau das zeigt `downRotationGeneration` an.
-  - Der Name ist leicht irreführend: H rutscht in der Doppelrotation nicht tiefer, sein Range schrumpft aber trotzdem. Der Code erhöht die Generation dort korrekt.
-- Aufstieg, Transfer und Änderungen an Geschwistern oder am Parent lassen eine laufende Traversierung korrekt.
-- Das ist die Regel aus Ziel 5: Ein Insert darf in einem Knoten weitermachen, solange dieser nicht nach unten rotiert (geschrumpft) ist. Sonst würde er den nach oben rotierten Knoten überspringen, den ein späterer Insert desselben Schlüssels besuchen würde.
+- A position becomes invalid only if **its own node shrinks**. That is exactly what `downRotationGeneration` indicates.
+  - The name is slightly misleading: H does not move down in a double rotation, but its range still shrinks. The code correctly increments the generation there.
+- An ascent, transfer, or change to a sibling or parent leaves a traversal in progress valid.
+- This is the rule for Goal 5: an insert may continue at a node as long as it has not been rotated down (shrunk). Otherwise, it would skip the node rotated upward that a later insert of the same key would visit.
 
-### 1.3 Klassifikation von Retries
+### 1.3 Retry Classification
 
 | Klasse | Bedeutung | Bewertung |
 |---|---|---|
-| N | Range des aktuellen Knotens ist geschrumpft | notwendig |
-| W | Knoten ist gerade in einem Schreibfenster (ungerade Version) | lokales Warten; unvermeidbar, sollte aber kurz sein |
-| U3 | Version geändert, obwohl sich kein Zeiger und kein Range geändert hat | überflüssig (Ziel 3) |
-| U5 | echte Zeigeränderung, die die Position nicht betrifft | überflüssig (Ziel 5) |
-| R | Recovery findet keinen Anker → Neustart an der Wurzel | Ziel 1; nur nötig, wenn alle bekannten Vorfahren geschrumpft sind |
+| N | Current node's range has shrunk | necessary |
+| W | Node is currently in a write window (odd version) | local wait; unavoidable, but should be brief |
+| U3 | Version changed even though no pointer or range changed | unnecessary (Goal 3) |
+| U5 | Actual pointer change that does not affect the position | unnecessary (Goal 5) |
+| R | Recovery finds no anchor → restart at the root | Goal 1; necessary only if all known ancestors have shrunk |
 
-## 2. Ist: Insert-Pfad
+## 2. Current State: Insert Path
 
-### 2.1 Ablauf [Code]
+### 2.1 Flow [Code]
 
-| Schritt | Zeilen | Aktion | bei Fehlschlag |
+| Step | Lines | Action | On failure |
 |---|---|---|---|
-| Root-Start | 1497–1508 | `rootSentinel`-Version gerade? Nach dem Lesen von `rootSentinel.right` unverändert? | Neustart der äußeren Schleife (`retryRootBusy`, `retryEdgeChanged`) |
-| leerer Baum | 1510–1523 | `lockStructureWrite(rootSentinel)`, ValueFactory, Publikation | Neustart |
-| 1 | 1537 | Version von `current` ungerade? | Spin am selben Knoten (`retryNodeBusy`) |
-| 2 | 1544 | Version des erwarteten Parents unverändert? | Recovery, sonst Root-Neustart |
-| 3 | 1559 | bidirektionale Kante Parent ↔ `current`? | Recovery, sonst Root-Neustart |
-| 4 | 1574–1577 | `cmp`, Kind und dessen Generation lesen | – |
-| 5 | 1581 | Version von `current` unverändert? | gleiche Generation: selber Knoten; sonst Recovery ab Parent |
-| 6 | 1599 | Parent-Version erneut unverändert? | Recovery, sonst Root-Neustart |
-| 7 | 1614 | `cmp == 0`: Wert ersetzen oder aktualisieren | – |
-| 8 | 1624 | Abstieg | – |
-| 9 | 1636 | `lockStructureWrite(current)`, Version wird ungerade | – |
-| 10 | 1639 | Version == gelesene + 1? | gleiche Generation: selber Knoten; sonst Recovery ab Parent |
-| 11 | 1658 | Parent-Version und Kante unverändert? | Recovery ab Parent |
-| 12 | 1675 | Zielkante noch leer? | selber Knoten |
-| 13 | 1680–1693 | `insertedAsOnlyChild`, **ValueFactory**, Publikation, dann Repair oder lokale Höhenneuberechnung | – |
+| Root start | 1497–1508 | Is the `rootSentinel` version even? Is it unchanged after reading `rootSentinel.right`? | Restart outer loop (`retryRootBusy`, `retryEdgeChanged`) |
+| Empty tree | 1510–1523 | `lockStructureWrite(rootSentinel)`, ValueFactory, publication | Restart |
+| 1 | 1537 | Is `current`'s version odd? | Spin at same node (`retryNodeBusy`) |
+| 2 | 1544 | Is the expected parent's version unchanged? | Recovery, otherwise root restart |
+| 3 | 1559 | Is the edge bidirectional between parent and `current`? | Recovery, otherwise root restart |
+| 4 | 1574–1577 | Read `cmp`, child, and its generation | – |
+| 5 | 1581 | Is `current`'s version unchanged? | Same generation: retry same node; otherwise recover from parent |
+| 6 | 1599 | Is the parent version still unchanged? | Recovery, otherwise root restart |
+| 7 | 1614 | `cmp == 0`: replace or update the value | – |
+| 8 | 1624 | Descend | – |
+| 9 | 1636 | `lockStructureWrite(current)`, version becomes odd | – |
+| 10 | 1639 | Version == value read + 1? | Same generation: retry same node; otherwise recover from parent |
+| 11 | 1658 | Are parent version and edge unchanged? | Recover from parent |
+| 12 | 1675 | Is the target edge still empty? | Retry same node |
+| 13 | 1680–1693 | `insertedAsOnlyChild`, **ValueFactory**, publication, then repair or local height recalculation | – |
 
-### 2.2 Was die Prüfungen schützen – und wann sie unnötig auslösen
+### 2.2 What the Checks Protect—and When They Trigger Unnecessarily
 
-| Prüfung | eigentlicher Schutzzweck | löst unnötig aus bei |
+| Check | Actual purpose | Triggers unnecessarily when |
 |---|---|---|
-| `current` ungerade (1537) | konsistentes Lesen der Kindzeiger | Lock-only-Markierungen (3.2) und markierten Fenstern mit Wartezeiten (2.3) → W wird aufgebläht |
-| Parent-Version (1544, 1599, 1658) | Stellvertreter für „`current` ist seit dem Lesen der Kante nicht geschrumpft“ | **jedem** Version-Bump des Parents: Rotation an seiner anderen Seite, Parent als leichtes Kind/äußerer Enkel/Transfer gesperrt, Publikation an seiner anderen Kante, fehlgeschlagene Publikation dort, Markierung bei reiner Höhenkorrektur oder Abstieg, Aufstieg des Parents → U3/U5 |
-| Kante bidirektional (1559, 1659) | derselbe Stellvertreter | `current` stieg auf (H in Einfachrotation: `C.left != H`) oder wurde transferiert (Range unverändert) → U5 |
-| Version von `current` erneut (1581) | Kindzeiger wurde im Schreibfenster gelesen | Lock-only-Bumps an `current` → U3 (billig: selber Knoten) |
-| Publikation: Version == v + 1 (1639) | Ziel seit dem Lesen unverändert | Änderung an der **anderen** Kante, Lock-only-Bump durch Repair, fehlgeschlagener Publikationsversuch eines anderen Inserts → U3/U5 |
-| Revalidierung vor `cmp == 0` (1581–1612) | – | einem gefundenen Schlüssel, der ohne Deletion (KI005) immer korrekt ist → U3/U5 |
+| `current` odd (1537) | Consistent reads of child pointers | Lock-only markings (3.2) and marked windows with waits (2.3) → inflates W |
+| Parent version (1544, 1599, 1658) | Proxy for "`current` has not shrunk since the edge was read" | **Any** parent version bump: rotation on its other side, parent locked as light child/outer grandchild/transfer, publication on its other edge, failed publication there, marking for height correction or descent only, parent ascent → U3/U5 |
+| Bidirectional edge (1559, 1659) | Same proxy | `current` moved up (H in a single rotation: `C.left != H`) or was transferred (range unchanged) → U5 |
+| Re-read `current` version (1581) | Child pointer was read during the write window | Lock-only bumps on `current` → U3 (cheap: retry same node) |
+| Publication: version == v + 1 (1639) | Target unchanged since it was read | Change to the **other** edge, lock-only bump by repair, failed publication attempt by another insert → U3/U5 |
+| Revalidation before `cmp == 0` (1581–1612) | – | A found key that is always valid without deletion (KI005) → U3/U5 |
 
-**Kernbefund [Code].** Das exakte Kriterium liegt bereits vor, wird aber nicht genutzt:
+**Key finding [Code].** The exact criterion is already available but is not used:
 
-- `childDownRotationGeneration` wird am Parent innerhalb seines Versionsfensters gelesen (1576) und als `expectedCurrentDownRotationGeneration` mitgeführt.
-- Im regulären Schritt wird es **nicht** geprüft, sondern nur in den Fehlerzweigen (1583, 1641) und in der Recovery.
-- Stattdessen nutzt der reguläre Schritt den groben Stellvertreter „Parent-Version + Kante“.
+- `childDownRotationGeneration` is read at the parent within its version window (1576) and carried as `expectedCurrentDownRotationGeneration`.
+- The regular step does **not** check it; it is checked only in error branches (1583, 1641) and during recovery.
+- Instead, the regular step uses the coarse proxy "parent version + edge".
 
-### 2.3 Was in den ungeraden Fenstern steckt [Code]
+### 2.3 What Happens in Odd Windows [Code]
 
-- **Publikation:** Das Fenster reicht von `tLockStructureWrite` (1636) über die Validierung, die **benutzerdefinierte ValueFactory** (`Node.create`, 1681) und die Publikation bis zum Unlock (`rebalanceRepairWithWriteLocksParentUnlock`, 360, bzw. `finally`).
-  - Benutzercode läuft also im Schreibfenster.
-  - Die Interleaving-Tests bauen darauf auf: „A blocking ValueFactory pauses an insert after the insertion target has been write-locked“ (Klassen-Javadoc).
-- **Markierte Repair-Iteration:** P und C werden markiert (490/491), **bevor** `lockChildrenAndRebalance` per `tLockStructureWrite` sperrt:
-  - Kinder (539–560),
-  - Kinder des schweren Kindes (667–686, 793–810),
-  - Pivot-Kinder (725–744, 846–865).
+- **Publication:** The window spans from `tLockStructureWrite` (1636), through validation, the **custom ValueFactory** (`Node.create`, 1681), and publication, until unlock (`rebalanceRepairWithWriteLocksParentUnlock`, 360, or `finally`).
+  - User code therefore runs inside the write window.
+  - The interleaving tests rely on this: "A blocking ValueFactory pauses an insert after the insertion target has been write-locked" (class Javadoc).
+- **Marked repair iteration:** P and C are marked (490/491) **before** `lockChildrenAndRebalance` acquires locks through `tLockStructureWrite`:
+  - children (539–560),
+  - children of the heavy child (667–686, 793–810),
+  - pivot children (725–744, 846–865).
 
-  Jede dieser Akquisitionen kann blockieren (`wait()`), etwa auf einen Insert in seiner ValueFactory. P und C bleiben bis 493/494 ungerade.
-- **Folge:** Schreibfenster enthalten blockierendes Warten und Benutzercode.
-  - Traversierungen spinnen dort (`retryBackoff`: `onSpinWait`, alle 64 Versuche `yield`).
-  - Die Recovery verwirft ungerade Anker (2.4).
+  Each acquisition can block (`wait()`), for example on an insert inside its ValueFactory. P and C remain odd until 493/494.
+- **Consequence:** Write windows contain blocking waits and user code.
+  - Traversals spin there (`retryBackoff`: `onSpinWait`, with `yield` every 64 attempts).
+  - Recovery discards odd anchors (2.4).
 
-### 2.4 Recovery und Root-Neustart [Code]
+### 2.4 Recovery and Root Restart [Code]
 
-- `findRecoveryAnchor` (1442) prüft höchstens vier Kandidaten: current, Parent, Großparent, Urgroßparent (in einigen Zweigen ohne current).
-- `tryCreateRecoveryAnchor` (1409–1440) verwirft:
-  - `null` und **`rootSentinel`**;
-  - **ungerade Kandidaten**;
-  - Kandidaten mit geänderter Generation;
-  - Kandidaten mit ungeradem Parent oder inkonsistenter Kante.
-- Ein Kandidat mit unveränderter Generation – also gültigem Range – wird verworfen, nur weil er gerade ungerade ist. Ergebnis: R statt W.
-- Wirkung einer markierten Repair-Iteration mit Lock-Set {P, C, L, R, LL, LR, ggf. Pivot-Kinder}:
-  - Eine Traversierung, die im Lock-Set oder eine Ebene darunter validiert, findet typischerweise **nur ungerade Kandidaten** → `continue retryInsertAtRoot`.
-  - Beispiel Iteration an der echten Wurzel (Parent = `rootSentinel`):
-    - `rootSentinel` ist ungerade, neue Inserts spinnen in `retryRootBusy`;
-    - Traversierungen in Tiefe 1–4 (bei Doppelrotation bis 5) auf der schweren Seite starten neu an der Wurzel und spinnen dort weiter.
-- Nach dem Fenster sind die Versionen wieder gerade, dann gelingt die lokale Recovery.
-- R konzentriert sich also auf die Schreibfenster. Deren Länge (2.3) und Breite (3.2) sind der Haupttreiber.
+- `findRecoveryAnchor` (1442) checks at most four candidates: current, parent, grandparent, and great-grandparent (in some branches without current).
+- `tryCreateRecoveryAnchor` (1409–1440) discards:
+  - `null` and **`rootSentinel`**;
+  - **odd candidates**;
+  - candidates with a changed generation;
+  - candidates with an odd parent or inconsistent edge.
+- A candidate with unchanged generation—and thus a valid range—is discarded only because it is currently odd. Result: R instead of W.
+- Effect of a marked repair iteration with lock set {P, C, L, R, LL, LR, possibly pivot children}:
+  - A traversal validating within the lock set or one level below typically finds **only odd candidates** → `continue retryInsertAtRoot`.
+  - Example: iteration at the actual root (parent = `rootSentinel`):
+    - `rootSentinel` is odd, so new inserts spin in `retryRootBusy`;
+    - traversals at depths 1–4 (up to 5 for a double rotation) on the heavy side restart at the root and continue spinning there.
+- After the window, versions become even again and local recovery succeeds.
+- R therefore concentrates around write windows. Their length (2.3) and breadth (3.2) are the main drivers.
 
-## 3. Ist: `structureVersion`
+## 3. Current State: `structureVersion`
 
-### 3.1 Alle Inkrementstellen [Code]
+### 3.1 All Increment Locations [Code]
 
-| Stelle | Zeilen | aufgerufen für | Topologie ändert sich? |
+| Location | Lines | Called for | Does topology change? |
 |---|---|---|---|
-| `tLockStructureWrite` (`waitForWriteLock(true)`) | 138–170, 185 | Publikationsziel (1636), `rootSentinel` beim ersten Insert (1513), Kinder L/R (539–560), Kinder des schweren Kindes (667–686, 793–810), Pivot-Kinder (725–744, 846–865) | nur: Ziel bei erfolgreicher Publikation, H bei Rotation, Pivot bei Doppelrotation |
-| `lockedMarkStructureOn` | 207; 490/491 | P und C in jeder markierten Iteration | nur bei tatsächlich ausgeführter Rotation |
-| `lockedMarkStructureOff` | 226; 493/494 | P und C | – |
-| `unlockStructure`, falls ungerade | 246 | jedes Freigeben einer markierten Ownership | – |
+| `tLockStructureWrite` (`waitForWriteLock(true)`) | 138–170, 185 | publication target (1636), `rootSentinel` on first insert (1513), children L/R (539–560), heavy-child children (667–686, 793–810), pivot children (725–744, 846–865) | only: target on successful publication, H during rotation, pivot during double rotation |
+| `lockedMarkStructureOn` | 207; 490/491 | P and C in each marked iteration | only when a rotation is actually performed |
+| `lockedMarkStructureOff` | 226; 493/494 | P and C | – |
+| `unlockStructure`, if odd | 246 | each release of marked ownership | – |
 
-### 3.2 Lock-only-Bumps: Annahme bestätigt
+### 3.2 Lock-Only Bumps: Assumption Confirmed
 
-Die Version steigt um 2, ohne dass sich ein Kindzeiger oder ein Range ändert:
+The version increases by 2 without any child pointer or range changing:
 
-1. **Fehlgeschlagene Publikation** (1639/1658/1675 → `continue`): Lock und Unlock. Traversierungen mit diesem Knoten als Parent scheitern dadurch ebenfalls – eine Kaskade.
-2. **Markierte Iteration ohne Rotation** (reine Höhenkorrektur oder Abstieg zu ungültigem Rotationsinput): P und C. Die Kinder werden hier zusätzlich mit Bump gesperrt, nur um ihre Höhen zu lesen.
-3. **Leichtes Kind von C:** immer; seine Links ändern sich nie.
-4. **Äußerer Enkel (`H.outer`):** immer.
-5. **Transfer-Teilbaum** (`H.inner` bei Einfach-, Pivot-Kinder bei Doppelrotation): Nur ihr `parent`-Zeiger ändert sich. Leser sind dabei bereits durch die Markierung des alten Parents geschützt, dessen Kindzeiger sich ändert.
-6. **Alle Kinder und Enkel**, wenn das Ergebnis Abstieg oder „keine Rotation“ ist.
+1. **Failed publication** (1639/1658/1675 → `continue`): lock and unlock. Traversals with this node as parent fail too—a cascade.
+2. **Marked iteration without rotation** (height correction only or descent to invalid rotation input): P and C. Children are also locked with a bump here, just to read their heights.
+3. **Light child of C:** always; its links never change.
+4. **Outer grandchild (`H.outer`):** always.
+5. **Transfer subtree** (`H.inner` in a single rotation, pivot children in a double rotation): Only its `parent` pointer changes. Readers are already protected by marking the old parent, whose child pointer changes.
+6. **All children and grandchildren** when the result is descent or "no rotation".
 
-Bilanz pro markierter Iteration:
+Per marked iteration:
 
-- Bis zu acht Knoten werden gebumpt (P, C, L, R, LL, LR, zwei Pivot-Kinder).
-- Nötig sind bei Einfachrotation P und C (H konservativ), bei Doppelrotation P, C, H und Pivot.
+- Up to eight nodes are bumped (P, C, L, R, LL, LR, and two pivot children).
+- A single rotation needs P and C (plus H conservatively); a double rotation needs P, C, H, and the pivot.
 
-Herkunft [Doku]: Die versionsstille Stable-Ownership wurde für Repair-Parent und -Current eingeführt (`..`). Kinder und Enkel behielten `tLockStructureWrite` aus dem früheren Write-Lock-Design.
+Origin [Docs]: Version-silent stable ownership was introduced for repair-parent and -current (`..`). Children and grandchildren retained `tLockStructureWrite` from the earlier write-lock design.
 
-### 3.3 Früherer Versuch „nur echte Zeigeränderungen versionieren“
+### 3.3 Earlier Attempt to "Version Only Actual Pointer Changes"
 
-[Doku] `../../../legacy/SESSION_HANDOFF_2026-10-24.md` §7:
+[Docs] `../../../legacy/SESSION_HANDOFF_2026-10-24.md` §7:
 
-- Strukturphasen wurden nur um die Publikation und die vier Rotationen gelegt.
-- Ergebnis: Balance-Fehler („Knoten 300: Linke Höhe = 2, Rechte Höhe = 0“); der Umbau wurde vollständig zurückgenommen.
-- Damalige Folgerung: „Ein Rebalance-Write-Lock stabilisiert nicht nur Kanten. Seine ungerade Version verhindert auch, dass parallele Inserts während laufender Höhen- und Balanceentscheidungen durch denselben Bereich traversieren.“
+- Structure phases were placed only around publication and the four rotations.
+- Result: balance error ("Node 300: left height = 2, right height = 0"); the change was fully reverted.
+- Conclusion at the time: "A rebalance write lock does not only stabilize edges. Its odd version also prevents parallel inserts from traversing the same area while height and balance decisions are being made."
 
-Einordnung [Hypothese]:
+Interpretation [Hypothesis]:
 
-- Der Versuch lag **vor** dem KI001-Fix (2026-11-13).
-  - KI001 erzeugt genau diese Fehlerklasse: Balance-Fehler bei konsistent gespeicherter Höhe.
-  - Der Fehler trat damals sporadisch auf (Abstände von 1, 7, 25 und 36 Läufen).
-- Mehr gleichzeitiger Durchlauf durch Repair-Bereiche erhöht die Zahl von „published-not-propagated“-Zuständen und damit die Rate dieses damals unbehandelten Fehlers.
-- Heute entscheidet Repair nur auf gesperrten, gespeicherten Höhen. Ein Insert ändert gespeicherte Höhen nie direkt und publiziert nur unter exklusiver Ownership des Ziels. Ein durchlaufender Insert kann eine laufende Entscheidung daher nicht verfälschen.
-- Die Folgerung von 2026-10-24 ist deshalb **nicht ungeprüft übertragbar**, aber auch nicht widerlegt. `optimize.md` sieht eine gezielte Re-Validierung vor.
+- The attempt predated the KI001 fix (2026-11-13).
+  - KI001 produces exactly this class of error: balance errors with consistently stored heights.
+  - The error occurred sporadically at the time (after 1, 7, 25, and 36 runs).
+- More concurrent traversal through repair regions increases the number of "published-not-propagated" states and therefore the rate of this then-unhandled error.
+- Repair now makes decisions only using locked, stored heights. An insert never directly changes stored heights and publishes only under exclusive ownership of the target. A traversing insert therefore cannot corrupt an ongoing decision.
+- The 2026-10-24 conclusion is therefore **not transferable without verification**, but is not disproven either. `optimize.md` calls for targeted revalidation.
 
-## 4. Ist: Repair-Pfad
+## 4. Current State: Repair Path
 
-### 4.1 Schleife [Code]
+### 4.1 Loop [Code]
 
-`rebalanceRepairWithWriteLocks` (352) gibt das Publikationsziel frei (360) und startet `rebalanceRepairWithWriteLocksImpl` (380) am **neuen Blatt**. Jede Iteration:
+`rebalanceRepairWithWriteLocks` (352) releases the publication target (360) and starts `rebalanceRepairWithWriteLocksImpl` (380) at the **new leaf**. Each iteration:
 
-1. `synchronized(parent)`, `lockStructureStable(parent)`, Relation validieren;
-2. `synchronized(current)`, `lockStructureStable(current)`, Relation validieren;
-3. Fast Path oder markierter Pfad;
-4. Fortsetzung wählen, Ownership und Monitore freigeben.
+1. `synchronized(parent)`, `lockStructureStable(parent)`, validate relationship;
+2. `synchronized(current)`, `lockStructureStable(current)`, validate relationship;
+3. choose fast path or marked path;
+4. choose continuation, release ownership and monitors.
 
-**Seed-Iteration:** Die erste Iteration (Blatt, Ziel) ist immer Fast Path (Höhe 1 < 3) und überträgt nur auf das Ziel. Das ist eine volle Iteration (2 Monitore, 2 Stable-Locks) für ein bekanntes Ergebnis.
+**Seed iteration:** The first iteration (leaf, target) is always the fast path (height 1 < 3) and only transfers to the target. That is a full iteration (2 monitors, 2 stable locks) for a known result.
 
-### 4.2 Der Fast Path steigt immer auf [Code 479–488]
+### 4.2 The Fast Path Always Ascends [Code 479–488]
 
-- Bedingung: berechnete Höhe < 3, oder gespeicherte == berechnete Höhe und balanciert.
-- Ergebnis: `return new LocalRepairResult<>(parent, null, false)`, also **bedingungsloser Aufstieg**.
-- Nur der markierte Pfad kann stoppen (506, 510), und zwar wenn der Parent nach der lokalen Arbeit konsistent ist.
-- Folge: Erreicht ein Repair einen konsistenten Knoten, läuft er bis zur echten Wurzel durch. Die letzte Iteration ist (Wurzel, `rootSentinel`); danach endet die Schleife über `isOverRoot()`.
+- Condition: calculated height < 3, or stored height == calculated height and balanced.
+- Result: `return new LocalRepairResult<>(parent, null, false)`, i.e. **unconditional ascent**.
+- Only the marked path can stop (506, 510), when the parent is consistent after local work.
+- Consequence: once a repair reaches a consistent node, it continues to the actual root. The final iteration is (root, `rootSentinel`); the loop then ends through `isOverRoot()`.
 
-Wann passiert das schon sequentiell? Genau dann, wenn der absorbierende Knoten U der **Parent des Publikationsziels T** ist:
+When does this already happen sequentially? Exactly when the absorbing node U is the **parent of the publication target T**:
 
-- T wächst im Fast Path von 1 auf 2 (berechnete Höhe 2 < 3, dabei keine Prüfung des Parents).
-- U wird als `current` besucht und ist konsistent, wenn das Geschwister S von T Höhe 2 hat.
+- T grows from 1 to 2 in the fast path (calculated height 2 < 3, without checking the parent).
+- U is visited as `current` and is consistent if T's sibling S has height 2.
 
 ```text
-        U (h=3)                 Insert unter T:
-       /       \                T: 1 → 2  (Fast Path, steigt auf)
+        U (h=3)                 Insert under T:
+       /       \                T: 1 → 2  (Fast Path, ascends)
    T (h=1)     S (h=2)          U: max(2,2)+1 = 3 = gespeichert → konsistent
-               /   \               → Fast Path → steigt auf → … → Wurzel
+               /   \               → Fast Path → ascends → … → root
              …      …
 ```
 
-- Absorbiert ein höherer Knoten oder wird rotiert, prüft die markierte Iteration den Parent unter Lock und stoppt.
-- Iterationen im Ist: Seed + T + U + Tiefe(U) Fast-Path-Aufstiege, also O(log n) statt O(1).
-  - Bei 200 000 Schlüsseln (Benchmark-Größe) sind das grob 15–20 zusätzliche Iterationen pro betroffenem Insert (Schätzung).
-- Jede dieser Iterationen holt Monitor und Stable-Ownership, die letzte die von `rootSentinel` und der Wurzel.
-  - Repair-Läufe werden so an der Wurzel serialisiert [Hypothese: relevant für `parallel-create`; zu messen].
+- If a higher node absorbs the change or is rotated, the marked iteration checks the parent under lock and stops.
+- Current iterations: seed + T + U + fast-path ascents from U's depth, i.e. O(log n) instead of O(1).
+  - With 200,000 keys (benchmark size), this is roughly 15–20 additional iterations per affected insert (estimate).
+- Each iteration acquires a monitor and stable ownership; the last acquires those of `rootSentinel` and the root.
+  - Repair runs are thereby serialized at the root [hypothesis: relevant for `parallel-create`; needs measurement].
 
-### 4.3 Markierter Pfad [Code 490–512]
+### 4.3 Marked Path [Code 490–512]
 
-- Wird betreten, wenn die berechnete Höhe ≥ 3 ist und (Höhe geändert oder unbalanciert).
-- Markiert P und C vor jeder Lock-Akquisition (3.2).
-- Ergebnisse: reine Höhenkorrektur, Abstieg zu ungültigem H/Pivot (KI001) oder Rotation.
-- Fortsetzung, in dieser Reihenfolge:
-  1. Abstieg → ungültiger Input;
-  2. `current` offen → `current` erneut;
-  3. Live-Parent offen → Live-Parent;
-  4. Live-Parent == Parent → Stopp;
-  5. Parent offen → Parent;
-  6. sonst Stopp.
-- Nach einer Rotation werden geprüft:
-  - C – selbst noch gesperrt, seine Kinder nicht mehr;
-  - der neue lokale Root L – nicht mehr gesperrt, weil `lockChildrenAndRebalance` bereits zurückgekehrt ist.
+- Entered when the calculated height is ≥ 3 and (height changed or unbalanced).
+- Marks P and C before each lock acquisition (3.2).
+- Outcomes: height correction only, descent to invalid H/pivot (KI001), or rotation.
+- Continuation, in this order:
+  1. Descent → invalid input;
+  2. `current` is open → retry `current`;
+  3. Live parent is open → live parent;
+  4. Live parent == parent → stop;
+  5. Parent is open → parent;
+  6. Otherwise stop.
+- After a rotation, the following are checked:
+  - C – still locked itself, but its children are no longer locked;
+  - the new local root L – no longer locked because `lockChildrenAndRebalance` has already returned.
   
-  Das sind faktisch ungesperrte „Hilfs“-Prüfungen für fremde Arbeit. Nur P wird unter Lock geprüft.
-- Ein Stopp nach einer Rotation ist möglich (L und P konsistent). Ohne Interferenz gilt damit „eine Rotation, dann Ende“.
+  These are effectively unlocked "helper" checks for another operation. Only P is checked under lock.
+- Stopping after a rotation is possible (L and P are consistent). Without interference, this gives "one rotation, then stop".
 
-### 4.4 Warum „maximal eine Rotation pro Insert“ nicht gilt
+### 4.4 Why "At Most One Rotation per Insert" Does Not Hold
 
-1. **Publikation vor Repair:** Ein neues Blatt ist sichtbar, bevor die Höhen propagiert sind (Test `repairDoesNotLosePublishedHeightIncreaseBeforePropagation`). Andere Repairs sehen teilweise propagierte Zustände.
-2. **Rotation auf veralteten Höhen:** `waitingRepairUsesStaleHeightForDoubleRotationClassification` zeigt eine Doppelrotation auf Basis einer veralteten Höhe, gefolgt von einer weiteren Rotation durch das Repair des Inserts.
-3. **Adoptierte Arbeit:** Der Abstieg zu ungültigem H oder Pivot (KI001) erledigt die Pflicht eines anderen, noch laufenden Repairs.
-4. **Testvertrag „Heilen“:** Mehrere Tests starten Repairs auf künstlich beschädigten Bäumen, die kein einzelner Insert erzeugen kann:
-   - `repairDescendsToInvalidInnerGrandchildInsteadOfRotatingThroughIt`: Wurzel 20 hat zu Beginn Balance −4.
-   - `repairDescendsToInvalidHeavyChildBeforeRotatingAtAncestor` und `repairFromLeftChildStillRotatesRightHeavyParent`: Knoten 50 hat zu Beginn Balance +3.
-   - `AvlTreeConcurrencyRotationAnalyse` baut mit `skipRepair` und repariert dann Zufallsknoten.
-   - `AvlTreeConcurrencyInsertWithRotationStressTest` läuft mit Unbalance-Threads.
-   - `AbortAfterPublication` und `AbortLowerRepairBeforeAncestor` lassen Pflichten absichtlich fallen und erwarten, dass andere Repairs sie erledigen.
+- **Publication before repair:** A new leaf is visible before heights are propagated (test `repairDoesNotLosePublishedHeightIncreaseBeforePropagation`). Other repairs see partially propagated states.
+2. **Rotation using stale heights:** `waitingRepairUsesStaleHeightForDoubleRotationClassification` shows a double rotation based on a stale height, followed by another rotation from the insert's repair.
+3. **Adopted work:** Descent to invalid H or pivot (KI001) fulfills an obligation belonging to another repair that is still running.
+4. **"Healing" test contract:** Several tests start repairs on artificially damaged trees that no single insert can produce:
+   - `repairDescendsToInvalidInnerGrandchildInsteadOfRotatingThroughIt`: root 20 starts with balance −4.
+   - `repairDescendsToInvalidHeavyChildBeforeRotatingAtAncestor` and `repairFromLeftChildStillRotatesRightHeavyParent`: node 50 starts with balance +3.
+   - `AvlTreeConcurrencyRotationAnalyse` builds with `skipRepair` and then repairs random nodes.
+   - `AvlTreeConcurrencyInsertWithRotationStressTest` runs with imbalance threads.
+   - `AbortAfterPublication` and `AbortLowerRepairBeforeAncestor` deliberately drop obligations and expect other repairs to fulfill them.
    
-   Diese Tests verlangen „Shared Convergence“, also den bedingungslosen Aufstieg. Er ist damit nicht nur ein Implementierungsdetail, sondern **Teil des getesteten Vertrags**.
+   These tests require "Shared Convergence", i.e. unconditional ascent. It is therefore not merely an implementation detail, but **part of the tested contract**.
 
-### 4.5 Pflicht-Lecks: Erklärungshypothese für KI003
+### 4.5 Obligation Leaks: Explanatory Hypothesis for KI003
 
-**Definition.** Wer Höhe oder Kindzeiger eines Knotens X schreibt, muss den Parent von X unter Lock prüfen oder dort weitermachen („Pflicht“). Ein **Leck** ist ein solcher Schreibzugriff ohne Weitergabe der Pflicht.
+**Definition.** Anyone who writes a node X's height or child pointer must check X's parent under lock or continue there (an "obligation"). A **leak** is such a write without passing on the obligation.
 
-**L1 – Zweites-Kind-Abkürzung (1690–1693) [Code].** `recalculateHeightLocked()` kann die Höhe von T ändern, ohne einen Repair zu starten.
+**L1 – Second-child shortcut (1690–1693) [Code].** `recalculateHeightLocked()` can change T's height without starting a repair.
 
 ```text
         U (h=3)
@@ -263,64 +263,64 @@ Wann passiert das schon sequentiell? Genau dann, wenn der absorbierende Knoten U
   A (h=1)
 ```
 
-1. Insert X publiziert unter A. Sein Repair erhöht A auf 2 und steht zwischen den Iterationen (A fertig, T noch nicht).
-2. Insert Y publiziert `T.right`. Da `insertedAsOnlyChild == false`, rechnet er `T.h = max(2,1)+1 = 3` – ohne Repair.
-3. Repair X erreicht T: gespeichert 3 == berechnet 3, balanciert → Fast Path.
-   - Heute: Aufstieg, U wird korrigiert.
-   - Mit Early Exit: Stopp; U bleibt auf 3 statt 4.
+1. Insert X publishes below A. Its repair raises A to 2 and pauses between iterations (A done, T not yet).
+2. Insert Y publishes `T.right`. Since `insertedAsOnlyChild == false`, it calculates `T.h = max(2,1)+1 = 3`—without repair.
+3. Repair X reaches T: stored 3 == calculated 3, balanced → fast path.
+   - Today: ascends, and U is corrected.
+   - With early exit: stops; U remains at 3 instead of 4.
 
-**L2 – Höhe vor dem Abstieg geschrieben (584 vor `return left/right`) [Code].**
+**L2 – Height written before descent (584 before `return left/right`) [Code].**
 
-- `rebalanceWithLockedChildren` schreibt `current.height`, bevor über den Abstieg entschieden wird; die Fortsetzung geht nach unten.
-- Wird C danach durch fremde Arbeit wieder konsistent (z. B. wächst seine leichte Seite), sieht niemand mehr die Höhenänderung von C, die nach P propagiert werden müsste.
+- `rebalanceWithLockedChildren` writes `current.height` before deciding to descend; continuation proceeds downward.
+- If another operation later makes C consistent again (e.g. its light side grows), no one sees C's height change that should have propagated to P.
 
-**L3 – Rotation plus Retry an `current` (499) [Code].**
+**L3 – Rotation plus retry at `current` (499) [Code].**
 
-- Nach einer Rotation hat P einen neuen Kindzeiger; unter Interferenz kann sich die Teilbaumhöhe geändert haben.
-- Ist C noch offen, wird C wiederholt; P wird in dieser Iteration nicht geprüft.
-- Ändert die Korrektur von C dessen Höhe nicht, ist L konsistent – und niemand prüft mehr P.
+- After a rotation, P has a new child pointer; interference may have changed the subtree height.
+- If C is still open, C is retried; P is not checked in this iteration.
+- If correcting C does not change its height, L is consistent—and no one checks P again.
 
-**Gemeinsame Ursache: ein einziger Cursor.** `LocalRepairResult` trägt genau ein Ziel. Parallele Pflichten (C und P; H und der Parent von C) gehen verloren.
+**Common cause: a single cursor.** `LocalRepairResult` carries exactly one target. Parallel obligations (C and P; H and C's parent) are lost.
 
-**Das Sicherheitsnetz.** Der bedingungslose Aufstieg im Fast Path sammelt verlorene Pflichten später wieder ein: Jeder spätere Lauf über diese Knoten geht bis zur Wurzel und findet veraltete Höhen.
+**The safety net.** Unconditional ascent in the fast path later picks up lost obligations: every subsequent run through these nodes continues to the root and finds stale heights.
 
-- Bei L2 ist ein solcher Lauf sogar garantiert, denn ein ungültiges H setzt ein noch laufendes Repair unterhalb von H voraus.
-- Ein lokaler Early Exit entfernt dieses Netz. Das passt zu den Symptomen in KI003: „stale heights and severe residual imbalance“.
-- [Hypothese; Nachweis über deterministische Tests, siehe `optimize.md`, Option A.]
+- For L2, such a run is even guaranteed because an invalid H implies a repair is still running below H.
+- A local early exit removes this safety net. This is consistent with the KI003 symptoms: "stale heights and severe residual imbalance".
+- [Hypothesis; verify with deterministic tests, see `optimize.md`, Option A.]
 
-### 4.6 Kosten pro Iteration [Code]
+### 4.6 Cost per Iteration [Code]
 
-- Jede Iteration: 2 Monitor-Eintritte, 2 Stable-Akquisitionen über den eigenen `wait/notifyAll`-Pfad, 2 Relationsprüfungen, Höhen-Lesezugriffe.
-- Markierter Pfad zusätzlich: 2 Mark-on, bis zu 6 weitere Lock-Akquisitionen mit Version-Bump, die zugehörigen Unlocks, 2 Mark-off.
+- Each iteration: 2 monitor entries, 2 stable acquisitions through its own `wait/notifyAll` path, 2 relationship checks, height reads.
+- Marked path additionally: 2 mark-ons, up to 6 more lock acquisitions with version bumps, corresponding unlocks, 2 mark-offs.
 
-## 5. Abweichungsmatrix
+## 5. Deviation Matrix
 
-| # | Abweichung | Ziel | Wirkung | Ursache | Code |
+| # | Deviation | Goal | Effect | Cause | Code |
 |---|---|---|---|---|---|
-| A1 | Version-Bump ohne Änderung | 2, 3 | unnötige Traversierungs- und Publikations-Retries, Root-Neustarts | Kinder/Enkel per `tLockStructureWrite`; P/C vor der Entscheidung markiert; fehlgeschlagene Publikation unter Write-Lock | 490, 539–865, 1636 |
-| A2 | Schreibfenster enthalten Warten und Benutzercode | 1, 3 | lange Spins, verworfene Anker | Markierung vor Lock-Akquisition; ValueFactory unter Write-Lock | 490, 1681 |
-| A3 | Parent-Version und Kante als Stellvertreter für den Range | 5 | Retries bei irrelevanten Änderungen | Traversierungsdesign | 1544, 1559, 1599, 1658 |
-| A4 | Publikation verlangt unveränderte Version | 3, 5 | Retries bei Änderungen an der anderen Kante | Validierung über Version statt Generation + Kante | 1639 |
-| A5 | Recovery verwirft ungerade Anker; max. 4 Ebenen; `rootSentinel` ausgeschlossen | 1 | Root-Neustarts statt lokalem Warten | Anker-Validierung über Parität und Parent | 1409–1440 |
-| A6 | Fast Path steigt immer auf | 4 | O(log n) Iterationen, Hotspot an der Wurzel | Sicherheitsnetz für Pflicht-Lecks | 479–488 |
-| A7 | Seed-Iteration am Blatt | 4 | +1 Iteration pro Repair | einheitlicher Schleifeneinstieg | 352–381 |
-| A8 | Pflicht-Lecks; einziger Cursor | 4 | verhindert Early Exit (KI003) | Höhen-/Zeigerschreiben ohne Pflichtweitergabe | 584, 496–512, 1690–1693 |
-| A9 | Repair auf teilpropagierten Zuständen; Adoption | 4 | > 1 Rotation pro Insert, Abstiege | Publikation vor Repair (Architektur) | – |
-| A10 | `cmp == 0` wird wie ein Abstieg revalidiert | 3 | wenige unnötige Retries | Reihenfolge der Prüfungen | 1581–1614 |
+| A1 | Version bump without a change | 2, 3 | Unnecessary traversal and publication retries, root restarts | Children/grandchildren use `tLockStructureWrite`; P/C marked before decision; failed publication under write lock | 490, 539–865, 1636 |
+| A2 | Write windows contain waits and user code | 1, 3 | Long spins, discarded anchors | Marking before lock acquisition; ValueFactory under write lock | 490, 1681 |
+| A3 | Parent version and edge used as a proxy for range | 5 | Retries on irrelevant changes | Traversal design | 1544, 1559, 1599, 1658 |
+| A4 | Publication requires unchanged version | 3, 5 | Retries on changes to the other edge | Validation by version instead of generation + edge | 1639 |
+| A5 | Recovery discards odd anchors; max. 4 levels; `rootSentinel` excluded | 1 | Root restarts instead of local waits | Anchor validation by parity and parent | 1409–1440 |
+| A6 | Fast path always ascends | 4 | O(log n) iterations, root hotspot | Safety net for obligation leaks | 479–488 |
+| A7 | Seed iteration at the leaf | 4 | +1 iteration per repair | Uniform loop entry | 352–381 |
+| A8 | Obligation leaks; single cursor | 4 | Prevents early exit (KI003) | Height/pointer writes without obligation propagation | 584, 496–512, 1690–1693 |
+| A9 | Repair on partially propagated states; adoption | 4 | > 1 rotation per insert, descents | Publication before repair (architecture) | – |
+| A10 | `cmp == 0` revalidated like a descent | 3 | A few unnecessary retries | Check ordering | 1581–1614 |
 
-## 6. Bewusste Mechanismen – keine Abweichungen
+## 6. Intentional Mechanisms – Not Deviations
 
-- Validierung der Rotationsinputs unter Lock und Abstieg bei ungültigem Input (KI001).
-- Top-down-Lock-Reihenfolge und Relationsprüfung nach jeder blockierenden Akquisition.
-- Äußere `synchronized`-Blöcke als gemessener Performance-Workaround (`locking-protocol.md`).
-- Trennung von Wert- und Struktur-Domäne.
-- Getrennte Lebensdauer von Ownership und Markierung (`lockedMarkStructureOff` vor der Fortsetzungsanalyse).
+- Validate rotation inputs under lock and descend on invalid input (KI001).
+- Top-down lock order and relationship check after every blocking acquisition.
+- Outer `synchronized` blocks as a measured performance workaround (`locking-protocol.md`).
+- Separation of value and structure domains.
+- Separate lifetimes for ownership and marking (`lockedMarkStructureOff` before continuation analysis).
 
-## 7. Nicht gemessen
+## 7. Not Measured
 
-- Häufigkeit jeder Retry-Klasse (N/W/U3/U5/R) pro Insert.
-- Anteil der Repair-Läufe bis zur Wurzel; Iterationen pro Publikation.
-- Rotationen pro Insert im Vergleich zu einem sequentiellen Replay derselben Schlüssel.
-- Abstiegs- und Retry-Raten im Repair; Dauer der Schreibfenster.
+- Frequency of each retry class (N/W/U3/U5/R) per insert.
+- Proportion of repair runs that reach the root; iterations per publication.
+- Rotations per insert compared with a sequential replay of the same keys.
+- Descent and retry rates during repair; duration of write windows.
 
-Diese Größen bestimmen die Priorisierung in `optimize.md` (Phase 0).
+These metrics determine prioritization in `optimize.md` (Phase 0).

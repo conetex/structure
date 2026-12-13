@@ -12,7 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @TestMethodOrder(MethodOrderer.MethodName.class)
-public class AvlTreeConcurrencyDeleteTest {
+public class NonDeterministicDeleteTest {
 
     @Test
     void concurrentStressMultiShortRuns() throws Exception {
@@ -27,40 +27,10 @@ public class AvlTreeConcurrencyDeleteTest {
         concurrentStress(numThreads, operationsPerThread, numOfValues, 45, 45, 10);
     }
 
-    @Test
-    void concurrentStressBalanced() throws Exception {
-        int numThreads = 128;
-        int operationsPerThread = 100_000;
-        int numOfValues = 50;
-        concurrentStress(numThreads, operationsPerThread, numOfValues, 40, 40, 20);
-    }
 
-    @Test
-    void concurrentStressInsertHeavy() throws Exception {
-        int numThreads = 128;
-        int operationsPerThread = 100_000;
-        int numOfValues = 50;
-        concurrentStress(numThreads, operationsPerThread, numOfValues, 70, 20, 10);
-    }
 
-    @Test
-    void concurrentStressDeleteHeavy() throws Exception {
-        int numThreads = 128;
-        int operationsPerThread = 100_000;
-        int numOfValues = 50;
-        concurrentStress(numThreads, operationsPerThread, numOfValues, 20, 70, 10);
-    }
-
-    @Test
-    void concurrentStressLongRun() throws Exception {
-        int numThreads = 64;
-        int operationsPerThread = 1_000_000;
-        int numOfValues = 50;
-        concurrentStress(numThreads, operationsPerThread, numOfValues, 40, 40, 20);
-    }
-
-    void concurrentStress(int numThreads, int operationsPerThread, int numOfValues, int insertPerCent, int deletePerCent, int findPerCent) throws Exception {
-        // braucht so um die 14-16 sec ohne delete
+    public static void concurrentStress(int numThreads, int operationsPerThread, int numOfValues, int insertPerCent, int deletePerCent, int findPerCent) throws Exception {
+        // Takes about 14–16 seconds without deletion.
 
 
         assertEquals(100,insertPerCent + deletePerCent + findPerCent, "insertPerCent + deletePerCent + findPerCent is not 100. it is " + (insertPerCent + deletePerCent + findPerCent));
@@ -72,10 +42,10 @@ public class AvlTreeConcurrencyDeleteTest {
         java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(numThreads);
         java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(numThreads);
 
-        // Eine Thread-sichere Liste, um eventuelle Exceptions aus den Threads aufzufangen
+        // A thread-safe list for collecting any exceptions thrown by the threads
         List<Throwable> exceptions = java.util.Collections.synchronizedList(new ArrayList<>());
 
-        // START DES DAUERFEUERS
+        // START THE CONTINUOUS WORKLOAD
         for (int i = 0; i < numThreads; i++) {
             final int threadIndex = i;
             executor.submit(() -> {
@@ -102,40 +72,40 @@ public class AvlTreeConcurrencyDeleteTest {
             });
         }
 
-        // Warten, bis alle Threads fertig sind (Timeout zur Sicherheit gegen Deadlocks)
+        // Wait for all threads to finish (timeout guards against deadlocks)
         boolean completed = latch.await(480, java.util.concurrent.TimeUnit.SECONDS);
         boolean terminated = ExecutorTestSupport.shutdownAndAwaitTermination(
                 executor, completed ? 30 : 0, java.util.concurrent.TimeUnit.SECONDS);
 
         System.out.println("concurrentStress insert done");
 
-        // 1. Crash-Check: Lief alles durch?
-        assertTrue(completed, "Der Test lief in einen Deadlock (Timeout überschritten)!");
-        assertTrue(terminated, "Worker laufen nach Abbruch weiterhin; der Baum wird nicht geprüft");
+        // 1. Failure check: did everything complete?
+        assertTrue(completed, "The test deadlocked (timeout exceeded)!");
+        assertTrue(terminated, "Workers are still running after cancellation; the tree will not be checked");
         if (!exceptions.isEmpty()) {
             Throwable first = exceptions.get(0);
             fail("Worker exception: " + first.getClass().getName()
                     + ": " + first.getMessage(), first);
         }
 
-        // 2. Invarianten-Check: Ist der Suchbaum nach dem Chaos noch strukturell intakt?
-        // Wir nutzen hierfür den regulären Iterator, um zu prüfen, ob die Sortierung
-        // strictly ascending (streng aufsteigend) geblieben ist und keine Knoten "verloren" gingen.
+        // 2. Invariant check: is the search tree still structurally intact after the concurrent workload?
+        // Use the regular iterator to check that the ordering remains strictly ascending
+        // and that no nodes were lost.
         Integer prev = null;
         int count = 0;
         for (Integer current : tree) {
             if (prev != null) {
                 if (current <= prev) {
-                    System.err.println("BST-Invariante gebrochen! Der Baum ist nicht mehr korrekt sortiert. " + prev + " ist nicht kleiner als " + current);
+                    System.err.println("BST invariant violated! The tree is no longer correctly ordered. " + prev + " is not less than " + current);
                 }
-                assertTrue(current > prev, "BST-Invariante gebrochen! Der Baum ist nicht mehr korrekt sortiert. " + prev + " ist nicht kleiner als " + current);
+                assertTrue(current > prev, "BST invariant violated! The tree is no longer correctly ordered. " + prev + " is not less than " + current);
             }
             prev = current;
             count++;
         }
 
         AvlTreeValidator.validateStrict(tree);
-        System.out.println("Stress-Test erfolgreich! Überlebende Knoten im Baum: " + count);
+        System.out.println("Stress test succeeded! Surviving nodes in the tree: " + count);
     }
 
 }

@@ -36,7 +36,7 @@
   | `AvlTreeScenarioFallbackTest` | `AvlTreeCommitPerformanceComparatorFallbackTest` |
 
 - `../../../benchmark-commits` and `../../../avl/benchmark-commits` use the new names.
-- `AvlTreeConcurrencyRotationAnalyse` and `AvlTreeCommitsPerformanceComparator` / `AvlTreeImplementationsPerformance` are only run on explicit request (system properties `analysis.rotation`, `benchmark.performance`, `benchmark.scenarios`); a plain `mvn test` skips them. German comments and one output label in these files were translated.
+- `AvlTreeConcurrencyRotationAnalyse` and `AvlTreeCommitsPerformanceComparator` / `AvlTreeImplementationsPerformance` are only run on explicit request (system properties `analysis.rotation`, `benchmark.implementations`, `benchmark.scenarios`); a plain `mvn test` skips them. German comments and one output label in these files were translated.
 
 ### Documentation
 

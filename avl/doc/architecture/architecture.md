@@ -58,7 +58,7 @@ there is no delete-specific repair loop and no tree-wide structural gate.
 
 This primitive does not wire `AvlMap.remove`, `AvlMap.clear`, or bulk collection-removal APIs.
 The concurrency validation includes deterministic successor-range restart and the owner-reported
-127-test `AvlTreeConcurrencyDeleteTest` run (0 failures/errors/skips). It does not constitute a
+127-test `AvlTreeConcurrencyDeleteStressTest` run (0 failures/errors/skips). It does not constitute a
 full-suite run or a proof of all possible interleavings. The validation also covers
 same-key delete overlap. Other delete-vs-delete combinations, delete-vs-rotation schedules, and
 optimistic lookup overlap during the transplant remain explicit validation work.

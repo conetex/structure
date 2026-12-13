@@ -139,7 +139,7 @@ public class AvlTreeValidator {
     }
 
     /**
-     * Rekursive Hilfsmethode, die streng über den generischen Typ K typisiert ist.
+     * Recursive helper method strongly typed to the generic type K.
      */
     public static <K extends Comparable<K>, V> int checkNode(AvlTree.AbstractNode<K, V> node, K min, K max) {
         if (node == null) {
@@ -148,28 +148,28 @@ public class AvlTreeValidator {
 
         K key = node.key();
 
-        // 1. Sortierung prüfen (Knoten müssen strikt zwischen min und max liegen)
+        // 1. Check ordering (nodes must be strictly between min and max)
         if (min != null && key.compareTo(min) <= 0) {
-            throw new RuntimeException("Sortierfehler: Key " + key + " ist nicht größer als das erlaubte Minimum " + min);
+            throw new RuntimeException("Ordering error: key " + key + " is not greater than the allowed minimum " + min);
         }
         if (max != null && key.compareTo(max) >= 0) {
-            throw new RuntimeException("Sortierfehler: Key " + key + " ist nicht kleiner als das erlaubte Maximum " + max);
+            throw new RuntimeException("Ordering error: key " + key + " is not less than the allowed maximum " + max);
         }
 
-        // 2. Rekursion für linken und rechten Teilbaum
+        // 2. Recurse into the left and right subtrees
         int leftHeight = checkNode(node.left(), min, key);
         int rightHeight = checkNode(node.right(), key, max);
 
-        // 3. AVL-Balance-Invariante prüfen (|h_left - h_right| <= 1)
+        // 3. Check the AVL balance invariant (|h_left - h_right| <= 1)
         int diff = Math.abs(leftHeight - rightHeight);
         if (diff > 1) {
-            throw new RuntimeException("AVL-Balance-Fehler bei Knoten " + key + ": Linke Höhe = " + leftHeight + ", Rechte Höhe = " + rightHeight);
+            throw new RuntimeException("AVL balance error at node " + key + ": left height = " + leftHeight + ", right height = " + rightHeight);
         }
 
-        // 4. Sanity Check für die im Knoten gespeicherte Höhe (optional, aber extrem hilfreich)
+        // 4. Check the height stored in the node (optional, but very helpful)
         int calculatedHeight = Math.max(leftHeight, rightHeight) + 1;
         if (calculatedHeight != node.height()) {
-            throw new RuntimeException("Knoten-Metrik 'height' ist inkonsistent bei Key " + key + ": " + calculatedHeight + "!=" + node.height());
+            throw new RuntimeException("Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + node.height());
         }
 
         return calculatedHeight;
@@ -182,18 +182,18 @@ public class AvlTreeValidator {
 
         K key = node.key();
 
-        // 1. Sortierung prüfen (Knoten müssen strikt zwischen min und max liegen)
+        // 1. Check ordering (nodes must be strictly between min and max)
         if (min != null && key.compareTo(min) <= 0) {
-            System.err.println("Sortierfehler: Key " + key + " ist nicht größer als das erlaubte Minimum " + min);
+            System.err.println("Ordering error: key " + key + " is not greater than the allowed minimum " + min);
         }
         if (max != null && key.compareTo(max) >= 0) {
-            System.err.println("Sortierfehler: Key " + key + " ist nicht kleiner als das erlaubte Maximum " + max);
+            System.err.println("Ordering error: key " + key + " is not less than the allowed maximum " + max);
         }
 
         AvlTree.Node<K, V> nodeL = node.left() instanceof AvlTree.Node<K, V> ? (AvlTree.Node<K, V>)node.left() : null;
         AvlTree.Node<K, V> nodeR = node.right() instanceof AvlTree.Node<K, V> ? (AvlTree.Node<K, V>)node.right() : null;
 
-        // 2. Rekursion für linken und rechten Teilbaum
+        // 2. Recurse into the left and right subtrees
         int leftHeight = checkNodeNoExec(nodeL, min, key);
         int rightHeight = checkNodeNoExec(nodeR, key, max);
 
@@ -201,16 +201,16 @@ public class AvlTreeValidator {
             return 0;
         }
 
-        // 3. AVL-Balance-Invariante prüfen (|h_left - h_right| <= 1)
+        // 3. Check the AVL balance invariant (|h_left - h_right| <= 1)
         int diff = Math.abs(leftHeight - rightHeight);
         if (diff > 1) {
-            System.err.println("AVL-Balance-Fehler bei Knoten " + key + ": Linke Höhe = " + leftHeight + ", Rechte Höhe = " + rightHeight);
+            System.err.println("AVL balance error at node " + key + ": left height = " + leftHeight + ", right height = " + rightHeight);
         }
 
-        // 4. Sanity Check für die im Knoten gespeicherte Höhe (optional, aber extrem hilfreich)
+        // 4. Check the height stored in the node (optional, but very helpful)
         int calculatedHeight = Math.max(leftHeight, rightHeight) + 1;
         if (calculatedHeight != node.height()) {
-            System.err.println("Knoten-Metrik 'height' ist inkonsistent bei Key " + key + ": " + calculatedHeight + "!=" + node.height());
+            System.err.println("Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + node.height());
         }
 
         return calculatedHeight;
@@ -247,17 +247,17 @@ public class AvlTreeValidator {
             */
 
             if (left != null && key != null &&  left.compareThisKeyTo(key) <= 0) {
-                System.err.println("Sortierfehler: Key " + key + " ist nicht größer als left.key " + left.key);
+                System.err.println("Ordering error: key " + key + " is not greater than left.key " + left.key);
             }
             if (right != null && key != null &&  right.compareThisKeyTo(key) >= 0) {
-                System.err.println("Sortierfehler: Key " + key + " ist nicht kleiner als right.key " + right.key);
+                System.err.println("Ordering error: key " + key + " is not less than right.key " + right.key);
             }
 
             if (min != null && key.compareTo(min) <= 0) {
-                System.err.println("Sortierfehler: Key " + key + " ist nicht größer als das erlaubte Minimum " + min);
+                System.err.println("Ordering error: key " + key + " is not greater than the allowed minimum " + min);
             }
             if (max != null && key.compareTo(max) >= 0) {
-                System.err.println("Sortierfehler: Key " + key + " ist nicht kleiner als das erlaubte Maximum " + max);
+                System.err.println("Ordering error: key " + key + " is not less than the allowed maximum " + max);
             }
 
             int leftHeightN = left != null ? left.height() : 0;
@@ -269,11 +269,11 @@ public class AvlTreeValidator {
             int diff = Math.abs(leftHeight - rightHeight);
 
             if (!skipBalanceChilds && diff > 1) {
-                System.err.println("AVL-Balance-Fehler bei Knoten " + key + ": Linke Höhe = " + leftHeight + ", Rechte Höhe = " + rightHeight);
+                System.err.println("AVL balance error at node " + key + ": left height = " + leftHeight + ", right height = " + rightHeight);
             }
             if (!skipBalanceChilds && calculatedHeight != storedHeight) {
-                //System.err.println("Knoten-Metrik 'height' ist inkonsistent bei Key " + key + ": " + calculatedHeight + "!=" + storedHeight);
-                System.err.println("Knoten-Metrik 'height' ist inkonsistent bei Key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> Linke Höhe = " + leftHeight + " (" + leftHeightN + " stored), Rechte Höhe = " + rightHeight + " (" + rightHeightN + " stored)");
+                //System.err.println("Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight);
+                System.err.println("Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> left height = " + leftHeight + " (" + leftHeightN + " stored), right height = " + rightHeight + " (" + rightHeightN + " stored)");
             }
 
             int leftHeightS = left != null ? left.height() : 0;
@@ -281,16 +281,16 @@ public class AvlTreeValidator {
             int calculatedHeightS = Math.max(leftHeightS, rightHeightS) + 1;
             int diffS = Math.abs(leftHeightS - rightHeightS);
             if (!skipBalance && diffS > 1) {
-                System.err.println("2 AVL-Balance-Fehler bei Knoten " + key + ": Linke Höhe = " + leftHeight + ", Rechte Höhe = " + rightHeight);
+                System.err.println("2 AVL balance error at node " + key + ": left height = " + leftHeight + ", right height = " + rightHeight);
             }
             if (!skipBalance && calculatedHeightS != storedHeight) {
-                //System.err.println("2 Knoten-Metrik 'height' ist inkonsistent bei Key " + key + ": " + calculatedHeight + "!=" + storedHeight);
-                System.err.println("2 Knoten-Metrik 'height' ist inkonsistent bei Key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> Linke Höhe = " + leftHeight + " (" + leftHeightS + " stored), Rechte Höhe = " + rightHeight + " (" + rightHeightS + " stored)");
+                //System.err.println("2 Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight);
+                System.err.println("2 Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> left height = " + leftHeight + " (" + leftHeightS + " stored), right height = " + rightHeight + " (" + rightHeightS + " stored)");
             }
 
             return skipBalanceChilds ? storedHeight : calculatedHeight;
         } catch (Exception e) {
-            System.err.println("schau an " + e.getMessage());
+            System.err.println("Look at this: " + e.getMessage());
             throw e;
         }
     }
@@ -315,17 +315,17 @@ public class AvlTreeValidator {
 
 
             if (left != null && left.key != null && key.compareTo(left.key) <= 0) {
-                throw new RuntimeException("Sortierfehler: Key " + key + " ist nicht größer als left.key " + left.key);
+                throw new RuntimeException("Ordering error: key " + key + " is not greater than left.key " + left.key);
             }
             if (right != null && right.key != null && key.compareTo(right.key) >= 0) {
-                throw new RuntimeException("Sortierfehler: Key " + key + " ist nicht kleiner als right.key " + right.key);
+                throw new RuntimeException("Ordering error: key " + key + " is not less than right.key " + right.key);
             }
 
             if (min != null && key.compareTo(min) <= 0) {
-                throw new RuntimeException("Sortierfehler: Key " + key + " ist nicht größer als das erlaubte Minimum " + min);
+                throw new RuntimeException("Ordering error: key " + key + " is not greater than the allowed minimum " + min);
             }
             if (max != null && key.compareTo(max) >= 0) {
-                throw new RuntimeException("Sortierfehler: Key " + key + " ist nicht kleiner als das erlaubte Maximum " + max);
+                throw new RuntimeException("Ordering error: key " + key + " is not less than the allowed maximum " + max);
             }
             int leftHeightN = left != null ? left.height() : 0;
             int rightHeightN =  right != null ? right.height() : 0;
@@ -336,10 +336,10 @@ public class AvlTreeValidator {
             int diff = Math.abs(leftHeight - rightHeight);
 
             if (calculatedHeight != storedHeight) {
-                throw new RuntimeException("Knoten-Metrik 'height' ist inkonsistent bei Key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> Linke Höhe = " + leftHeight + " (" + leftHeightN + " stored), Rechte Höhe = " + rightHeight + " (" + rightHeightN + " stored)");
+                throw new RuntimeException("Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> left height = " + leftHeight + " (" + leftHeightN + " stored), right height = " + rightHeight + " (" + rightHeightN + " stored)");
             }
             if (diff > 1) {
-                throw new RuntimeException("AVL-Balance-Fehler bei Knoten " + key + "(" + node.height() + ") : Linke Höhe = " + leftHeight + " (" + leftHeightN + " stored), Rechte Höhe = " + rightHeight + " (" + rightHeightN + " stored)");
+                throw new RuntimeException("AVL balance error at node " + key + "(" + node.height() + ") : left height = " + leftHeight + " (" + leftHeightN + " stored), right height = " + rightHeight + " (" + rightHeightN + " stored)");
             }
 
             return calculatedHeight;
