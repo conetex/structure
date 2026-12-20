@@ -49,7 +49,7 @@ combined structural commit in a later task.
    - `../../../architecture/optimistic-traversal.md`
    - `../../../architecture/locking-protocol.md`
    - `../../../architecture/locking-at-insert-path.md`
-   - `../../../architecture/locking-interleavings.puml`
+   - `../../../architecture/locking-interleaving.puml`
 6. Update `DESIGN-REVIEW.md` and `FOLLOWUP.md` to reflect the
    completed metadata refactoring only after the code/documentation changes are made.
 

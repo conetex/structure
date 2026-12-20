@@ -4,7 +4,6 @@ import java.util.*;
 
 /**
  * Correct boxed ASCII visualization for AVL tree.
- * 
  * This uses a cleaner layout algorithm where:
  * - Nodes are vertically positioned by depth
  * - Nodes are horizontally positioned by in-order traversal index
@@ -28,7 +27,6 @@ public class AvlTreePrinter {
             return "";
         }
 
-        int rootHeight = root.height();
         NodeLayout leaf = new NodeLayout(leafRepresentation);
         NodeLayout invisibleSubtree = new NodeLayout(hiddenSubTreeRepresentation);
         NodeLayout layout = layoutNode((AvlTree.Node<K, V>)root, 1, maxDepth, leaf, invisibleSubtree, keyStringProvider);
@@ -96,14 +94,10 @@ public class AvlTreePrinter {
 
     ) {
 
-
         if (node == null) {
-            //NodeLayout layout = new NodeLayout(1, 0, 1);
-            //layout.setLine(0, " ");  // Use relative index 0, not absolute
-            //return new NodeLayout("");
             return leaf;
         }
-        int nodeHeight = node.height();
+        //int nodeHeight = node.height();
         //int depth = rootHeight - nodeHeight;
 
         // If we're at max depth, show placeholder
@@ -122,8 +116,8 @@ public class AvlTreePrinter {
         AvlTree.AbstractNode<K, V> leftChild = node.left();
         AvlTree.AbstractNode<K, V> rightChild = node.right();
 
-        NodeLayout leftLayout = null;
-        NodeLayout rightLayout = null;
+        NodeLayout leftLayout;
+        NodeLayout rightLayout;
 
         //if (leftChild != null) {
         leftLayout = layoutNode((AvlTree.Node<K, V>)leftChild, currentDepth + 1, maxDepth,
@@ -143,27 +137,17 @@ public class AvlTreePrinter {
 
         // Width calculation: only existing children contribute to width
         int leftWidth, rightWidth;
-        leftWidth = (leftLayout != null) ? leftLayout.width : 0;
-        rightWidth = (rightLayout != null) ? rightLayout.width : 0;
+        leftWidth = leftLayout.width;//(leftLayout != null) ? leftLayout.width : 0;
+        rightWidth = rightLayout.width;//(rightLayout != null) ? rightLayout.width : 0;
         int totalWidth = leftWidth + keyLen + rightWidth;
         int keyCol = leftWidth;
-
-        // Virtual widths for proper connector positioning (for null children)
-        int virtualLeftWidth = Math.max(1, leftWidth);
-        int virtualRightWidth = Math.max(1, rightWidth);
 
         NodeLayout layout = new NodeLayout(totalWidth, keyCol, keyLen);
 
         // Build key line with REAL widths (not virtual)
-        StringBuilder keyLineBuilder = new StringBuilder();
-        for (int i = 0; i < leftWidth; i++) {
-            keyLineBuilder.append("_");
-        }
-        keyLineBuilder.append(keyStr);
-        for (int i = 0; i < rightWidth; i++) {
-            keyLineBuilder.append("_");
-        }
-        String keyLine = keyLineBuilder.toString();
+        String keyLine = "_".repeat(Math.max(0, leftWidth)) +
+                keyStr +
+                "_".repeat(Math.max(0, rightWidth));
 
         // Build connection line with smart positioning using REAL coordinates
         // "/" should be over last character of left child's key
@@ -171,28 +155,18 @@ public class AvlTreePrinter {
         StringBuilder connBuilder = new StringBuilder();
 
         // Draw "/" for left child - positioned over the left child's key
-        int slashPos;
-        if (leftLayout != null && leftLayout.keyLen > 0 ) {
-            // Position "/" over last char of the left child's key
-            slashPos = leftLayout.keyCol + leftLayout.keyLen - 1;
-        } else {
-            // No left child - position "/" over center of virtual child (virtual width = 1)
-            slashPos = leftLayout.keyCol + leftLayout.keyLen;
-        }
+        int leftWith1a = leftLayout.keyCol + leftLayout.keyLen - 1;//leftLayout != null ? leftLayout.keyCol + leftLayout.keyLen - 1 : 0; // TODO test leftLayout == null
+        int leftWith2a = leftLayout.keyCol + leftLayout.keyLen;//leftLayout != null ? leftLayout.keyCol + leftLayout.keyLen : 0;
+        int slashPos = getBackslashPos(leftLayout, 0, leftWith1a, leftWith2a);
         while (connBuilder.length() < slashPos) {
             connBuilder.append(" ");
         }
         connBuilder.append("/");
 
         // Draw "\" for right child - positioned over the right child's key
-        int backslashPos;
-        if (rightLayout != null && rightLayout.keyLen > 0 ) {
-            // Position "\" over position 0 of the right child's key
-            backslashPos = leftWidth + keyLen + rightLayout.keyCol;
-        } else {
-            // No right child - position "\" over center of virtual child (virtual width = 1)
-            backslashPos = leftWidth + keyLen + rightLayout.keyCol - 1;
-        }
+        int leftWith1b = leftWidth + keyLen + rightLayout.keyCol;//rightLayout != null ? leftWidth + keyLen + rightLayout.keyCol : leftWidth + keyLen; // TODO rightLayout == null
+        int leftWith2b = leftWidth + keyLen + rightLayout.keyCol - 1;//rightLayout != null ? leftWidth + keyLen + rightLayout.keyCol - 1 : leftWidth + keyLen - 1;
+        int backslashPos = getBackslashPos(rightLayout, leftWidth + keyLen, leftWith1b, leftWith2b);
         while (connBuilder.length() < backslashPos) {
             connBuilder.append(" ");
         }
@@ -234,56 +208,75 @@ public class AvlTreePrinter {
         layout.setLine(connLineIdx, connLine);
 
         // Merge child layouts - merge at relative position 2 (after connection line)
-        if (leftLayout != null) {
-            mergeChildLayout(layout, leftLayout, 0, 2);  // 2 = connLineIdx + 1
-        }
-        if (rightLayout != null) {
-            mergeChildLayout(layout, rightLayout, leftWidth + keyLen, 2);  // 2 = connLineIdx + 1
-        }
+        mergeChildLayout(layout, leftLayout, 0);  // 2 = connLineIdx + 1
+        mergeChildLayout(layout, rightLayout, leftWidth + keyLen);  // 2 = connLineIdx + 1
 
         return layout;
+    }
+
+    private static int getBackslashPos(NodeLayout rightLayout, int leftWidth, int leftWidth1, int leftWidth2) {
+        int backslashPos;
+        if (rightLayout == null) {
+            // TODO test this
+            backslashPos = leftWidth;
+        } else if (rightLayout.keyLen > 0) {
+            // Position "\" over position 0 of the right child's key
+            backslashPos = leftWidth1;
+        } else {
+            // No right child - position "\" over center of virtual child (virtual width = 1)
+            backslashPos = leftWidth2;
+        }
+        return backslashPos;
     }
 
     /**
      * Merges a child's layout into the parent layout at the specified column and row offset.
      * Child line 0 goes to parent line rowOffset.
      */
-    private static void mergeChildLayout(NodeLayout parent, NodeLayout child, int startCol, int rowOffset) {
+    static void mergeChildLayout(NodeLayout parent, NodeLayout child, int startCol) {
         for (Map.Entry<Integer, String> entry : child.lines.entrySet()) {
             int childLineIdx = entry.getKey();
             String childLine = entry.getValue();
 
             if (!childLine.isEmpty()) {
-                int mergeLineIdx = rowOffset + childLineIdx;  // Adjust to absolute position in parent
+                int mergeLineIdx = 2 + childLineIdx;  // Adjust to absolute position in parent
 
                 // Extend parent line to accommodate child line
                 StringBuilder parentLineBuilder1 = Optional.ofNullable(parent.getLine(mergeLineIdx)).map(StringBuilder::new).orElse(null);
+                if(parentLineBuilder1 == null){
+                    parentLineBuilder1 = new StringBuilder();
+                }
                 while (parentLineBuilder1.length() < startCol + childLine.length()) {
                     parentLineBuilder1.append(" ");
                 }
-                String parentLine = String.valueOf(parentLineBuilder1);
-
-                // Merge child content
-                StringBuilder parentLineBuilder = new StringBuilder(parentLine);
-                for (int i = 0; i < childLine.length(); i++) {
-                    char ch = childLine.charAt(i);
-                    if (ch != ' ') {  // only overwrite non-space characters
-                        int col = startCol + i;
-                        if (col >= parentLineBuilder.length()) {
-                            while (parentLineBuilder.length() < col) {
-                                parentLineBuilder.append(" ");
-                            }
-                            parentLineBuilder.append(ch);
-                        } else {
-                            parentLineBuilder = new StringBuilder(parentLineBuilder.substring(0, col) + ch + parentLineBuilder.substring(col + 1));
-                        }
-                    }
-                }
-                parentLine = String.valueOf(parentLineBuilder);
+                String parentLine = getParentLine(startCol, parentLineBuilder1, childLine);
 
                 parent.setLine(mergeLineIdx, parentLine);
             }
         }
+    }
+
+    private static String getParentLine(int startCol, StringBuilder parentLineBuilder1, String childLine) {
+        String parentLine = String.valueOf(parentLineBuilder1);
+
+        // Merge child content
+        StringBuilder parentLineBuilder = new StringBuilder(parentLine);
+        for (int i = 0; i < childLine.length(); i++) {
+            char ch = childLine.charAt(i);
+            if (ch != ' ') {  // only overwrite non-space characters
+                int col = startCol + i;
+                if (col >= parentLineBuilder.length()) {
+                    while (parentLineBuilder.length() < col) {
+                        parentLineBuilder.append(" ");
+                    }
+                    parentLineBuilder.append(ch);
+                } else {
+                    parentLineBuilder = new StringBuilder(parentLineBuilder.substring(0, col) + ch + parentLineBuilder.substring(col + 1));
+                }
+            }
+        }
+        parentLine = String.valueOf(parentLineBuilder);
+        return parentLine;
     }
 
 

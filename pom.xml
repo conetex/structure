@@ -6,7 +6,7 @@
 
     <groupId>com.conetex.structure</groupId>
     <artifactId>structure</artifactId>
-    <version>0.0.3-SNAPSHOT</version>
+    <version>0.0.0</version>
     <packaging>pom</packaging>
 
     <name>structure</name>

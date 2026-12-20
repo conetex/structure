@@ -23,27 +23,27 @@ scenario=parallel-create operation=insert-or-replace threads=16 keyRange=4800000
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 8 | 1,938,925.266 | 1,921,771.842 | 67,385.389 | 3.48% | 1,833,701.560 | 2,045,052.820 | 8.261 | +/-56,344.547 | 0.00% | baseline/noisy |
-| `[02] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | 1,917,613.930 | 1,912,661.265 | 47,122.957 | 2.46% | 1,853,930.314 | 1,994,218.039 | 8.348 | +/-39,402.038 | -1.10% | equivalent/usable |
-| `[03] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 8 | 1,943,243.543 | 1,918,027.855 | 64,122.501 | 3.30% | 1,863,609.850 | 2,021,880.334 | 8.241 | +/-53,616.271 | 0.22% | equivalent/noisy |
-| `[04] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | 1,933,217.693 | 1,935,541.228 | 68,022.350 | 3.52% | 1,845,287.200 | 2,024,670.996 | 8.285 | +/-56,877.145 | -0.29% | equivalent/noisy |
+|                                                                                Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+|            `[01] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 8 | 1,938,925.266 | 1,921,771.842 | 67,385.389 | 3.48% | 1,833,701.560 | 2,045,052.820 |    8.261 | +/-56,344.547 |       0.00% |                baseline/noisy |
+| `[02] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | 1,917,613.930 | 1,912,661.265 | 47,122.957 | 2.46% | 1,853,930.314 | 1,994,218.039 |    8.348 | +/-39,402.038 |      -1.10% |             equivalent/usable |
+|            `[03] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 8 | 1,943,243.543 | 1,918,027.855 | 64,122.501 | 3.30% | 1,863,609.850 | 2,021,880.334 |    8.241 | +/-53,616.271 |       0.22% |              equivalent/noisy |
+| `[04] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | 1,933,217.693 | 1,935,541.228 | 68,022.350 | 3.52% | 1,845,287.200 | 2,024,670.996 |    8.285 | +/-56,877.145 |      -0.29% |              equivalent/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | -1.02% | -2.09% | 3.41 pp | [-3.87%, 1.82%] | 2 / 6 / 0 | equivalent |
-| `[03] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 8 | 0.27% | -0.02% | 3.00 pp | [-2.24%, 2.78%] | 4 / 4 / 0 | equivalent |
-| `[04] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | -0.28% | -0.08% | 2.01 pp | [-1.96%, 1.40%] | 4 / 4 / 0 | equivalent |
+|                                                                 Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |     Effect |
+|--------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-----------:|
+| `[02] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` |     8 |          -1.02% |            -2.09% |           3.41 pp | [-3.87%, 1.82%] |                  2 / 6 / 0 | equivalent |
+|            `[03] 0479b74 = 0479b74 = perf: start publication repair at locked parent` |     8 |           0.27% |            -0.02% |           3.00 pp | [-2.24%, 2.78%] |                  4 / 4 / 0 | equivalent |
+| `[04] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` |     8 |          -0.28% |            -0.08% |           2.01 pp | [-1.96%, 1.40%] |                  4 / 4 / 0 | equivalent |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 0479b74" [2045052.82, 2018079.011, 1922716.298, 1956998.553, 1896255.191, 1920827.385, 1917771.312, 1833701.56]
     line "B [02] ba6896d" [1951544.754, 1953232.58, 1994218.039, 1905105.322, 1867115.87, 1895547.356, 1853930.314, 1920217.208]
     line "C [03] 0479b74" [2013276.172, 2018348.784, 2021880.334, 1863609.85, 1916333.755, 1919721.955, 1901030.092, 1891747.403]
@@ -54,27 +54,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 12 | 499,774.321 | 506,955.323 | 25,096.385 | 5.02% | 446,701.069 | 527,823.912 | 12.035 | +/-15,945.590 | 0.00% | baseline/noisy |
-| `[02] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | 500,455.505 | 506,592.196 | 25,105.693 | 5.02% | 427,369.918 | 524,568.209 | 12.020 | +/-15,951.504 | 0.14% | equivalent/noisy |
-| `[03] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 12 | 498,268.972 | 508,286.836 | 23,101.025 | 4.64% | 445,731.569 | 522,177.996 | 12.067 | +/-14,677.790 | -0.30% | equivalent/noisy |
-| `[04] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | 489,496.205 | 495,018.126 | 30,302.830 | 6.19% | 444,803.552 | 523,538.249 | 12.302 | +/-19,253.630 | -2.06% | equivalent/noisy |
+|                                                                                Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+|            `[01] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 12 | 499,774.321 | 506,955.323 | 25,096.385 | 5.02% | 446,701.069 | 527,823.912 |   12.035 | +/-15,945.590 |       0.00% |                baseline/noisy |
+| `[02] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | 500,455.505 | 506,592.196 | 25,105.693 | 5.02% | 427,369.918 | 524,568.209 |   12.020 | +/-15,951.504 |       0.14% |              equivalent/noisy |
+|            `[03] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 12 | 498,268.972 | 508,286.836 | 23,101.025 | 4.64% | 445,731.569 | 522,177.996 |   12.067 | +/-14,677.790 |      -0.30% |              equivalent/noisy |
+| `[04] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | 489,496.205 | 495,018.126 | 30,302.830 | 6.19% | 444,803.552 | 523,538.249 |   12.302 | +/-19,253.630 |      -2.06% |              equivalent/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | 0.34% | -0.14% | 6.91 pp | [-4.05%, 4.74%] | 6 / 6 / 0 | equivalent |
-| `[03] 0479b74 = 0479b74 = perf: start publication repair at locked parent` | 12 | -0.05% | -0.82% | 7.10 pp | [-4.56%, 4.46%] | 4 / 8 / 0 | equivalent |
-| `[04] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | -2.04% | -1.41% | 3.90 pp | [-4.52%, 0.43%] | 4 / 8 / 0 | equivalent |
+|                                                                 Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |     Effect |
+|--------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-----------:|
+| `[02] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` |    12 |           0.34% |            -0.14% |           6.91 pp | [-4.05%, 4.74%] |                  6 / 6 / 0 | equivalent |
+|            `[03] 0479b74 = 0479b74 = perf: start publication repair at locked parent` |    12 |          -0.05% |            -0.82% |           7.10 pp | [-4.56%, 4.46%] |                  4 / 8 / 0 | equivalent |
+| `[04] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` |    12 |          -2.04% |            -1.41% |           3.90 pp | [-4.52%, 0.43%] |                  4 / 8 / 0 | equivalent |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] 0479b74" [466238.432, 527823.912, 446701.069, 475719.77, 495803.806, 496931.959, 518089.85, 509499.261, 514603.274, 515869.096, 525600.042, 504411.384]
     line "B [02] ba6896d" [509378.732, 498434.326, 515421.019, 427369.918, 503805.66, 495510.96, 489040.397, 509522.621, 511487.397, 518601.12, 502325.701, 524568.209]
     line "C [03] 0479b74" [509419.45, 445731.569, 507770.806, 458533.154, 490410.525, 496409.166, 508802.866, 509882.435, 511721.026, 506486.189, 511882.477, 522177.996]

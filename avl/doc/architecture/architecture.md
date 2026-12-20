@@ -58,8 +58,8 @@ there is no delete-specific repair loop and no tree-wide structural gate.
 
 This primitive does not wire `AvlMap.remove`, `AvlMap.clear`, or bulk collection-removal APIs.
 The concurrency validation includes deterministic successor-range restart and the owner-reported
-127-test `AvlTreeConcurrencyDeleteTest` run (0 failures/errors/skips). It does not constitute a
-full-suite run or a proof of all possible interleavings. The validation also covers
+127-test `AvlTreeConcurrencyDeleteStressTest` run (0 failures/errors/skips). It does not constitute a
+full-suite run or a proof of all possible interleaving. The validation also covers
 same-key delete overlap. Other delete-vs-delete combinations, delete-vs-rotation schedules, and
 optimistic lookup overlap during the transplant remain explicit validation work.
 
@@ -116,7 +116,7 @@ A deferred obligation (descent to an invalid rotation input, or a retry after a 
 - [value-semantics.md](value-semantics.md): replacement, atomic update, value/structure overlap, and mixed ordering.
 - [locking-at-insert-path.md](locking-at-insert-path.md): locks along the insert lifecycle.
 - [locking-protocol.md](locking-protocol.md): ownership states, marking, waiting, and release.
-- [locking-interleavings.puml](locking-interleavings.puml): selected synchronization interleavings.
+- [locking-interleaving.puml](locking-interleaving.puml): selected synchronization interleaving.
 - [../KIs/known-issues.md](../KIs/known-issues.md): central Known Issues index.
 - [../ADRs/architecture-decision-records.md](../ADRs/architecture-decision-records.md): architecture decisions.
 

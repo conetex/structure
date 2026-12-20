@@ -7,11 +7,13 @@
     <parent>
         <groupId>com.conetex.structure</groupId>
         <artifactId>structure</artifactId>
-        <version>0.0.3-SNAPSHOT</version>
+        <version>0.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
     <artifactId>avl</artifactId>
+    <version>0.0.3-SNAPSHOT</version>
+
     <name>avl</name>
     <description>Thread-safe AVL data structures</description>
 

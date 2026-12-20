@@ -27,40 +27,41 @@ class Ki010OverlappingDeepDeletesTest {
         final AtomicBoolean claimed = new AtomicBoolean();
     }
 
-    private static final class Key implements Comparable<Key> {
-        final int value;
-        final Gate gate;
-        final int pauseAt;
-
-        Key(int value) { this(value, null, Integer.MIN_VALUE); }
-
-        Key(int value, Gate gate, int pauseAt) {
-            this.value = value;
-            this.gate = gate;
-            this.pauseAt = pauseAt;
-        }
-
-        @Override public int compareTo(Key other) {
-            if (gate != null && other.value == pauseAt && gate.claimed.compareAndSet(false, true)) {
-                gate.reached.countDown();
-                try {
-                    if (!gate.release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
-                        throw new AssertionError("delete comparison gate timed out");
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new AssertionError(e);
-                }
+    private record Key(int value, Gate gate, int pauseAt) implements Comparable<Key> {
+            Key(int value) {
+                this(value, null, Integer.MIN_VALUE);
             }
-            return Integer.compare(value, other.value);
-        }
 
-        @Override public boolean equals(Object other) {
-            return other instanceof Key && value == ((Key) other).value;
-        }
+        @Override
+        public int compareTo(Key other) {
+                if (gate != null && other.value == pauseAt && gate.claimed.compareAndSet(false, true)) {
+                    gate.reached.countDown();
+                    try {
+                        if (!gate.release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                            throw new AssertionError("delete comparison gate timed out");
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new AssertionError(e);
+                    }
+                }
+                return Integer.compare(value, other.value);
+            }
 
-        @Override public int hashCode() { return Integer.hashCode(value); }
-        @Override public String toString() { return Integer.toString(value); }
-    }
+            @Override
+            public boolean equals(Object other) {
+                return other instanceof Key && value == ((Key) other).value;
+            }
+
+            @Override
+            public int hashCode() {
+                return Integer.hashCode(value);
+            }
+
+        @Override
+        public String toString() {
+            return Integer.toString(value);
+        }
+        }
 
     private static InstrumentedAvlTreeSupport.TestNode<Key, String> balancedRange(int low, int high) {
         if (low > high) return null;
@@ -82,7 +83,7 @@ class Ki010OverlappingDeepDeletesTest {
         InstrumentedAvlTreeSupport.TestMap<Key, String> map = new InstrumentedAvlTreeSupport.TestMap<>();
         var left = balancedRange(1, 15);
         var right = balancedRange(60, 90);
-        var target = new InstrumentedAvlTreeSupport.TestNode<Key, String>(
+        var target = new InstrumentedAvlTreeSupport.TestNode<>(
                 map.rootSentinel, left, new Key(50), "value-50", right, 6);
         map.rootSentinel.right = target;
         AvlTree.Node<Key, String> sideRoot = map.findNodeInTree(new Key(75));

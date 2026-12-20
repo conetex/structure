@@ -185,14 +185,14 @@ Let the paired 95% confidence interval be `[lower, upper]` and the configured th
 
 Examples for `MRE = 5%`:
 
-| Paired 95% CI | Classification | Interpretation |
-|---|---|---|
-| `[-3%, +2%]` | `equivalent` | Complete interval lies inside the practical-equivalence band. |
-| `[+6%, +9%]` | `relevant-improvement` | Complete interval lies beyond the positive relevance boundary. |
-| `[-9%, -6%]` | `relevant-regression` | Complete interval lies beyond the negative relevance boundary. |
-| `[-7%, +1%]` | `inconclusive` | Interval includes practically relevant regression and equivalence. |
-| `[-2%, +7%]` | `inconclusive` | Interval includes equivalence and practically relevant improvement. |
-| `[-8%, +8%]` | `inconclusive` | Interval permits relevant effects in both directions. |
+| Paired 95% CI | Classification         | Interpretation                                                      |
+|---------------|------------------------|---------------------------------------------------------------------|
+| `[-3%, +2%]`  | `equivalent`           | Complete interval lies inside the practical-equivalence band.       |
+| `[+6%, +9%]`  | `relevant-improvement` | Complete interval lies beyond the positive relevance boundary.      |
+| `[-9%, -6%]`  | `relevant-regression`  | Complete interval lies beyond the negative relevance boundary.      |
+| `[-7%, +1%]`  | `inconclusive`         | Interval includes practically relevant regression and equivalence.  |
+| `[-2%, +7%]`  | `inconclusive`         | Interval includes equivalence and practically relevant improvement. |
+| `[-8%, +8%]`  | `inconclusive`         | Interval permits relevant effects in both directions.               |
 
 ### 7.3 Relationship to equivalence testing
 

@@ -313,7 +313,7 @@ foreach ($scenario in $scenarios) {
             "    title `"$(MermaidText "$scenario measured throughput")`""
         )
         $lines += "    x-axis `"round`" [$roundText]"
-        $lines += '    y-axis "ops/s"'
+        #$lines += '    y-axis " ops/s "'
         $lines += $chartSeries
         $lines += '```'
     } else {

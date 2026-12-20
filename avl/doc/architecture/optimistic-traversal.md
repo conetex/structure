@@ -150,7 +150,7 @@ The current two-child transplant captures the old successor left spine before an
 Those exact nodes are structurally marked under I2 and receive their `rangeShrinkGeneration`
 increments during the locked commit. The implementation does not rediscover the spine by traversing
 `target.right` after the transplant, because that path has already changed. The owner reported
-`AvlTreeConcurrencyDeleteTest`: 127 tests, zero failures/errors/skips; this is class-level evidence,
+`AvlTreeConcurrencyDeleteStressTest`: 127 tests, zero failures/errors/skips; this is class-level evidence,
 not a full-suite run.
 
 ## KI010: current deep-transplant recovery protocol (2026-12-11)

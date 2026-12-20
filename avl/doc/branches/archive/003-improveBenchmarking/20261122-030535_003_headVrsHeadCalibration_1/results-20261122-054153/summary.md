@@ -10,48 +10,48 @@ scenario=single-create threads=1 keyRange=48000000 prefilled=false operations=60
 
 ## parallel-create
 
-Scenario: [parallel-create.properties](../../../scenarios/parallel-create.properties)
+Scenario: [parallel-create.properties](../../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 1,205,042.075 | 1,210,826.170 | 24,571.402 | 2.04% | 1,173,872.412 | 1,242,060.410 | 13.282 | +/-20,545.471 | 0.00% | baseline/usable |
-| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 1,217,822.949 | 1,221,511.809 | 30,239.853 | 2.48% | 1,152,089.204 | 1,247,959.946 | 13.146 | +/-25,285.167 | 1.06% | equivalent/usable |
+|                                             Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 1,205,042.075 | 1,210,826.170 | 24,571.402 | 2.04% | 1,173,872.412 | 1,242,060.410 |   13.282 | +/-20,545.471 |       0.00% |               baseline/usable |
+| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 1,217,822.949 | 1,221,511.809 | 30,239.853 | 2.48% | 1,152,089.204 | 1,247,959.946 |   13.146 | +/-25,285.167 |       1.06% |             equivalent/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median | StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 1.12% | 2.33% | 3.80 pp | [-2.06%, 4.29%] | 6 / 2 / 0 | equivalent |
+|                              Candidate vs baseline | pairs | Mean pair delta | Median |  StdDev |          95% CI | Positive / negative / zero |     Effect |
+|---------------------------------------------------:|------:|----------------:|-------:|--------:|----------------:|---------------------------:|-----------:|
+| `[02] HEAD = 9de6d28 = docs: add single szenarios` |     8 |           1.12% |  2.33% | 3.80 pp | [-2.06%, 4.29%] |                  6 / 2 / 0 | equivalent |
 
 ## parallel-update
 
-Scenario: [parallel-update.properties](../../../scenarios/parallel-update.properties)
+Scenario: [parallel-update.properties](../../../../../../benchmark-commits/scenarios/parallel-atomic-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 10,378,638.175 | 10,401,057.035 | 140,790.717 | 1.36% | 10,073,905.952 | 10,531,192.702 | 3.084 | +/-117,722.688 | 0.00% | baseline/usable |
-| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 10,443,888.085 | 10,459,105.690 | 156,226.740 | 1.50% | 10,258,975.329 | 10,691,769.159 | 3.065 | +/-130,629.578 | 0.63% | equivalent/usable |
+|                                             Commit | n |     Mean ops/s |         Median |      StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------:|--:|---------------:|---------------:|------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 10,378,638.175 | 10,401,057.035 | 140,790.717 | 1.36% | 10,073,905.952 | 10,531,192.702 |    3.084 | +/-117,722.688 |       0.00% |               baseline/usable |
+| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 10,443,888.085 | 10,459,105.690 | 156,226.740 | 1.50% | 10,258,975.329 | 10,691,769.159 |    3.065 | +/-130,629.578 |       0.63% |             equivalent/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median | StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 8 | 0.64% | 0.81% | 1.75 pp | [-0.82%, 2.10%] | 5 / 3 / 0 | equivalent |
+|                              Candidate vs baseline | pairs | Mean pair delta | Median |  StdDev |          95% CI | Positive / negative / zero |     Effect |
+|---------------------------------------------------:|------:|----------------:|-------:|--------:|----------------:|---------------------------:|-----------:|
+| `[02] HEAD = 9de6d28 = docs: add single szenarios` |     8 |           0.64% |  0.81% | 1.75 pp | [-0.82%, 2.10%] |                  5 / 3 / 0 | equivalent |
 
 ## single-create
 
-Scenario: [single-create.properties](../../../scenarios/single-create.properties)
+Scenario: [single-create.properties](../../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] HEAD = 9de6d28 = docs: add single szenarios` | 12 | 315,804.558 | 319,247.485 | 12,387.653 | 3.92% | 284,998.615 | 328,586.190 | 19.027 | +/-7,870.792 | 0.00% | baseline/noisy |
-| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 12 | 323,378.946 | 325,510.448 | 13,601.997 | 4.21% | 290,492.445 | 342,766.243 | 18.586 | +/-8,642.355 | 2.40% | inconclusive/noisy |
+|                                             Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |       95% CI | vs baseline | Signal (effect/repeatability) |
+|---------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|-------------:|------------:|------------------------------:|
+| `[01] HEAD = 9de6d28 = docs: add single szenarios` | 12 | 315,804.558 | 319,247.485 | 12,387.653 | 3.92% | 284,998.615 | 328,586.190 |   19.027 | +/-7,870.792 |       0.00% |                baseline/noisy |
+| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 12 | 323,378.946 | 325,510.448 | 13,601.997 | 4.21% | 290,492.445 | 342,766.243 |   18.586 | +/-8,642.355 |       2.40% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median | StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = 9de6d28 = docs: add single szenarios` | 12 | 2.52% | 1.84% | 5.42 pp | [-0.92%, 5.96%] | 8 / 4 / 0 | inconclusive |
+|                              Candidate vs baseline | pairs | Mean pair delta | Median |  StdDev |          95% CI | Positive / negative / zero |       Effect |
+|---------------------------------------------------:|------:|----------------:|-------:|--------:|----------------:|---------------------------:|-------------:|
+| `[02] HEAD = 9de6d28 = docs: add single szenarios` |    12 |           2.52% |  1.84% | 5.42 pp | [-0.92%, 5.96%] |                  8 / 4 / 0 | inconclusive |
 
 ## legend
 

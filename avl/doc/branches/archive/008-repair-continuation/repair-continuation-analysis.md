@@ -268,14 +268,14 @@ In these cases, unchanged local height alone does not prove that repair may stop
 
 ## Current fast-path case table
 
-| State | Direction | Height relation | Current behavior | Proposed behavior |
-|---|---|---|---|---|
-| Inserted leaf seed | `NONE` | unchanged, height 1 | ascend to parent | keep ascending |
-| Ascending causal step, balanced | LEFT/RIGHT | unchanged | ascend | **stop** |
-| Ascending causal step, balanced | LEFT/RIGHT | changed | recalc/continue | keep ascending |
-| Recovery/descent cursor | `NONE` | unchanged | continue conservatively | keep |
-| Any cursor unbalanced | any | any | rebalance/recovery | keep |
-| Low node (`height < 3`) with stale stored height | any | changed | recalc/ascend | keep |
+| State                                            | Direction  | Height relation     | Current behavior        | Proposed behavior |
+|--------------------------------------------------|------------|---------------------|-------------------------|-------------------|
+| Inserted leaf seed                               | `NONE`     | unchanged, height 1 | ascend to parent        | keep ascending    |
+| Ascending causal step, balanced                  | LEFT/RIGHT | unchanged           | ascend                  | **stop**          |
+| Ascending causal step, balanced                  | LEFT/RIGHT | changed             | recalc/continue         | keep ascending    |
+| Recovery/descent cursor                          | `NONE`     | unchanged           | continue conservatively | keep              |
+| Any cursor unbalanced                            | any        | any                 | rebalance/recovery      | keep              |
+| Low node (`height < 3`) with stale stored height | any        | changed             | recalc/ascend           | keep              |
 
 ## Interaction with the current `actualCurrentHeight < 3` shortcut
 

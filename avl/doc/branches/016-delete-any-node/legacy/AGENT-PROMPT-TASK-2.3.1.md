@@ -55,7 +55,7 @@ Update current-state/status sections so they accurately distinguish:
 
 - Same-key delete-vs-delete deterministic overlap is implemented and was included in the 12 focused test methods. Do not leave it described as wholly unimplemented.
 - Other delete-vs-delete cases (ancestor/descendant and successor-path conflicts) remain open unless the current tests demonstrably cover them.
-- Delete-vs-rotation interleavings and optimistic lookups during transplant remain open unless actually tested.
+- Delete-vs-rotation interleaving and optimistic lookups during transplant remain open unless actually tested.
 - The corrected mixed stress test remains unexecuted and requires separate approval.
 - Do not mark the entire concurrency phase complete merely because the same-key case passed.
 - Preserve remaining architecture-documentation, KI, ADR, HANDOFF, and merge-preparation work unless it has actually been completed.
@@ -113,7 +113,7 @@ mvn -DskipTests package
 git diff --check
 ```
 
-Do not run the full test suite. Do not run `AvlTreeConcurrencyDeleteTest` or any stress method. Do not broaden the test scope without asking the owner.
+Do not run the full test suite. Do not run `AvlTreeConcurrencyDeleteStressTest` or any stress method. Do not broaden the test scope without asking the owner.
 
 ## 5. Scope restrictions
 

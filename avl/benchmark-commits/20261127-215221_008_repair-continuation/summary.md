@@ -23,27 +23,27 @@ scenario=single-create operation=insert-or-replace threads=1 keyRange=48000000 p
 
 Scenario: [parallel-create.properties](../scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 8 | 733,068.560 | 454,144.151 | 453,488.291 | 61.86% | 357,055.285 | 1,327,233.061 | 29.661 | +/-379,185.944 | 0.00% | baseline/noisy |
-| `[02] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 8 | 789,939.510 | 785,706.713 | 439,790.231 | 55.67% | 356,034.993 | 1,232,853.018 | 27.806 | +/-367,732.259 | 7.76% | inconclusive/noisy |
-| `[03] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 8 | 1,065,556.430 | 1,241,885.589 | 406,321.839 | 38.13% | 347,297.186 | 1,395,658.073 | 19.221 | +/-339,747.537 | 45.36% | inconclusive/noisy |
-| `[04] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 8 | 1,094,843.117 | 1,337,709.394 | 458,311.896 | 41.86% | 336,817.689 | 1,389,584.900 | 20.262 | +/-383,219.219 | 49.35% | inconclusive/noisy |
+|                                                                       Commit | n |    Mean ops/s |        Median |      StdDev |     CV |         Min |           Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|-----------------------------------------------------------------------------:|--:|--------------:|--------------:|------------:|-------:|------------:|--------------:|---------:|---------------:|------------:|------------------------------:|
+|     `[01] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 8 |   733,068.560 |   454,144.151 | 453,488.291 | 61.86% | 357,055.285 | 1,327,233.061 |   29.661 | +/-379,185.944 |       0.00% |                baseline/noisy |
+| `[02] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 8 |   789,939.510 |   785,706.713 | 439,790.231 | 55.67% | 356,034.993 | 1,232,853.018 |   27.806 | +/-367,732.259 |       7.76% |            inconclusive/noisy |
+|     `[03] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 8 | 1,065,556.430 | 1,241,885.589 | 406,321.839 | 38.13% | 347,297.186 | 1,395,658.073 |   19.221 | +/-339,747.537 |      45.36% |            inconclusive/noisy |
+| `[04] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 8 | 1,094,843.117 | 1,337,709.394 | 458,311.896 | 41.86% | 336,817.689 | 1,389,584.900 |   20.262 | +/-383,219.219 |      49.35% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 8 | 22.77% | -5.20% | 84.84 pp | [-48.17%, 93.71%] | 2 / 6 / 0 | inconclusive |
-| `[03] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 8 | 93.17% | 14.99% | 135.39 pp | [-20.04%, 206.38%] | 5 / 3 / 0 | inconclusive |
-| `[04] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 8 | 87.13% | 7.55% | 127.18 pp | [-19.21%, 193.47%] | 5 / 3 / 0 | inconclusive |
+|                                                        Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |             95% CI | Positive / negative / zero |       Effect |
+|-----------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-------------------:|---------------------------:|-------------:|
+| `[02] f811cea = f811cea = perf: reuse locked height snapshots during repair` |     8 |          22.77% |            -5.20% |          84.84 pp |  [-48.17%, 93.71%] |                  2 / 6 / 0 | inconclusive |
+|     `[03] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` |     8 |          93.17% |            14.99% |         135.39 pp | [-20.04%, 206.38%] |                  5 / 3 / 0 | inconclusive |
+| `[04] f811cea = f811cea = perf: reuse locked height snapshots during repair` |     8 |          87.13% |             7.55% |         127.18 pp | [-19.21%, 193.47%] |                  5 / 3 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] 63757f2" [357055.285, 507269.122, 1260203.821, 1244649.689, 384372.632, 401019.18, 1327233.061, 382745.691]
     line "B [02] f811cea" [1184243.799, 376005.384, 1174084.77, 1232853.018, 397328.655, 386716.28, 1212249.178, 356034.993]
     line "C [03] 63757f2" [1395658.073, 347297.186, 1202722.121, 1333696.232, 1296793.602, 492585.121, 1174650.045, 1281049.056]
@@ -54,27 +54,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 12 | 342,105.647 | 304,184.876 | 93,848.264 | 27.43% | 232,995.987 | 523,419.398 | 18.593 | +/-59,628.744 | 0.00% | baseline/noisy |
-| `[02] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 12 | 335,701.667 | 346,059.479 | 126,132.062 | 37.57% | 155,757.067 | 526,448.237 | 20.678 | +/-80,141.029 | -1.87% | inconclusive/noisy |
-| `[03] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 12 | 409,566.698 | 413,408.126 | 92,048.599 | 22.47% | 223,506.312 | 524,199.875 | 15.534 | +/-58,485.284 | 19.72% | inconclusive/noisy |
-| `[04] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 12 | 401,323.682 | 401,732.059 | 95,560.111 | 23.81% | 261,151.017 | 529,021.703 | 15.794 | +/-60,716.407 | 17.31% | inconclusive/noisy |
+|                                                                       Commit |  n |  Mean ops/s |      Median |      StdDev |     CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|-----------------------------------------------------------------------------:|---:|------------:|------------:|------------:|-------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+|     `[01] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 12 | 342,105.647 | 304,184.876 |  93,848.264 | 27.43% | 232,995.987 | 523,419.398 |   18.593 | +/-59,628.744 |       0.00% |                baseline/noisy |
+| `[02] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 12 | 335,701.667 | 346,059.479 | 126,132.062 | 37.57% | 155,757.067 | 526,448.237 |   20.678 | +/-80,141.029 |      -1.87% |            inconclusive/noisy |
+|     `[03] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 12 | 409,566.698 | 413,408.126 |  92,048.599 | 22.47% | 223,506.312 | 524,199.875 |   15.534 | +/-58,485.284 |      19.72% |            inconclusive/noisy |
+| `[04] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 12 | 401,323.682 | 401,732.059 |  95,560.111 | 23.81% | 261,151.017 | 529,021.703 |   15.794 | +/-60,716.407 |      17.31% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 12 | -2.20% | -3.48% | 28.17 pp | [-20.11%, 15.70%] | 5 / 7 / 0 | inconclusive |
-| `[03] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` | 12 | 23.70% | 7.08% | 32.52 pp | [3.04%, 44.37%] | 9 / 3 / 0 | inconclusive |
-| `[04] f811cea = f811cea = perf: reuse locked height snapshots during repair` | 12 | 20.34% | 10.90% | 28.50 pp | [2.23%, 38.45%] | 10 / 2 / 0 | inconclusive |
+|                                                        Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|-----------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+| `[02] f811cea = f811cea = perf: reuse locked height snapshots during repair` |    12 |          -2.20% |            -3.48% |          28.17 pp | [-20.11%, 15.70%] |                  5 / 7 / 0 | inconclusive |
+|     `[03] 63757f2 = 63757f2 = fix: isolate benchmark build output per clone` |    12 |          23.70% |             7.08% |          32.52 pp |   [3.04%, 44.37%] |                  9 / 3 / 0 | inconclusive |
+| `[04] f811cea = f811cea = perf: reuse locked height snapshots during repair` |    12 |          20.34% |            10.90% |          28.50 pp |   [2.23%, 38.45%] |                 10 / 2 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] 63757f2" [357827.754, 340997.638, 281533.755, 232995.987, 403411.677, 304104.293, 272573.102, 523419.398, 514787.799, 272413.007, 304265.459, 296937.895]
     line "B [02] f811cea" [361838.701, 355106.19, 374861.742, 220042.595, 337012.768, 255519.213, 155757.067, 516046.602, 526448.237, 180589.729, 261851.065, 483346.093]
     line "C [03] 63757f2" [368352.614, 399566.955, 397422.5, 223506.312, 427249.296, 329188.089, 468365.337, 492925.063, 524199.875, 502784.07, 298668.067, 482572.199]

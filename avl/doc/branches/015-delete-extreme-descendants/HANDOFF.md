@@ -78,7 +78,7 @@ The following inventory is the comparison of the Task 5.2 project snapshot again
 - `src/test/java/com/conetex/structure/avl/test/AvlTreeDeleteSmallestDescendantTest.java`
 - `src/test/java/com/conetex/structure/avl/test/AvlTreeDeleteLargestDescendantTest.java`
 - `src/test/java/com/conetex/structure/avl/test/AvlTreeExtremeDeleteCursorHandoffTest.java`
-- `src/test/java/com/conetex/structure/avl/test/AvlTreeExtremeDeleteInterleavingsTest.java`
+- `src/test/java/com/conetex/structure/avl/test/AvlTreeExtremeDeleteinterleavingTest.java`
 - `src/test/java/com/conetex/structure/avl/test/AvlTreeExtremeDeleteStressTest.java`
 - `src/test/java/com/conetex/structure/avl/test/AvlTreeOptimisticTraversalRetirementTest.java`
 
@@ -112,7 +112,7 @@ The reported scope includes the existing project tests and the new branch test c
 - deletion-shaped repair and multi-rotation convergence;
 - smallest/largest sequential deletion and mirrored rotation cases;
 - both cursor-handoff lock-winner orders;
-- delete/insert, delete/rotation, same-receiver and opposite-end interleavings;
+- delete/insert, delete/rotation, same-receiver and opposite-end interleaving;
 - bounded seeded stress with insert, both deletion directions, and optimistic lookups;
 - optimistic find/insert recovery after retirement of the current candidate and recovery parent.
 
@@ -129,7 +129,7 @@ During implementation, production sources were compiled with `javac --release 18
 - The retired-cursor handoff is scoped to the extreme-descendant unlink shape and is not a general retirement/redirect protocol.
 - Optimistic tree-level lookups do not pin result lifetime. Direct `Node.find()` and live map iterators need external synchronization during structural mutation.
 - The repair reasoning assumes a valid AVL tree with correct stored heights at operation entry. The early-exit repair does not heal a tree that was already structurally or metadata-inconsistent.
-- The deterministic interleavings and bounded stress test cover the specified cases/schedules; they do not constitute a formal proof of every possible concurrent execution.
+- The deterministic interleaving and bounded stress test cover the specified cases/schedules; they do not constitute a formal proof of every possible concurrent execution.
 - `FOLLOWUP.md` remains the active working plan. Complete Task 5.4's final owner-gated compile/test and merge-readiness check before merging. Do not rename `FOLLOWUP.md` to `DONE.md` while follow-up work remains.
 
 ## 8. Review references

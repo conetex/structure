@@ -23,27 +23,27 @@ scenario=single-create operation=insert-or-replace threads=1 keyRange=48000000 p
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 781,350.277 | 682,415.679 | 330,638.686 | 42.32% | 440,476.108 | 1,298,235.251 | 23.342 | +/-276,464.783 | 0.00% | baseline/noisy |
-| `[02] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 8 | 788,932.612 | 643,309.630 | 266,336.878 | 33.76% | 599,996.719 | 1,243,598.857 | 21.920 | +/-222,698.584 | 0.97% | inconclusive/noisy |
-| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 910,006.582 | 746,524.348 | 268,197.546 | 29.47% | 666,981.935 | 1,261,368.915 | 18.848 | +/-224,254.389 | 16.47% | inconclusive/noisy |
-| `[04] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 8 | 755,137.606 | 702,985.860 | 224,617.383 | 29.75% | 578,764.879 | 1,289,013.099 | 22.355 | +/-187,814.671 | -3.35% | inconclusive/noisy |
+|                                                                                                        Commit | n |  Mean ops/s |      Median |      StdDev |     CV |         Min |           Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------------------------------:|--:|------------:|------------:|------------:|-------:|------------:|--------------:|---------:|---------------:|------------:|------------------------------:|
+| `[01] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 781,350.277 | 682,415.679 | 330,638.686 | 42.32% | 440,476.108 | 1,298,235.251 |   23.342 | +/-276,464.783 |       0.00% |                baseline/noisy |
+|                                    `[02] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 8 | 788,932.612 | 643,309.630 | 266,336.878 | 33.76% | 599,996.719 | 1,243,598.857 |   21.920 | +/-222,698.584 |       0.97% |            inconclusive/noisy |
+| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 910,006.582 | 746,524.348 | 268,197.546 | 29.47% | 666,981.935 | 1,261,368.915 |   18.848 | +/-224,254.389 |      16.47% |            inconclusive/noisy |
+|                                    `[04] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 8 | 755,137.606 | 702,985.860 | 224,617.383 | 29.75% | 578,764.879 | 1,289,013.099 |   22.355 | +/-187,814.671 |      -3.35% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 8 | 5.13% | 0.35% | 18.95 pp | [-10.72%, 20.97%] | 4 / 4 / 0 | inconclusive |
-| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 8 | 25.08% | 8.04% | 38.91 pp | [-7.46%, 57.62%] | 5 / 3 / 0 | inconclusive |
-| `[04] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 8 | 4.16% | 0.85% | 29.54 pp | [-20.53%, 28.86%] | 4 / 4 / 0 | inconclusive |
+|                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+|                                    `[02] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` |     8 |           5.13% |             0.35% |          18.95 pp | [-10.72%, 20.97%] |                  4 / 4 / 0 | inconclusive |
+| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` |     8 |          25.08% |             8.04% |          38.91 pp |  [-7.46%, 57.62%] |                  5 / 3 / 0 | inconclusive |
+|                                    `[04] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` |     8 |           4.16% |             0.85% |          29.54 pp | [-20.53%, 28.86%] |                  4 / 4 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] f811cea8ba317ab885a79bb05d69935019ed416d" [440476.108, 672881.943, 1298235.251, 691949.414, 701553.157, 530839.087, 617583.452, 1297283.806]
     line "B [02] 851ef6d" [634938.262, 738010.89, 1243598.857, 638710.431, 599996.719, 622352.35, 647908.829, 1185944.559]
     line "C [03] f811cea8ba317ab885a79bb05d69935019ed416d" [717610.812, 765847.476, 1261368.915, 707659.413, 666981.935, 727201.22, 1235686.617, 1197696.267]
@@ -54,27 +54,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 380,278.101 | 394,273.031 | 71,566.249 | 18.82% | 289,131.792 | 480,203.164 | 16.321 | +/-45,471.332 | 0.00% | baseline/noisy |
-| `[02] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 12 | 329,014.166 | 327,852.060 | 45,372.868 | 13.79% | 263,440.395 | 409,390.708 | 18.551 | +/-28,828.739 | -13.48% | relevant-regression/noisy |
-| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 348,373.523 | 324,419.313 | 66,875.190 | 19.20% | 270,727.332 | 493,789.596 | 17.732 | +/-42,490.755 | -8.39% | inconclusive/noisy |
-| `[04] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 12 | 369,838.861 | 326,960.990 | 93,162.104 | 25.19% | 192,098.078 | 490,107.899 | 17.370 | +/-59,192.776 | -2.75% | inconclusive/noisy |
+|                                                                                                        Commit |  n |  Mean ops/s |      Median |     StdDev |     CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|-------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 380,278.101 | 394,273.031 | 71,566.249 | 18.82% | 289,131.792 | 480,203.164 |   16.321 | +/-45,471.332 |       0.00% |                baseline/noisy |
+|                                    `[02] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 12 | 329,014.166 | 327,852.060 | 45,372.868 | 13.79% | 263,440.395 | 409,390.708 |   18.551 | +/-28,828.739 |     -13.48% |     relevant-regression/noisy |
+| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | 348,373.523 | 324,419.313 | 66,875.190 | 19.20% | 270,727.332 | 493,789.596 |   17.732 | +/-42,490.755 |      -8.39% |            inconclusive/noisy |
+|                                    `[04] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 12 | 369,838.861 | 326,960.990 | 93,162.104 | 25.19% | 192,098.078 | 490,107.899 |   17.370 | +/-59,192.776 |      -2.75% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 12 | -12.26% | -8.69% | 9.59 pp | [-18.35%, -6.16%] | 0 / 12 / 0 | relevant-regression |
-| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` | 12 | -4.89% | -0.88% | 28.60 pp | [-23.06%, 13.29%] | 6 / 6 / 0 | inconclusive |
-| `[04] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` | 12 | 0.68% | 2.02% | 32.34 pp | [-19.86%, 21.23%] | 8 / 4 / 0 | inconclusive |
+|                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |              Effect |
+|--------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|--------------------:|
+|                                    `[02] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` |    12 |         -12.26% |            -8.69% |           9.59 pp | [-18.35%, -6.16%] |                 0 / 12 / 0 | relevant-regression |
+| `[03] f811cea8ba317ab885a79bb05d69935019ed416d = f811cea = perf: reuse locked height snapshots during repair` |    12 |          -4.89% |            -0.88% |          28.60 pp | [-23.06%, 13.29%] |                  6 / 6 / 0 |        inconclusive |
+|                                    `[04] 851ef6d = 851ef6d = perf: reuse computed height in repair fast path` |    12 |           0.68% |             2.02% |          32.34 pp | [-19.86%, 21.23%] |                  8 / 4 / 0 |        inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] f811cea8ba317ab885a79bb05d69935019ed416d" [340981.41, 289131.792, 438264.871, 428877.929, 367956.386, 310132.284, 291459.29, 480203.164, 467301.358, 300568.783, 420589.676, 427870.274]
     line "B [02] 851ef6d" [324605.304, 263440.395, 377592.55, 409390.708, 320104.994, 288300.787, 276655.906, 334254.881, 334635.439, 296545.34, 331098.815, 391544.868]
     line "C [03] f811cea8ba317ab885a79bb05d69935019ed416d" [332139.386, 493789.596, 322289.588, 270727.332, 333567.961, 315773.703, 293891.886, 326549.038, 314465.518, 313507.247, 427741.86, 436039.163]

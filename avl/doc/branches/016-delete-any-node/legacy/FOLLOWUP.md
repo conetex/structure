@@ -146,20 +146,19 @@ bounded joins. It is included in the 12 focused tests and passed in Task 2.3.
 
 ### Phase 4 — Concurrency validation
 
-Historical planning note: [AGENT-PROMPT-TASK-4.1-4.3.md](legacy/AGENT-PROMPT-TASK-4.1-4.3.md)
-was created before the deterministic schedules were implemented and run. Its original approval
+Historical planning was created before the deterministic schedules were implemented and run. Its original approval
 boundary applied to the then-planned work; the current execution status is recorded in Phase 4
 and the dated implementation/validation update below.
 
 - [x] 4.1 Same-key, ancestor/descendant, and deep successor-path delete overlaps are implemented
-      and passed by the owner-approved `AvlTreePhase4ConcurrencyInterleavingsTest` class.
+  and passed by the owner-approved `AvlTreePhase4ConcurrencyInterleavingTest` class.
 - [x] 4.2 Implemented and passed outside-boundary insert/delete overlap (key 100 paused at 75)
       and RIGHT-rotation/delete overlap (target 30) in
-      `AvlTreePhase4ConcurrencyInterleavingsTest`.
+      `AvlTreePhase4ConcurrencyInterleavingTest`.
 - [x] 4.3 Implemented and passed lookup overlap for retiring target 20 and surviving deep-path
-      key 65 in `AvlTreePhase4ConcurrencyInterleavingsTest`.
-- [x] 4.4 `AvlTreeConcurrencyDeleteTest` executed by the owner: 127 tests, 0 failures, 0 errors,
-      0 skipped. This is class-level evidence, not a full Maven-suite run.
+  key 65 in `AvlTreePhase4ConcurrencyInterleavingTest`.
+- [x] 4.4 `AvlTreeConcurrencyDeleteStressTest` executed by the owner: 127 tests, 0 failures, 0 errors,
+  0 skipped. This is class-level evidence, not a full Maven-suite run.
 
 ### Phase 5 — Documentation and handoff
 
@@ -174,19 +173,19 @@ and the dated implementation/validation update below.
 ## Latest execution notes — Phase 4.1–4.3 deterministic test execution
 
 - Owner-approved command:
-  `mvn "-Dtest=AvlTreePhase4ConcurrencyInterleavingsTest" test`
+  `mvn "-Dtest=AvlTreePhase4ConcurrencyinterleavingTest" test`
 - Result: 6 tests, 0 failures, 0 errors, 0 skipped.
 - Covered schedules: ancestor/descendant delete overlap, deep successor-former-parent conflict,
   key-100 insert retry outside the known 55/60 boundary, RIGHT-rotation/delete overlap, target-key
   lookup overlap, and deep successor-path lookup overlap.
 - All schedules use latches or bounded locks/joins and strict post-quiescence key-set/AVL validation.
 - No production source changed. `mvn -DskipTests package` and `git diff --check` passed.
-- Task 4.4 was subsequently executed as part of the owner-reported `AvlTreeConcurrencyDeleteTest`
+- Task 4.4 was subsequently executed as part of the owner-reported `AvlTreeConcurrencyDeleteStressTest`
   run (127 tests, all passing); see the current validation update below.
 
 
 
-- Added `AvlTreePhase4ConcurrencyInterleavingsTest` with explicit latches, bounded joins, worker
+- Added `AvlTreePhase4ConcurrencyInterleavingTest` with explicit latches, bounded joins, worker
   throwable capture, strict quiescent key-set/AVL validation, and no sleep-based synchronization.
 - The class covers ancestor/descendant deletes, successor-former-parent conflicts, key-100 insert
   overlap outside the known 55/60 range boundary, RIGHT-rotation/delete overlap, target lookup
@@ -213,7 +212,7 @@ and the dated implementation/validation update below.
 - `mvn "-Dtest=AvlTreeDeleteAnyNodeContractTest,AvlTreeSuccessorRangeShrinkInterleavingTest" test`
   passed: 12 tests, zero failures/errors/skips.
 - `git diff --check` passed.
-- Historical note: `AvlTreeConcurrencyDeleteTest` was intentionally not run at this earlier
+- Historical note: `AvlTreeConcurrencyDeleteStressTest` was intentionally not run at this earlier
   checkpoint. The owner later ran the class successfully; see the current validation update below.
 - The full test suite was not run.
 
@@ -264,14 +263,12 @@ and the dated implementation/validation update below.
 - Existing historical ADR/HANDOFF references in the 015 documents show mechanical ADR-004 link
   updates; KI005 retains its historical content and now has a delimited 016 annotation. A complete
   local integrity audit is still required.
-- Added [AGENT-PROMPT-TASK-5.5.md](legacy/AGENT-PROMPT-TASK-5.5.md) for the final local diff, artifact,
-  historical-log, link, and worktree audit. No merge tag or merge was created.
 - Phase 5.5 remains open until that audit and owner disposition of the artifacts are complete.
 
 ## Test execution policy
 
 Task 2.3 and Task 2.3.1 executed only the owner-approved contract and successor-range classes.
-The full suite and `AvlTreeConcurrencyDeleteTest` stress scenario remain outside the approved scope.
+The full suite and `AvlTreeConcurrencyDeleteStressTest` stress scenario remain outside the approved scope.
 Compile checks are permitted after changes under `src/`; runtime stress requires separate approval.
 
 ## Current implementation and validation update — 2026-12-06

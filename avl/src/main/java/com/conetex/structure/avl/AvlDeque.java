@@ -34,8 +34,8 @@ public final class AvlDeque<E> extends AbstractCollection<E> implements Deque<E>
     private BigInteger lastSequence = BigInteger.ZERO;
     private boolean empty = true;
 
-    private static <E> E requireElement(E element) {
-        return Objects.requireNonNull(element, "null elements are not supported");
+    private static <E> void requireElement(E element) {
+        Objects.requireNonNull(element, "null elements are not supported");
     }
 
     private synchronized void insertAtFirst(E element) {

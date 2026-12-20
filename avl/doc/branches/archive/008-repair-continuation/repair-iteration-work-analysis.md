@@ -332,7 +332,7 @@ This looks potentially over-broad, but changing the marking boundary is risky:
 - descendant locking and validation may rely on the mutation window;
 - height writes versus topology writes have different visibility needs;
 - a helper may rotate after several nested checks;
-- moving mark-on later changes optimistic insertion interleavings.
+- moving mark-on later changes optimistic insertion interleaving.
 
 Do not optimize this until simpler candidates are exhausted.
 

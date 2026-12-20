@@ -23,27 +23,27 @@ scenario=single-create operation=insert-or-replace threads=1 keyRange=48000000 p
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 728,538.400 | 660,674.786 | 206,393.591 | 28.33% | 625,063.532 | 1,234,967.608 | 22.990 | +/-172,576.779 | 0.00% | baseline/noisy |
-| `[02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 8 | 720,607.424 | 648,730.104 | 240,124.342 | 33.32% | 576,051.525 | 1,306,337.477 | 23.601 | +/-200,780.874 | -1.09% | inconclusive/noisy |
-| `[03] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 759,540.393 | 662,598.813 | 256,481.066 | 33.77% | 585,108.740 | 1,346,631.227 | 22.589 | +/-214,457.610 | 4.26% | inconclusive/noisy |
-| `[04] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 8 | 666,949.284 | 640,119.853 | 104,455.434 | 15.66% | 532,190.247 | 851,789.954 | 24.489 | +/-87,340.805 | -8.45% | inconclusive/noisy |
+|                                                                                                        Commit | n |  Mean ops/s |      Median |      StdDev |     CV |         Min |           Max | Mean sec |         95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------------------------------:|--:|------------:|------------:|------------:|-------:|------------:|--------------:|---------:|---------------:|------------:|------------------------------:|
+|           `[01] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 728,538.400 | 660,674.786 | 206,393.591 | 28.33% | 625,063.532 | 1,234,967.608 |   22.990 | +/-172,576.779 |       0.00% |                baseline/noisy |
+| `[02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 8 | 720,607.424 | 648,730.104 | 240,124.342 | 33.32% | 576,051.525 | 1,306,337.477 |   23.601 | +/-200,780.874 |      -1.09% |            inconclusive/noisy |
+|           `[03] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 759,540.393 | 662,598.813 | 256,481.066 | 33.77% | 585,108.740 | 1,346,631.227 |   22.589 | +/-214,457.610 |       4.26% |            inconclusive/noisy |
+| `[04] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 8 | 666,949.284 | 640,119.853 | 104,455.434 | 15.66% | 532,190.247 |   851,789.954 |   24.489 |  +/-87,340.805 |      -8.45% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 8 | 3.60% | -2.04% | 40.14 pp | [-29.96%, 37.16%] | 2 / 6 / 0 | inconclusive |
-| `[03] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 8 | 9.90% | -4.49% | 45.75 pp | [-28.35%, 48.16%] | 3 / 5 / 0 | inconclusive |
-| `[04] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 8 | -5.22% | -2.58% | 18.81 pp | [-20.95%, 10.51%] | 2 / 6 / 0 | inconclusive |
+|                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |            95% CI | Positive / negative / zero |       Effect |
+|--------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|------------------:|---------------------------:|-------------:|
+| `[02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` |     8 |           3.60% |            -2.04% |          40.14 pp | [-29.96%, 37.16%] |                  2 / 6 / 0 | inconclusive |
+|           `[03] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` |     8 |           9.90% |            -4.49% |          45.75 pp | [-28.35%, 48.16%] |                  3 / 5 / 0 | inconclusive |
+| `[04] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` |     8 |          -5.22% |            -2.58% |          18.81 pp | [-20.95%, 10.51%] |                  2 / 6 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] d18efe063aa1210ce9119127db589d9310af9d03" [626587.261, 625063.532, 675255.74, 669147.439, 639741.061, 705342.429, 1234967.608, 652202.133]
     line "B [02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24" [576051.525, 646701.031, 595033.776, 1306337.477, 616944.652, 701709.366, 671322.391, 650759.176]
     line "C [03] d18efe063aa1210ce9119127db589d9310af9d03" [591927.812, 585108.74, 651949.549, 881401.573, 1346631.227, 737992.198, 673248.076, 608063.965]
@@ -54,27 +54,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 438,052.344 | 437,764.748 | 5,718.087 | 1.31% | 428,948.533 | 450,066.195 | 13.699 | +/-3,633.124 | 0.00% | baseline/usable |
-| `[02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 12 | 436,375.222 | 437,315.530 | 7,529.661 | 1.73% | 424,736.862 | 449,900.582 | 13.753 | +/-4,784.151 | -0.38% | equivalent/usable |
-| `[03] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 438,297.552 | 439,515.537 | 4,700.978 | 1.07% | 430,009.814 | 445,934.924 | 13.691 | +/-2,986.879 | 0.06% | equivalent/usable |
-| `[04] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 12 | 441,127.086 | 440,946.085 | 3,625.574 | 0.82% | 435,016.357 | 448,515.678 | 13.602 | +/-2,303.596 | 0.70% | equivalent/very-stable |
+|                                                                                                        Commit |  n |  Mean ops/s |      Median |    StdDev |    CV |         Min |         Max | Mean sec |       95% CI | vs baseline | Signal (effect/repeatability) |
+|--------------------------------------------------------------------------------------------------------------:|---:|------------:|------------:|----------:|------:|------------:|------------:|---------:|-------------:|------------:|------------------------------:|
+|           `[01] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 438,052.344 | 437,764.748 | 5,718.087 | 1.31% | 428,948.533 | 450,066.195 |   13.699 | +/-3,633.124 |       0.00% |               baseline/usable |
+| `[02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 12 | 436,375.222 | 437,315.530 | 7,529.661 | 1.73% | 424,736.862 | 449,900.582 |   13.753 | +/-4,784.151 |      -0.38% |             equivalent/usable |
+|           `[03] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 438,297.552 | 439,515.537 | 4,700.978 | 1.07% | 430,009.814 | 445,934.924 |   13.691 | +/-2,986.879 |       0.06% |             equivalent/usable |
+| `[04] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 12 | 441,127.086 | 440,946.085 | 3,625.574 | 0.82% | 435,016.357 | 448,515.678 |   13.602 | +/-2,303.596 |       0.70% |        equivalent/very-stable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 12 | -0.38% | -0.12% | 1.54 pp | [-1.35%, 0.60%] | 5 / 7 / 0 | equivalent |
-| `[03] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` | 12 | 0.07% | 0.02% | 1.67 pp | [-0.99%, 1.13%] | 6 / 6 / 0 | equivalent |
-| `[04] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` | 12 | 0.71% | 0.86% | 1.05 pp | [0.04%, 1.38%] | 9 / 3 / 0 | equivalent |
+|                                                                                         Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |     Effect |
+|--------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-----------:|
+| `[02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` |    12 |          -0.38% |            -0.12% |           1.54 pp | [-1.35%, 0.60%] |                  5 / 7 / 0 | equivalent |
+|           `[03] d18efe063aa1210ce9119127db589d9310af9d03 = d18efe0 = perf: skip duplicate parent repair scan` |    12 |           0.07% |             0.02% |           1.67 pp | [-0.99%, 1.13%] |                  6 / 6 / 0 | equivalent |
+| `[04] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24 = e6f8247 = perf: consolidate post-rebalance repair snapshots` |    12 |           0.71% |             0.86% |           1.05 pp |  [0.04%, 1.38%] |                  9 / 3 / 0 | equivalent |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] d18efe063aa1210ce9119127db589d9310af9d03" [450066.195, 432968.315, 437833.985, 440075.292, 437695.51, 433945.829, 442081.177, 428948.533, 444801.03, 438815.963, 435250.872, 434145.425]
     line "B [02] e6f824711d5aec6dfec5f3210cd43dd28fb6fc24" [449900.582, 437797.984, 444765.869, 441596.286, 438290.703, 424736.862, 439444.825, 427391.657, 426058.296, 435313.338, 434373.19, 436833.075]
     line "C [03] d18efe063aa1210ce9119127db589d9310af9d03" [445934.924, 442706.641, 441155.324, 440264.792, 438119.533, 441078.451, 430009.814, 440989.154, 433867.231, 438766.282, 432804.888, 433873.584]

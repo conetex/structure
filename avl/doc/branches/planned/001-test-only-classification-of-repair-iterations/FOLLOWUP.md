@@ -73,12 +73,12 @@ Relevant observation mechanisms likely include:
 
 For every existing hook, document:
 
-| Hook | Invocation point | Locks/monitors held | Available facts | Outcomes inferable |
-|---|---|---|---|---|
-| Child publication | after publishing a new child | determine from source | inserted node and parent | repair start |
-| Local rebalance completed | after one local iteration | determine from source | continuation/result fields | continue/stop, perhaps local work |
-| Rotation completed | after rotation | determine from source | rotation type/nodes | single/double rotation |
-| Continuation selected | after next cursor selection | iteration locks released | previous and next cursor | ascend/retry/descend/stop |
+| Hook                      | Invocation point             | Locks/monitors held      | Available facts            | Outcomes inferable                |
+|---------------------------|------------------------------|--------------------------|----------------------------|-----------------------------------|
+| Child publication         | after publishing a new child | determine from source    | inserted node and parent   | repair start                      |
+| Local rebalance completed | after one local iteration    | determine from source    | continuation/result fields | continue/stop, perhaps local work |
+| Rotation completed        | after rotation               | determine from source    | rotation type/nodes        | single/double rotation            |
+| Continuation selected     | after next cursor selection  | iteration locks released | previous and next cursor   | ascend/retry/descend/stop         |
 
 The table must be filled from the current source. Do not assume historical signatures are still current.
 
@@ -133,7 +133,7 @@ protected enum RepairIterationOutcome {
     STOP
 }
 
-protected void repairIterationCompleted(
+private void repairIterationCompleted(
         RepairIterationOutcome outcome) {
     // production no-op; temporary analysis extension point
 }
@@ -262,16 +262,16 @@ final invariant status
 
 Example table:
 
-| Outcome | Count | % of iterations | Per created node |
-|---|---:|---:|---:|
-| Fast-path ascend | | | |
-| Height-only repair | | | |
-| Single rotation | | | |
-| Double rotation | | | |
-| Descend invalid input | | | |
-| Retry current | | | |
-| Ascend after local work | | | |
-| Stop | | | |
+| Outcome                 | Count | % of iterations | Per created node |
+|-------------------------|------:|----------------:|-----------------:|
+| Fast-path ascend        |       |                 |                  |
+| Height-only repair      |       |                 |                  |
+| Single rotation         |       |                 |                  |
+| Double rotation         |       |                 |                  |
+| Descend invalid input   |       |                 |                  |
+| Retry current           |       |                 |                  |
+| Ascend after local work |       |                 |                  |
+| Stop                    |       |                 |                  |
 
 Also compare single-thread and parallel distributions. A large parallel-only increase in descend/retry work would be especially important.
 

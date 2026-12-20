@@ -12,7 +12,7 @@ The original complete-extraction-path proposal (Idea 4) was refined to acquire s
 
 - Before implementation, deep successor false negative, deep predecessor false negative and duplicate insertion with successor inward child all failed at their intended assertions (3/3).
 - After the prototype and test correction, all three regressions passed. Duplicate insertion diagnostics showed exactly one reachable original node with key 60, value updated to 61, and no BST-order violation.
-- Existing rotation/insertion interleavings: 26 tests passed; existing delete/delete repair interleavings: 1 passed.
+- Existing rotation/insertion interleaving: 26 tests passed; existing delete/delete repair interleaving: 1 passed.
 - New deterministic rotation-before-extraction test: passed. Two insertions changed the successor-side topology before path acquisition; deletion used the live topology.
 - New overlapping deep-delete test: passed. A competing deletion replaced the observed side root before the paused deletion resumed.
 - Temporary stable-lock-contention test: passed while instrumentation was installed; its test hooks were subsequently removed by reversing the instrumentation patch. This test is **not** part of the final retained test set.
@@ -23,7 +23,7 @@ These are selected runs, not one exhaustive suite execution or a proof of linear
 
 ## Independent review and limitations
 
-An independent source review (Model O) found no executable counterexample to the delayed sequential invalidation or overlapping path ownership in the examined code. It identified concrete hazards in temporary global test hooks (removed), and a general risk that a fatal exception during pointer writes can leave a partially completed transplant. It did not establish a complete proof for all rotations/repair interleavings, lock-order combinations, or root-restart progress. Do not present this review as a formal proof.
+An independent source review (Model O) found no executable counterexample to the delayed sequential invalidation or overlapping path ownership in the examined code. It identified concrete hazards in temporary global test hooks (removed), and a general risk that a fatal exception during pointer writes can leave a partially completed transplant. It did not establish a complete proof for all rotations/repair interleaving, lock-order combinations, or root-restart progress. Do not present this review as a formal proof.
 
 The separate suspected lost-update-on-detached-node issue is tracked as `../../KIs/KI011-concurrent-update-after-delete-may-be-lost.md`; it is not deterministically confirmed and must not be reported as a verified defect.
 

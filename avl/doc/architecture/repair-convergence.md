@@ -26,11 +26,11 @@ The decision compares the target's computed and stored height after publication.
 
 ### Responsibility transitions
 
-| Target | Meaning |
-|---|---|
-| `null` | obligation complete (local stop, or early stop at the first unchanged ancestor) |
-| same node | retry after concurrent relation/topology change |
-| live parent | ascend |
+| Target                      | Meaning                                                                           |
+|-----------------------------|-----------------------------------------------------------------------------------|
+| `null`                      | obligation complete (local stop, or early stop at the first unchanged ancestor)   |
+| same node                   | retry after concurrent relation/topology change                                   |
+| live parent                 | ascend                                                                            |
 | invalid child or grandchild | descend and repair an unsafe rotation input first (defers the current obligation) |
 
 ### Why repair sometimes moves downward
@@ -58,11 +58,11 @@ A locally balanced node with matching stored and computed height is **not by its
 
 Branch 011 closed the leaks. Repair now stops at a node that is consistent and unchanged only if all three **run conditions** hold:
 
-| Condition | Meaning | Prevents |
-|---|---|---|
-| changed | the run has already processed a non-`consistentUnchanged` iteration (height correction, rotation, or deferred prerequisite work) | stop at the seed or at an untouched start node |
-| ascended | the previous iteration ascended to this node | stop after a retry or after continuing to a new local root (L5) |
-| not deferred | no descent to an invalid rotation input and no retry after a rotation | losing the postponed `current` (L4) or the outer parent (L3) |
+| Condition    | Meaning                                                                                                                          | Prevents                                                        |
+|--------------|----------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
+| changed      | the run has already processed a non-`consistentUnchanged` iteration (height correction, rotation, or deferred prerequisite work) | stop at the seed or at an untouched start node                  |
+| ascended     | the previous iteration ascended to this node                                                                                     | stop after a retry or after continuing to a new local root (L5) |
+| not deferred | no descent to an invalid rotation input and no retry after a rotation                                                            | losing the postponed `current` (L4) or the outer parent (L3)    |
 
 - A deferred obligation makes the rest of the run behave as before: it continues to the root.
 - The conditions are three local booleans in `rebalanceRepairWithWriteLocksImpl`. No obligation stack is needed, because open obligations always lie on the cursor's ancestor path.
@@ -125,7 +125,7 @@ The direction-neutral argument proves reuse of the **repair algorithm**, not the
 4. Define the repair-cursor lifecycle for nodes that an overlapping extreme-descendant deletion retires. The restricted handoff protocol is described below; it does not establish a general retirement protocol for arbitrary-key deletion.
 5. Start from a valid, height-consistent tree. Early-exit repair is not a general healer for pre-existing corruption (KI006).
 
-Subject to these preconditions, the existing repair loop is reused for a deletion-induced downward height change **without disabling its conditional early exit and without introducing a delete-specific repair loop**. The extreme-descendant operation performs the documented cursor handoff when it retires a node that another repair may have selected. The project owner reported all existing and new tests green on 2026-12-06, including the corrected `AvlTreeOptimisticTraversalRetirementTest`. The focused evidence includes both cursor-handoff lock-winner orders, delete/insert and delete/rotation interleavings, same-receiver and opposite-end deletes, bounded stress with inserts/deletes/lookups, and optimistic find/insert recovery after retiring the current candidate and its immediate parent. Exact IDE command lines were not retained in the session. These tests cover the implemented operations and exercised schedules; they are not a proof of all possible executions or arbitrary-key deletion. KI005 remains open for general deletion and all behavior outside the explicitly implemented extreme-descendant scope.
+Subject to these preconditions, the existing repair loop is reused for a deletion-induced downward height change **without disabling its conditional early exit and without introducing a delete-specific repair loop**. The extreme-descendant operation performs the documented cursor handoff when it retires a node that another repair may have selected. The project owner reported all existing and new tests green on 2026-12-06, including the corrected `AvlTreeOptimisticTraversalRetirementTest`. The focused evidence includes both cursor-handoff lock-winner orders, delete/insert and delete/rotation interleaving, same-receiver and opposite-end deletes, bounded stress with inserts/deletes/lookups, and optimistic find/insert recovery after retiring the current candidate and its immediate parent. Exact IDE command lines were not retained in the session. These tests cover the implemented operations and exercised schedules; they are not a proof of all possible executions or arbitrary-key deletion. KI005 remains open for general deletion and all behavior outside the explicitly implemented extreme-descendant scope.
 
 #### Repair-cursor retirement and responsibility handoff
 
@@ -139,7 +139,7 @@ The shared repair driver releases its parent/current structure locks after each 
 
 In `repairLocalIteration`, a null `current.parent` is consequently an intentional terminal state for a retired cursor, not an impossible condition or a retry target. This local termination is safe only because the unlinker has taken over the live-tree obligation by starting repair at the former parent. It is not a generic rule that arbitrary callers may detach repair cursors without initiating that handoff. The arbitrary-key delete implementation has its own documented repair seeds, but its full overlap with already-running repair cursors remains part of the open concurrency validation.
 
-This handoff is scoped to extreme-descendant deletion: the candidate has no child on the selected extreme side and has at most one replacement child on the opposite side. It must not be generalized to two-child deletion without a separate proof. `AvlTreeExtremeDeleteCursorHandoffTest` specifies both lock-winner orders for a prepared pending-repair cursor. `AvlTreeExtremeDeleteInterleavingsTest` additionally covers delete-versus-insert, delete-versus-rotation, same-receiver deletes, opposite-end deletes, and optimistic tree-level lookup after candidate detachment. `AvlTreeExtremeDeleteStressTest` combines inserts, both deletion directions, and optimistic lookups under a bounded concurrent workload. The project owner reported all existing and new project tests green on 2026-12-06, including the corrected `AvlTreeOptimisticTraversalRetirementTest`. The focused evidence includes both cursor-handoff lock-winner orders, delete/insert and delete/rotation interleavings, same-receiver and opposite-end deletes, bounded stress with inserts/deletes/lookups, and optimistic find/insert recovery after retiring the current candidate and its immediate parent. Exact IDE command lines were not retained in the session. These tests cover the implemented operations and exercised schedules; they are not a proof of all possible executions or arbitrary-key deletion.
+This handoff is scoped to extreme-descendant deletion: the candidate has no child on the selected extreme side and has at most one replacement child on the opposite side. It must not be generalized to two-child deletion without a separate proof. `AvlTreeExtremeDeleteCursorHandoffTest` specifies both lock-winner orders for a prepared pending-repair cursor. `AvlTreeExtremeDeleteInterleavingTest` additionally covers delete-versus-insert, delete-versus-rotation, same-receiver deletes, opposite-end deletes, and optimistic tree-level lookup after candidate detachment. `AvlTreeExtremeDeleteStressTest` combines inserts, both deletion directions, and optimistic lookups under a bounded concurrent workload. The project owner reported all existing and new project tests green on 2026-12-06, including the corrected `AvlTreeOptimisticTraversalRetirementTest`. The focused evidence includes both cursor-handoff lock-winner orders, delete/insert and delete/rotation interleaving, same-receiver and opposite-end deletes, bounded stress with inserts/deletes/lookups, and optimistic find/insert recovery after retiring the current candidate and its immediate parent. Exact IDE command lines were not retained in the session. These tests cover the implemented operations and exercised schedules; they are not a proof of all possible executions or arbitrary-key deletion.
 
 Rationale and alternatives: [ADR003: early repair termination](../ADRs/ADR003-early-repair-termination.md). The bounded deletion decision and cursor-handoff protocol are recorded in [ADR-004](../ADRs/ADR004-extreme-descendant-deletion-shares-repair.md). Historical insert-only context remains in ADR003 and [KI005](../KIs/solved/KI005-concurrent-deletion-is-incomplete.md); the later annotations and ADR-004 clarify the restricted extreme-descendant applicability without rewriting those historical records.
 
@@ -149,11 +149,11 @@ The arbitrary-key primitive `AbstractTree.delete(K)` reuses this shared repair l
 introduce a deletion-specific repair algorithm. Its repair seed is the lowest live node whose
 child edge or subtree shape changed:
 
-| Delete case | Repair seed | Reason |
-|---|---|---|
-| Leaf or one-child target | target's former parent | its child edge was replaced |
-| Two children, successor deeper than target.right | successor's former parent | its left edge lost the successor |
-| Two children, successor is target.right | successor | the target, which was the successor's former parent, is retired |
+| Delete case                                      | Repair seed               | Reason                                                          |
+|--------------------------------------------------|---------------------------|-----------------------------------------------------------------|
+| Leaf or one-child target                         | target's former parent    | its child edge was replaced                                     |
+| Two children, successor deeper than target.right | successor's former parent | its left edge lost the successor                                |
+| Two children, successor is target.right          | successor                 | the target, which was the successor's former parent, is retired |
 
 The successor receives the target's stored height before mutation locks are released. Every
 mutation lock is released before the shared repair routine is invoked. Repair is invoked even when

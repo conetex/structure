@@ -25,27 +25,27 @@ scenario=single-create threads=1 keyRange=48000000 prefilled=false operations=60
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 1,399,593.844 | 1,406,695.607 | 27,367.443 | 1.96% | 1,344,750.003 | 1,430,452.576 | 11.436 | +/-22,883.391 | 0.00% | baseline/usable |
-| `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 1,348,722.072 | 1,354,904.461 | 23,433.253 | 1.74% | 1,296,992.017 | 1,372,317.571 | 11.866 | +/-19,593.803 | -3.63% | equivalent/usable |
-| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 1,404,279.248 | 1,399,569.792 | 17,425.385 | 1.24% | 1,385,986.703 | 1,431,095.613 | 11.395 | +/-14,570.302 | 0.33% | equivalent/usable |
-| `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 1,340,040.466 | 1,340,927.992 | 18,611.821 | 1.39% | 1,312,621.931 | 1,376,939.161 | 11.942 | +/-15,562.345 | -4.26% | inconclusive/usable |
+|                                                                                                       Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 1,399,593.844 | 1,406,695.607 | 27,367.443 | 1.96% | 1,344,750.003 | 1,430,452.576 |   11.436 | +/-22,883.391 |       0.00% |               baseline/usable |
+|                                                        `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 1,348,722.072 | 1,354,904.461 | 23,433.253 | 1.74% | 1,296,992.017 | 1,372,317.571 |   11.866 | +/-19,593.803 |      -3.63% |             equivalent/usable |
+| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 1,404,279.248 | 1,399,569.792 | 17,425.385 | 1.24% | 1,385,986.703 | 1,431,095.613 |   11.395 | +/-14,570.302 |       0.33% |             equivalent/usable |
+|                                                        `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 1,340,040.466 | 1,340,927.992 | 18,611.821 | 1.39% | 1,312,621.931 | 1,376,939.161 |   11.942 | +/-15,562.345 |      -4.26% |           inconclusive/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | -3.62% | -3.52% | 1.29 pp | [-4.70%, -2.55%] | 0 / 8 / 0 | equivalent |
-| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 0.37% | 0.93% | 2.22 pp | [-1.49%, 2.22%] | 5 / 3 / 0 | equivalent |
-| `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | -4.23% | -3.88% | 2.18 pp | [-6.04%, -2.41%] | 0 / 8 / 0 | inconclusive |
+|                                                                                        Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |       Effect |
+|-------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-------------:|
+|                                                        `[02] HEAD = c95cd45 = refactor: added nodeValueLock` |     8 |          -3.62% |            -3.52% |           1.29 pp | [-4.70%, -2.55%] |                  0 / 8 / 0 |   equivalent |
+| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` |     8 |           0.37% |             0.93% |           2.22 pp |  [-1.49%, 2.22%] |                  5 / 3 / 0 |   equivalent |
+|                                                        `[04] HEAD = c95cd45 = refactor: added nodeValueLock` |     8 |          -4.23% |            -3.88% |           2.18 pp | [-6.04%, -2.41%] |                  0 / 8 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781" [1409130.176, 1422193.172, 1344750.003, 1430452.576, 1414544.302, 1380698.566, 1404261.037, 1390720.922]
     line "B [02] HEAD" [1364709.716, 1347886.361, 1296992.017, 1372317.571, 1337240.784, 1354660.35, 1355148.572, 1360821.207]
     line "C [03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781" [1431095.613, 1385986.703, 1390944.795, 1386708.35, 1423770.12, 1397395.852, 1401743.731, 1416588.82]
@@ -54,29 +54,29 @@ xychart-beta
 
 ## parallel-update
 
-Scenario: [parallel-update.properties](../scenarios/parallel-update.properties)
+Scenario: [parallel-update.properties](../../../../../benchmark-commits/scenarios/parallel-atomic-update.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 12,152,966.073 | 12,188,578.230 | 259,027.917 | 2.13% | 11,793,568.039 | 12,513,163.751 | 2.634 | +/-216,587.169 | 0.00% | baseline/usable |
-| `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 13,993,011.378 | 14,057,220.537 | 199,884.276 | 1.43% | 13,568,052.156 | 14,160,347.790 | 2.287 | +/-167,133.990 | 15.14% | relevant-improvement/usable |
-| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 12,204,855.277 | 12,249,720.107 | 294,917.652 | 2.42% | 11,740,377.838 | 12,654,685.732 | 2.623 | +/-246,596.506 | 0.43% | equivalent/usable |
-| `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 13,946,186.932 | 13,925,930.207 | 138,400.143 | 0.99% | 13,735,691.809 | 14,163,028.951 | 2.295 | +/-115,723.801 | 14.76% | relevant-improvement/very-stable |
+|                                                                                                       Commit | n |     Mean ops/s |         Median |      StdDev |    CV |            Min |            Max | Mean sec |         95% CI | vs baseline |    Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------------------------------------:|--:|---------------:|---------------:|------------:|------:|---------------:|---------------:|---------:|---------------:|------------:|---------------------------------:|
+| `[01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 12,152,966.073 | 12,188,578.230 | 259,027.917 | 2.13% | 11,793,568.039 | 12,513,163.751 |    2.634 | +/-216,587.169 |       0.00% |                  baseline/usable |
+|                                                        `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 13,993,011.378 | 14,057,220.537 | 199,884.276 | 1.43% | 13,568,052.156 | 14,160,347.790 |    2.287 | +/-167,133.990 |      15.14% |      relevant-improvement/usable |
+| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 12,204,855.277 | 12,249,720.107 | 294,917.652 | 2.42% | 11,740,377.838 | 12,654,685.732 |    2.623 | +/-246,596.506 |       0.43% |                equivalent/usable |
+|                                                        `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 13,946,186.932 | 13,925,930.207 | 138,400.143 | 0.99% | 13,735,691.809 | 14,163,028.951 |    2.295 | +/-115,723.801 |      14.76% | relevant-improvement/very-stable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 15.17% | 14.96% | 2.27 pp | [13.27%, 17.07%] | 8 / 0 / 0 | relevant-improvement |
-| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 8 | 0.49% | 0.49% | 4.06 pp | [-2.90%, 3.88%] | 5 / 3 / 0 | equivalent |
-| `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 8 | 14.80% | 14.95% | 2.41 pp | [12.78%, 16.81%] | 8 / 0 / 0 | relevant-improvement |
+|                                                                                        Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |               Effect |
+|-------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|---------------------:|
+|                                                        `[02] HEAD = c95cd45 = refactor: added nodeValueLock` |     8 |          15.17% |            14.96% |           2.27 pp | [13.27%, 17.07%] |                  8 / 0 / 0 | relevant-improvement |
+| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` |     8 |           0.49% |             0.49% |           4.06 pp |  [-2.90%, 3.88%] |                  5 / 3 / 0 |           equivalent |
+|                                                        `[04] HEAD = c95cd45 = refactor: added nodeValueLock` |     8 |          14.80% |            14.95% |           2.41 pp | [12.78%, 16.81%] |                  8 / 0 / 0 | relevant-improvement |
 
 
 ```mermaid
 xychart-beta
     title "parallel-update measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781" [12180358.373, 12513163.751, 11793568.039, 12196798.086, 12300073.363, 12408433.997, 11850241.979, 11981090.993]
     line "B [02] HEAD" [14160347.79, 14028871.938, 13568052.156, 13828295.262, 14128999.086, 14079880.265, 14115083.718, 14034560.808]
     line "C [03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781" [12006982.511, 11740377.838, 12245819.368, 12253620.845, 11951823.097, 12473053.328, 12654685.732, 12312479.499]
@@ -87,27 +87,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 12 | 402,794.544 | 406,081.695 | 11,234.210 | 2.79% | 385,993.825 | 419,102.157 | 14.907 | +/-7,137.925 | 0.00% | baseline/usable |
-| `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 12 | 395,684.480 | 400,341.517 | 11,894.460 | 3.01% | 369,757.648 | 406,882.433 | 15.177 | +/-7,557.431 | -1.77% | equivalent/noisy |
-| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 12 | 401,873.442 | 407,005.778 | 15,754.792 | 3.92% | 367,450.079 | 418,742.612 | 14.952 | +/-10,010.185 | -0.23% | equivalent/noisy |
-| `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 12 | 394,357.658 | 402,067.555 | 15,454.620 | 3.92% | 361,374.277 | 407,212.908 | 15.237 | +/-9,819.464 | -2.09% | equivalent/noisy |
+|                                                                                                       Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 12 | 402,794.544 | 406,081.695 | 11,234.210 | 2.79% | 385,993.825 | 419,102.157 |   14.907 |  +/-7,137.925 |       0.00% |               baseline/usable |
+|                                                        `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 12 | 395,684.480 | 400,341.517 | 11,894.460 | 3.01% | 369,757.648 | 406,882.433 |   15.177 |  +/-7,557.431 |      -1.77% |              equivalent/noisy |
+| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 12 | 401,873.442 | 407,005.778 | 15,754.792 | 3.92% | 367,450.079 | 418,742.612 |   14.952 | +/-10,010.185 |      -0.23% |              equivalent/noisy |
+|                                                        `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 12 | 394,357.658 | 402,067.555 | 15,454.620 | 3.92% | 361,374.277 | 407,212.908 |   15.237 |  +/-9,819.464 |      -2.09% |              equivalent/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] HEAD = c95cd45 = refactor: added nodeValueLock` | 12 | -1.76% | -2.05% | 1.53 pp | [-2.73%, -0.79%] | 2 / 10 / 0 | equivalent |
-| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` | 12 | -0.20% | 0.70% | 3.69 pp | [-2.54%, 2.14%] | 7 / 5 / 0 | equivalent |
-| `[04] HEAD = c95cd45 = refactor: added nodeValueLock` | 12 | -2.07% | -1.37% | 3.53 pp | [-4.32%, 0.17%] | 1 / 11 / 0 | equivalent |
+|                                                                                        Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |     Effect |
+|-------------------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-----------:|
+|                                                        `[02] HEAD = c95cd45 = refactor: added nodeValueLock` |    12 |          -1.76% |            -2.05% |           1.53 pp | [-2.73%, -0.79%] |                 2 / 10 / 0 | equivalent |
+| `[03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781 = b6b5458 = refactor: remove unused per-node atomic counters` |    12 |          -0.20% |             0.70% |           3.69 pp |  [-2.54%, 2.14%] |                  7 / 5 / 0 | equivalent |
+|                                                        `[04] HEAD = c95cd45 = refactor: added nodeValueLock` |    12 |          -2.07% |            -1.37% |           3.53 pp |  [-4.32%, 0.17%] |                 1 / 11 / 0 | equivalent |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] b6b54582ff3898ddaef1c5ae1a3769be1c71a781" [410146.937, 412561.97, 406262.149, 404960.652, 408000.357, 405901.241, 386443.702, 385993.825, 386477.749, 396722.572, 410961.218, 419102.157]
     line "B [02] HEAD" [396934.402, 403087.004, 400531.369, 402483.851, 399024.775, 406459.016, 382933.68, 378630.477, 369757.648, 401337.444, 400151.665, 406882.433]
     line "C [03] b6b54582ff3898ddaef1c5ae1a3769be1c71a781" [407205.305, 403052.223, 412574.35, 410572.387, 414664.677, 367450.079, 383303.673, 386080.106, 395424.827, 418742.612, 416604.81, 406806.251]

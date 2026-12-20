@@ -285,7 +285,7 @@ try {
         $classpath = (Join-Path $dir 'avl/target/test-classes') + [IO.Path]::PathSeparator + (Join-Path $dir 'avl/target/classes')
         foreach ($scenario in $scenarioItems) {
             $profile = Join-Path $scenarioDir ($scenario.Name + '.properties')
-            $preflight = @(& java "-Dbenchmark.scenarios=$profile" "-Dbenchmark.measurementIterations=1" -cp $classpath com.conetex.structure.avl.benchmark.AvlTreeCommitsPerformanceComparator)
+            $preflight = @(& java "-Dbenchmark.scenarios=$profile" "-Dbenchmark.measurementIterations=1" -cp $classpath com.conetex.structure.avl.benchmark.AvlTreeCommitsPerformanceComparatorTest)
             if ($LASTEXITCODE) { throw "Scenario preflight failed for '$c' / '$($scenario.Name)'." }
             $records = @($preflight | Where-Object { $_ -like 'BENCHMARK_CONFIG *' })
             if ($records.Count -ne 1) { throw "Expected one preflight record for '$c' / '$($scenario.Name)'." }

@@ -23,27 +23,27 @@ scenario=parallel-create operation=insert-or-replace threads=16 keyRange=4800000
 
 Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenarios/parallel-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 8 | 2,220,121.388 | 2,226,804.159 | 54,052.921 | 2.43% | 2,120,305.891 | 2,280,282.262 | 7.211 | +/-45,196.554 | 0.00% | baseline/usable |
-| `[02] a13c4ad = a13c4ad = perf: mark parent and current only inside rotation branches (V3)` | 8 | 2,229,868.187 | 2,240,555.434 | 56,567.922 | 2.54% | 2,149,724.033 | 2,303,304.822 | 7.179 | +/-47,299.481 | 0.44% | equivalent/usable |
-| `[03] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | 2,208,229.467 | 2,210,580.085 | 35,890.476 | 1.63% | 2,156,324.438 | 2,256,693.657 | 7.247 | +/-30,009.956 | -0.54% | equivalent/usable |
-| `[04] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 8 | 2,223,750.608 | 2,231,831.235 | 38,936.708 | 1.75% | 2,149,972.833 | 2,280,884.318 | 7.197 | +/-32,557.075 | 0.16% | equivalent/usable |
+|                                                                                           Commit | n |    Mean ops/s |        Median |     StdDev |    CV |           Min |           Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------------------------:|--:|--------------:|--------------:|-----------:|------:|--------------:|--------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 8 | 2,220,121.388 | 2,226,804.159 | 54,052.921 | 2.43% | 2,120,305.891 | 2,280,282.262 |    7.211 | +/-45,196.554 |       0.00% |               baseline/usable |
+|      `[02] a13c4ad = a13c4ad = perf: mark parent and current only inside rotation branches (V3)` | 8 | 2,229,868.187 | 2,240,555.434 | 56,567.922 | 2.54% | 2,149,724.033 | 2,303,304.822 |    7.179 | +/-47,299.481 |       0.44% |             equivalent/usable |
+|            `[03] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | 2,208,229.467 | 2,210,580.085 | 35,890.476 | 1.63% | 2,156,324.438 | 2,256,693.657 |    7.247 | +/-30,009.956 |      -0.54% |             equivalent/usable |
+| `[04] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 8 | 2,223,750.608 | 2,231,831.235 | 38,936.708 | 1.75% | 2,149,972.833 | 2,280,884.318 |    7.197 | +/-32,557.075 |       0.16% |             equivalent/usable |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] a13c4ad = a13c4ad = perf: mark parent and current only inside rotation branches (V3)` | 8 | 0.48% | 0.84% | 3.02 pp | [-2.05%, 3.00%] | 5 / 3 / 0 | equivalent |
-| `[03] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 8 | -0.49% | -0.59% | 2.46 pp | [-2.55%, 1.56%] | 3 / 5 / 0 | equivalent |
-| `[04] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 8 | 0.23% | 0.41% | 3.56 pp | [-2.74%, 3.21%] | 4 / 4 / 0 | equivalent |
+|                                                                            Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |          95% CI | Positive / negative / zero |     Effect |
+|-------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|----------------:|---------------------------:|-----------:|
+|      `[02] a13c4ad = a13c4ad = perf: mark parent and current only inside rotation branches (V3)` |     8 |           0.48% |             0.84% |           3.02 pp | [-2.05%, 3.00%] |                  5 / 3 / 0 | equivalent |
+|            `[03] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` |     8 |          -0.49% |            -0.59% |           2.46 pp | [-2.55%, 1.56%] |                  3 / 5 / 0 | equivalent |
+| `[04] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` |     8 |           0.23% |             0.41% |           3.56 pp | [-2.74%, 3.21%] |                  4 / 4 / 0 | equivalent |
 
 
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8"]
-    y-axis "ops/s"
+    
     line "A [01] d806fa0" [2266248.442, 2241245.918, 2259776.794, 2212362.399, 2169242.629, 2280282.262, 2120305.891, 2211506.765]
     line "B [02] a13c4ad" [2281622.294, 2303304.822, 2169947.258, 2149724.033, 2271187.93, 2247337.025, 2182048.289, 2233773.842]
     line "C [03] ba6896d" [2229524.037, 2156324.438, 2191622.365, 2244420.759, 2166090.308, 2256693.657, 2201973.395, 2219186.775]
@@ -54,27 +54,27 @@ xychart-beta
 
 Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/single-create.properties)
 
-| Commit | n | Mean ops/s | Median | StdDev | CV | Min | Max | Mean sec | 95% CI | vs baseline | Signal (effect/repeatability) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[01] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 12 | 617,647.874 | 641,935.319 | 61,225.848 | 9.91% | 476,102.004 | 675,369.288 | 9.816 | +/-38,901.310 | 0.00% | baseline/noisy |
-| `[02] a13c4ad = a13c4ad = perf: mark parent and current only inside rotation branches (V3)` | 12 | 649,437.823 | 659,124.857 | 30,220.368 | 4.65% | 596,531.824 | 682,530.247 | 9.258 | +/-19,201.235 | 5.15% | inconclusive/noisy |
-| `[03] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | 637,301.413 | 647,804.452 | 29,598.782 | 4.64% | 586,963.752 | 668,580.054 | 9.434 | +/-18,806.296 | 3.18% | inconclusive/noisy |
-| `[04] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 12 | 638,503.544 | 646,475.335 | 29,068.966 | 4.55% | 587,150.436 | 670,523.690 | 9.416 | +/-18,469.665 | 3.38% | inconclusive/noisy |
+|                                                                                           Commit |  n |  Mean ops/s |      Median |     StdDev |    CV |         Min |         Max | Mean sec |        95% CI | vs baseline | Signal (effect/repeatability) |
+|-------------------------------------------------------------------------------------------------:|---:|------------:|------------:|-----------:|------:|------------:|------------:|---------:|--------------:|------------:|------------------------------:|
+| `[01] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 12 | 617,647.874 | 641,935.319 | 61,225.848 | 9.91% | 476,102.004 | 675,369.288 |    9.816 | +/-38,901.310 |       0.00% |                baseline/noisy |
+|      `[02] a13c4ad = a13c4ad = perf: mark parent and current only inside rotation branches (V3)` | 12 | 649,437.823 | 659,124.857 | 30,220.368 | 4.65% | 596,531.824 | 682,530.247 |    9.258 | +/-19,201.235 |       5.15% |            inconclusive/noisy |
+|            `[03] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | 637,301.413 | 647,804.452 | 29,598.782 | 4.64% | 586,963.752 | 668,580.054 |    9.434 | +/-18,806.296 |       3.18% |            inconclusive/noisy |
+| `[04] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 12 | 638,503.544 | 646,475.335 | 29,068.966 | 4.55% | 587,150.436 | 670,523.690 |    9.416 | +/-18,469.665 |       3.38% |            inconclusive/noisy |
 
 ### paired analysis
 
-| Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev | 95% CI | Positive / negative / zero | Effect |
-|---:|---:|---:|---:|---:|---:|---:|---:|
-| `[02] a13c4ad = a13c4ad = perf: mark parent and current only inside rotation branches (V3)` | 12 | 6.08% | 2.05% | 11.80 pp | [-1.42%, 13.58%] | 11 / 1 / 0 | inconclusive |
-| `[03] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` | 12 | 4.06% | 0.37% | 11.11 pp | [-3.00%, 11.12%] | 7 / 5 / 0 | inconclusive |
-| `[04] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` | 12 | 4.26% | 0.45% | 11.05 pp | [-2.77%, 11.28%] | 6 / 6 / 0 | inconclusive |
+|                                                                            Candidate vs baseline | pairs | Mean pair delta | Median pair delta | Pair delta StdDev |           95% CI | Positive / negative / zero |       Effect |
+|-------------------------------------------------------------------------------------------------:|------:|----------------:|------------------:|------------------:|-----------------:|---------------------------:|-------------:|
+|      `[02] a13c4ad = a13c4ad = perf: mark parent and current only inside rotation branches (V3)` |    12 |           6.08% |             2.05% |          11.80 pp | [-1.42%, 13.58%] |                 11 / 1 / 0 | inconclusive |
+|            `[03] ba6896d = ba6896d = perf: publish children under version-silent ownership (V1)` |    12 |           4.06% |             0.37% |          11.11 pp | [-3.00%, 11.12%] |                  7 / 5 / 0 | inconclusive |
+| `[04] d806fa0 = d806fa0 = perf: lock repair set version-silently, mark only rotation nodes (V2)` |    12 |           4.26% |             0.45% |          11.05 pp | [-2.77%, 11.28%] |                  6 / 6 / 0 | inconclusive |
 
 
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
     x-axis "round" ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-    y-axis "ops/s"
+    
     line "A [01] d806fa0" [584615.464, 597633.687, 526892.894, 476102.004, 655533.171, 675369.288, 666110.664, 657183.631, 653263.763, 646187.499, 637683.139, 635199.289]
     line "B [02] a13c4ad" [606417.798, 604460.52, 596531.824, 674656.58, 682530.247, 660054.011, 681060.85, 661968.485, 665285.829, 658195.703, 646608.177, 655483.85]
     line "C [03] ba6896d" [593377.826, 586963.752, 594857.622, 650696.972, 656283.525, 663839.705, 660958.49, 629123.683, 668580.054, 644911.931, 658789.737, 639233.663]

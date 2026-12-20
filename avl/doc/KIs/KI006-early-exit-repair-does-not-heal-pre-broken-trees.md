@@ -21,6 +21,6 @@ Current users:
 - `repairContinuesCorrectlyAfterForeignRotationChangesAncestorPath`
 - `secondInsertRepairsAndRotatesAbovePausedFirstInsert`
 
-`AvlTreeConcurrencyRotationAnalyse` (not part of the default suite) heals `skipRepair` trees but does not use the switch yet.
+`AvlTreeConcurrencyRotationAnalyseTest` (not part of the default suite) heals `skipRepair` trees but does not use the switch yet.
 
 **References:** [ADR-early-repair-termination.md](../ADRs/ADR003-early-repair-termination.md), [KI003](solved/KI003-local-stability-is-not-repair-termination-proof.md).

@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * End-to-end sequential tests for {@link AvlTree.Node#deleteLargestDescendant()}.
  *
- * <p>These tests invoke the production largest-deletion operation. They verify the unlink,
+ * <p>These tests invoke the production largest-deletion operation. They verify the unlinking,
  * shared repair, detached-node contract, parent reciprocity, recursively computed heights,
  * AVL balance, surviving node identity, and even structural versions after the operation
  * returns. The fixtures are the structural mirrors of the smallest-deletion fixtures where
@@ -174,7 +174,7 @@ class AvlTreeDeleteLargestDescendantTest {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
 
-        // Structural mirror of the single-LEFT smallest-deletion fixture (key' = 100 - key).
+        // Structural mirror of the single-LEFT smallest-deletion fixture (key = 100 - key).
         InstrumentedAvlTreeSupport.TestNode<Integer, String> fiftyFive = leaf(55);
         InstrumentedAvlTreeSupport.TestNode<Integer, String> sixtyFive = leaf(65);
         InstrumentedAvlTreeSupport.TestNode<Integer, String> sixty =

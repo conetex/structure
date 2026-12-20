@@ -14,12 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.conetex.structure.avl.AvlTreePrinter.printNodes;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Deterministic regression test for the key-range shrink caused by moving a deep in-order
@@ -75,43 +70,37 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
         }
     }
 
-    /** Query key may pause exactly once while comparing against the selected old-spine node. */
-    private static final class GateKey implements Comparable<GateKey> {
-        private final int value;
-        private final CompareGate gate;
-
-        private GateKey(int value) {
-            this(value, null);
-        }
-
-        private GateKey(int value, CompareGate gate) {
-            this.value = value;
-            this.gate = gate;
-        }
-
-        @Override
-        public int compareTo(GateKey other) {
-            if (gate != null && value == 55) {
-                gate.beforeCompare(other.value);
+    /**
+     * Query key may pause exactly once while comparing against the selected old-spine node.
+     */
+        private record GateKey(int value, CompareGate gate) implements Comparable<GateKey> {
+            private GateKey(int value) {
+                this(value, null);
             }
-            return Integer.compare(value, other.value);
-        }
 
         @Override
-        public boolean equals(Object other) {
-            return other instanceof GateKey && value == ((GateKey) other).value;
-        }
+            public int compareTo(GateKey other) {
+                if (gate != null && value == 55) {
+                    gate.beforeCompare(other.value);
+                }
+                return Integer.compare(value, other.value);
+            }
 
-        @Override
-        public int hashCode() {
-            return Integer.hashCode(value);
-        }
+            @Override
+            public boolean equals(Object other) {
+                return other instanceof GateKey && value == ((GateKey) other).value;
+            }
 
-        @Override
-        public String toString() {
-            return Integer.toString(value);
+            @Override
+            public int hashCode() {
+                return Integer.hashCode(value);
+            }
+
+            @Override
+            public String toString() {
+                return Integer.toString(value);
+            }
         }
-    }
 
     private static int height(AvlTree.Node<GateKey, String> node) {
         return node == null ? 0 : node.height;
@@ -145,6 +134,7 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
 
         // For the 31-node balanced right subtree: 75 -> 67 -> 63 -> 61 -> 60.
         // Node 61 is the former parent P of successor S=60.
+        assertNotNull(right);
         assertEquals(75, right.key.value);
         assertEquals(67, right.left.key.value);
         assertEquals(63, right.left.left.key.value);
@@ -159,12 +149,8 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
             AvlTree.Node<GateKey, String> descendant) {
         AvlTree.Node<GateKey, String> childBelowAncestor = descendant;
         while (childBelowAncestor.parent != ancestor) {
-            assertTrue(childBelowAncestor.parent instanceof AvlTree.Node<?, ?>,
-                    "inserted node must remain below the promoted successor");
-            @SuppressWarnings("unchecked")
-            AvlTree.Node<GateKey, String> parent =
-                    (AvlTree.Node<GateKey, String>) childBelowAncestor.parent;
-            childBelowAncestor = parent;
+            assertInstanceOf(AvlTree.Node.class, childBelowAncestor.parent, "inserted node must remain below the promoted successor");
+            childBelowAncestor = (AvlTree.Node<GateKey, String>) childBelowAncestor.parent;
         }
         assertSame(ancestor.left, childBelowAncestor,
                 "key 55 must be in successor 60's left subtree after the transplant");
@@ -194,16 +180,16 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
             }
         }, "stale-insert-55");
 
-        System.out.println("====================== start " + node61.value().toString() + " - " + node61.structureVersion + " " + node61.rangeShrinkGeneration);
+        System.out.println("====================== start " + node61.value() + " - " + node61.structureVersion + " " + node61.rangeShrinkGeneration);
         System.out.println(printNodes(
                 map.getRoot(),
                 12,
                 "",
                 "A",
-                n -> String.valueOf(n.key) + "|" + n.height));
+                n -> n.key + "|" + n.height));
 
         inserter.start();
-        AvlTree.Node<GateKey, String> removed = null;
+        AvlTree.Node<GateKey, String> removed;
         List<Integer> comparisons;
         try {
             assertTrue(gate.awaitEntered(),
@@ -215,7 +201,7 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
                     12,
                     "",
                     "A",
-                    n -> String.valueOf(n.key) + "|" + n.height));
+                    n -> n.key + "|" + n.height));
 
             removed = map.delete(new GateKey(50));
             assertSame(target, removed);
@@ -229,7 +215,7 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
                     12,
                     "",
                     "A",
-                    n -> String.valueOf(n.key) + "|" + n.height));
+                    n -> n.key + "|" + n.height));
 
 
         } finally {
@@ -245,7 +231,7 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
                 12,
                 "",
                 "A",
-                n -> String.valueOf(n.key) + "|" + n.height));
+                n -> n.key + "|" + n.height));
 
 
         assertNull(insertionFailure.get(), "insert worker must not fail");

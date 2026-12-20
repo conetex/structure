@@ -88,11 +88,11 @@ relations remain protected by the ordinary I2 version and reciprocal-edge checks
 
 After all mutation locks are released, invoke the existing shared repair convergence routine:
 
-| Delete case | Repair seed |
-|---|---|
-| Leaf or one child | Target's former parent G |
+| Delete case                    | Repair seed                 |
+|--------------------------------|-----------------------------|
+| Leaf or one child              | Target's former parent G    |
 | Two children, deeper successor | Successor's former parent P |
-| Two children, direct successor | Successor S |
+| Two children, direct successor | Successor S                 |
 
 Repair must be invoked even if the seed's stored height is numerically unchanged, because its
 balance may have become invalid. Do not introduce a delete-specific repair loop or assume that the

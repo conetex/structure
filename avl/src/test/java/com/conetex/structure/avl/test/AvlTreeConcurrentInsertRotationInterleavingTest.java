@@ -16,12 +16,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.conetex.structure.avl.AvlTreePrinter.printNodes;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Deterministic insert/rotation interleaving tests:.
@@ -139,7 +134,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                     }
                 });
 
-        System.out.println("===========================================");
         printNode("before repair arriving from the left child:", map.rootSentinel.right);
 
         InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(repairStart);
@@ -295,7 +289,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                 "test setup does not provide an invalid inner grandchild");
 
         AtomicInteger rightLeftRotationsThroughInvalidPivot = new AtomicInteger();
-        AtomicInteger rotatedDownLeftUnbalanced = new AtomicInteger();
 
         InstrumentedAvlTreeSupport.setRotationCompletedTestHook(
                 (type, repairId, previousParent, originalRoot, observedHeavyChild,
@@ -306,19 +299,9 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                             && observedInnerGrandchild == inner) {
                         rightLeftRotationsThroughInvalidPivot.incrementAndGet();
                     }
-                    /*if (rotatedDown != null) {
-                        @SuppressWarnings("unchecked")
-                        AvlTree.Node<Integer, String> typedRotatedDown =
-                                (AvlTree.Node<Integer, String>) rotatedDown;
-                        int balance = calculateActualHeight(typedRotatedDown.left)
-                                - calculateActualHeight(typedRotatedDown.right);
-                        if (Math.abs(balance) >= 2) {
-                            rotatedDownLeftUnbalanced.incrementAndGet();
-                        }
-                    }*/
+
                 });
 
-        System.out.println("===========================================");
         printNode("before repair with invalid inner grandchild 40:", map.rootSentinel.right);
 
         InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(innerRight);
@@ -501,9 +484,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                                         ? "<no-node>"
                                         : current.parent.key())
                                         + " previousParent="
-                                        + (previousParent == null
-                                        ? "<no-node>"
-                                        : previousParent.key())
+                                        + previousParent.key()
                                         + " nextToBalance="
                                         + (nextToBalance == null
                                         ? "<no-node>"
@@ -530,6 +511,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                                 nextToBalance,
                                 "repair B did not select ancestor 50 as continuation");
 
+                        assertNotNull(nextToBalance);
                         assertTrue(
                                 current != nextToBalance.left
                                         && current != nextToBalance.right
@@ -627,7 +609,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                     }
                 });
 
-        System.out.println("===========================================");
         printNode(
                 "before testing stale direction on unexpected repair relation:",
                 map.rootSentinel.right);
@@ -697,9 +678,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                                     COMPLETION_TIMEOUT_SECONDS,
                                     TimeUnit.SECONDS));
 
-            assertTrue(
-                    insertFailure.getCause() instanceof AbortAfterPublication,
-                    "unexpected insert A failure: " + insertFailure.getCause());
+            assertInstanceOf(AbortAfterPublication.class, insertFailure.getCause(), "unexpected insert A failure: " + insertFailure.getCause());
 
             boolean repairBReachedPause =
                     repairBPausedAfterStaleRotation.await(
@@ -707,9 +686,8 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                             TimeUnit.SECONDS);
 
             if (!repairBReachedPause && repairBFuture.isDone()) {
-                final Future<?> repairBFutureFinal = repairBFuture;
 
-                repairBFutureFinal.get(
+                repairBFuture.get(
                         COMPLETION_TIMEOUT_SECONDS,
                         TimeUnit.SECONDS);
 
@@ -724,9 +702,8 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                             + "post-stale-rotation pause");
 
             if (repairBFuture.isDone()) {
-                final Future<?> repairBFutureFinal = repairBFuture;
 
-                repairBFutureFinal.get(
+                repairBFuture.get(
                         COMPLETION_TIMEOUT_SECONDS,
                         TimeUnit.SECONDS);
 
@@ -754,10 +731,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                                     COMPLETION_TIMEOUT_SECONDS,
                                     TimeUnit.SECONDS));
 
-            assertTrue(
-                    repairCFailure.getCause()
-                            instanceof AbortLowerRepairBeforeAncestor,
-                    "unexpected repair C failure: " + repairCFailure.getCause());
+            assertInstanceOf(AbortLowerRepairBeforeAncestor.class, repairCFailure.getCause(), "unexpected repair C failure: " + repairCFailure.getCause());
 
             assertEquals(-2, observedAncestorBalance.get());
 
@@ -1132,10 +1106,8 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                                     COMPLETION_TIMEOUT_SECONDS,
                                     TimeUnit.SECONDS));
 
-            assertTrue(
-                    insertFailure.getCause() instanceof AbortAfterPublication,
-                    "unexpected insert A failure: "
-                            + insertFailure.getCause());
+            assertInstanceOf(AbortAfterPublication.class, insertFailure.getCause(), "unexpected insert A failure: "
+                    + insertFailure.getCause());
 
             assertEquals(
                     2,
@@ -1171,11 +1143,8 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                                     COMPLETION_TIMEOUT_SECONDS,
                                     TimeUnit.SECONDS));
 
-            assertTrue(
-                    repairCFailure.getCause()
-                            instanceof AbortLowerRepairBeforeAncestor,
-                    "unexpected repair C failure: "
-                            + repairCFailure.getCause());
+            assertInstanceOf(AbortLowerRepairBeforeAncestor.class, repairCFailure.getCause(), "unexpected repair C failure: "
+                    + repairCFailure.getCause());
 
             assertEquals(
                     -2,
@@ -2223,7 +2192,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                      *                       \
                      *                       current(50)
                      *
-                     * Therefore current still contains key 50, but its parent changed
+                     * Therefore, current still contains key 50, but its parent changed
                      * from rootSentinel to the node containing key 30.
                      */
                     if (!Integer.valueOf(50).equals(current.key())) {
@@ -3372,7 +3341,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
             }
         });
 
-        System.out.println("===========================================");
         printNode("before published inserts with overlapping repairs:", map.rootSentinel.right);
 
         try {
@@ -3447,10 +3415,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
         assertEquals(List.of(5, 10, 20, 30, 35, 40, 50), keysInOrder(map));
         assertEquals("5", map.findInTree(5));
         assertEquals("35", map.findInTree(35));
-        assertFalse(
-                Integer.valueOf(40).equals(map.rootSentinel.right.key()),
-                "unbalanced original root 40 remained unchanged"
-        );
+        assertNotEquals(Integer.valueOf(40), map.rootSentinel.right.key(), "unbalanced original root 40 remained unchanged");
         assertParentLinks(map.getInternalRootForTest(), map.rootSentinel);
         AvlTreeValidator.validateTree(map);
     }
@@ -3465,7 +3430,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
         CountDownLatch factoryEntered = new CountDownLatch(1);
         CountDownLatch releaseFactory = new CountDownLatch(1);
         CountDownLatch repairStarted = new CountDownLatch(1);
-        System.out.println("===========================================");
         printNode("before:", map.rootSentinel.right);
         ExecutorService executor = Executors.newFixedThreadPool(2);
         Future<?> insertFuture = null;
@@ -3543,7 +3507,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                 maxDepth,
                 nullNodeRepresentationToUse,
                 hiddenSubtreeRepresentationToUse,
-                n -> String.valueOf(n.key) + "|" + n.height));
+                n -> (n.key) + "|" + n.height));
     }
 
     private static void awaitOrFail(CountDownLatch latch, String description) {
@@ -3688,7 +3652,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
         Future<?> repairBFuture = null;
         Future<?> repairCFuture = null;
         try {
-            System.out.println("===========================================");
             printNode(
                     "before three-repair moved-parent interleaving:",
                     map.rootSentinel.right);
@@ -3744,9 +3707,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                             () -> repairCFinal.get(
                                     COMPLETION_TIMEOUT_SECONDS,
                                     TimeUnit.SECONDS));
-            assertTrue(
-                    repairCFailure.getCause() instanceof AbortLowerRepairBeforeAncestor,
-                    "repair C did not stop before moved outer parent 50");
+            assertInstanceOf(AbortLowerRepairBeforeAncestor.class, repairCFailure.getCause(), "repair C did not stop before moved outer parent 50");
             assertEquals(1, repairCStoppedBeforeMovedOuterParent.get());
             assertEquals(
                     2,
@@ -3939,7 +3900,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
         Future<?> repairAFuture = null;
         Future<?> repairBFuture = null;
         try {
-            System.out.println("===========================================");
             printNode("before repair A selects outer parent 50:", map.rootSentinel.right);
 
             repairAFuture = executor.submit(() -> {
@@ -4104,10 +4064,9 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                 });
 
         ExecutorService executor = Executors.newFixedThreadPool(2);
-        Future<?> repairAFuture = null;
-        Future<?> repairBFuture = null;
+        Future<?> repairAFuture;
+        Future<?> repairBFuture;
         try {
-            System.out.println("===========================================");
             printNode(
                     "before paused right-left repair and concurrent lower growth:",
                     map.rootSentinel.right);
@@ -4143,10 +4102,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                             () -> repairBFinal.get(
                                     COMPLETION_TIMEOUT_SECONDS,
                                     TimeUnit.SECONDS));
-            assertTrue(
-                    repairBFailure.getCause()
-                            instanceof AbortLowerRepairBeforeAncestor,
-                    "repair B did not stop before repairing the outer parent");
+            assertInstanceOf(AbortLowerRepairBeforeAncestor.class, repairBFailure.getCause(), "repair B did not stop before repairing the outer parent");
 
             printNode(
                     "repair B propagated/rotated below 50 and stopped before 50:",
@@ -4158,8 +4114,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
             printNode(
                     "repair A resumed and repaired the current outer-parent state:",
                     map.rootSentinel.right);
-        }
-        finally {
+        } finally {
             releaseRepairA.countDown();
             executor.shutdownNow();
             assertTrue(
@@ -4168,6 +4123,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                             TimeUnit.SECONDS),
                     "executor did not terminate");
         }
+
 
         assertEquals(1, observedRightLeftRotations.get());
         assertEquals(1, repairBStoppedBeforeOuterParent.get());
@@ -4280,7 +4236,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                     }
                 });
 
-        System.out.println("===========================================");
         printNode(
                 "before right-left rotation below an unchanged outer parent:",
                 map.rootSentinel.right);

@@ -47,7 +47,7 @@ class AvlTreeExtremeDeleteCursorHandoffTest {
      */
     @Test
     void repairOwnsCursorFirst_largestDeletionWaitsAndUsesPostRotationPath() throws Exception {
-        Fixture fixture = pendingCursorFixture(false);
+        Fixture fixture = pendingCursorFixture();
         CountDownLatch repairInsideCursorRotation = new CountDownLatch(1);
         CountDownLatch releaseRepair = new CountDownLatch(1);
         CountDownLatch deleteStarted = new CountDownLatch(1);
@@ -87,7 +87,7 @@ class AvlTreeExtremeDeleteCursorHandoffTest {
             awaitLatch(deleteStarted, "largest deletion starts");
             awaitStructureLockWait(deleteThread);
 
-            // The delete is held back (optimistic spin on the marked rotation nodes or stable-lock
+            // The deleting is held back (optimistic spin on the marked rotation nodes or stable-lock
             // wait) while the repair still owns the cursor neighborhood. Releasing the repair lets
             // it finish the local rotation first.
             releaseRepair.countDown();
@@ -159,8 +159,8 @@ class AvlTreeExtremeDeleteCursorHandoffTest {
         }
     }
 
-    private static Fixture pendingCursorFixture(boolean pausingCursor) {
-        return pendingCursorFixture(pausingCursor, null, null);
+    private static Fixture pendingCursorFixture() {
+        return pendingCursorFixture(false, null, null);
     }
 
     private static Fixture pendingCursorFixture(
@@ -179,7 +179,7 @@ class AvlTreeExtremeDeleteCursorHandoffTest {
         InstrumentedAvlTreeSupport.TestNode<Integer, String> cursor;
         if (pausingCursor) {
             cursor = new PausingRepairStartNode(
-                    null, cursorLeft, 20, deletedLeaf, 3, repairAtEntry, releaseRepair);
+                    cursorLeft, deletedLeaf, repairAtEntry, releaseRepair);
         } else {
             cursor = node(null, cursorLeft, 20, deletedLeaf, 3);
         }
@@ -210,14 +210,11 @@ class AvlTreeExtremeDeleteCursorHandoffTest {
         private final CountDownLatch releaseRepair;
 
         private PausingRepairStartNode(
-                AvlTree.Node<Integer, String> parent,
                 AvlTree.Node<Integer, String> left,
-                int key,
                 AvlTree.Node<Integer, String> right,
-                int height,
                 CountDownLatch repairAtEntry,
                 CountDownLatch releaseRepair) {
-            super(parent, left, key, "value-" + key, right, height);
+            super(null, left, 20, "value-" + 20, right, 3);
             this.repairAtEntry = repairAtEntry;
             this.releaseRepair = releaseRepair;
         }
@@ -252,13 +249,13 @@ class AvlTreeExtremeDeleteCursorHandoffTest {
      * Wait until the worker is held back by the structure owner, without sleeps.
      *
      * <p>The optimistic extreme deletion has two observable contention points. While the owner
-     * keeps a node structurally marked (odd version, e.g. inside a rotation), the delete's
+     * keeps a node structurally marked (odd version, e.g. inside a rotation), the deleting's
      * optimistic search spins in {@code retryBackoff()} (RUNNABLE, periodically yielding). Once it
      * has reached its commit, it may instead block in {@code waitForWriteLock()} ({@code BLOCKED}
      * on the node monitor or {@code WAITING} in {@code Object.wait()}). Either frame proves that
      * the delete worker has reached the contended structure.</p>
      */
-    private static void awaitStructureLockWait(Thread thread) throws InterruptedException {
+    private static void awaitStructureLockWait(Thread thread) {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
         while (System.nanoTime() < deadline) {
             for (StackTraceElement frame : thread.getStackTrace()) {

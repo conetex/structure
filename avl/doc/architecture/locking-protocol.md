@@ -136,9 +136,9 @@ The target is detached
 
   The deterministic validation currently demonstrates the key-range restart for an insert in the
   interval between target and successor, plus deterministic same-key, ancestor/descendant,
-successor-path, delete-vs-insert, delete-vs-rotation, and optimistic lookup interleavings recorded
-in `AvlTreePhase4ConcurrencyInterleavingsTest`. The owner also reports 127 passing tests in
-`AvlTreeConcurrencyDeleteTest`. These are exercised schedules, not proof of every possible
+successor-path, delete-vs-insert, delete-vs-rotation, and optimistic lookup interleaving recorded
+in `AvlTreePhase4ConcurrencyInterleavingTest`. The owner also reports 127 passing tests in
+`AvlTreeConcurrencyDeleteStressTest`. These are exercised schedules, not proof of every possible
 concurrent execution; KI005 remains open for broader guarantees and API/iterator scope.
 
   ### Structural marking

@@ -22,18 +22,18 @@ A deep transplant moves a successor/predecessor upward across intermediate extra
 
 `Ki010ModelChecker.java` resides at `../../../src/test/java/com/conetex/structure/avl/test/Ki010ModelChecker.java`.
 
-| Experiment | Visited states | Outcome |
-| --- | ---: | --- |
-| Baseline successor | 9,228 | Violation reproduced |
-| Baseline predecessor | 9,259 | Violation reproduced |
-| Early M3 successor | 28,135 | Exhausted, no violation |
-| Early M3 predecessor | 29,502 | Exhausted, no violation |
-| Later M3 successor | 28,105 | Exhausted, no violation; graph changed |
-| Later M3 predecessor | 29,472 | Exhausted, no violation; graph changed |
-| Unrestricted rotation baseline | 122,008 | Violation, but counterexample did not execute rotation |
-| Unrestricted rotation M3 | 500,000 | State limit reached; inconclusive |
-| Focused ordered witness, M3 off | 154 | Witness: false negative |
-| Focused ordered witness, M3 on | 155 | Witness: certificate rejects false negative |
+| Experiment                      | Visited states | Outcome                                                |
+|---------------------------------|---------------:|--------------------------------------------------------|
+| Baseline successor              |          9,228 | Violation reproduced                                   |
+| Baseline predecessor            |          9,259 | Violation reproduced                                   |
+| Early M3 successor              |         28,135 | Exhausted, no violation                                |
+| Early M3 predecessor            |         29,502 | Exhausted, no violation                                |
+| Later M3 successor              |         28,105 | Exhausted, no violation; graph changed                 |
+| Later M3 predecessor            |         29,472 | Exhausted, no violation; graph changed                 |
+| Unrestricted rotation baseline  |        122,008 | Violation, but counterexample did not execute rotation |
+| Unrestricted rotation M3        |        500,000 | State limit reached; inconclusive                      |
+| Focused ordered witness, M3 off |            154 | Witness: false negative                                |
+| Focused ordered witness, M3 on  |            155 | Witness: certificate rejects false negative            |
 
 Focused witness: reader descends `50 -> 80 -> 75 -> 70 -> 65`; a legitimate single-right rotation moves 65 above 70; reader recovers at 65 with parent 75; writer transplants 60 into 50's position; reader reaches an empty edge. Without M3 it accepts `NOT_FOUND`; with M3, historical `A_R=50@0` (actual version 2) rejects and requests root restart. These are bounded modeled executions, not a general correctness proof. The modeled writer extreme search is simplified; concurrent repair, overlapping writers and full insertion publication were not exhaustively modeled.
 

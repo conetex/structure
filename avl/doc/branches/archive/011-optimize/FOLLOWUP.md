@@ -47,7 +47,7 @@
 ## 4. Tests
 
 1. **Rewrite tests with already-broken starting trees** (KI006) to use valid initial trees with pending changes, or explicitly keep the healing contract as a test mode.
-2. **`AvlTreeConcurrencyRotationAnalyse`** (not in the standard suite) heals `skipRepair` trees but does not yet use conservative mode.
+2. **`AvlTreeConcurrencyRotationAnalyseTest`** (not in the standard suite) heals `skipRepair` trees but does not yet use conservative mode.
 3. **Deterministic tests for gaps L3–L5:** Existing tests cover L1, L2, early exit, and the rotation count.
 4. **Hook signatures** still contain `incomingRepairDirection` (reconstructed only on the test side): clean them up. Use the `HookObserver` pattern from the KI001 notes for hook timeouts.
 

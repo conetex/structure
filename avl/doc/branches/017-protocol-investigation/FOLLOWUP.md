@@ -12,7 +12,7 @@ Investigate intermittent `delete(key) == null` while a subsequent `get(key)` ret
 - [x] Establish initial traversal correctness requirements (T1-T4); refine into a proof obligation for negative outcomes.
 - [x] Audit `optimisticSearch()` terminal branches and the caller's handling of `false`.
 - [x] Identify the `removedLeft`/`removedRight` insert-only guard and its asymmetry with delete/find.
-- [x] Reproduce deep successor and predecessor transplant false negatives with controlled interleavings; both regressions fail at the expected delete-result assertion. The full general invalidation proof remains open.
+- [x] Reproduce deep successor and predecessor transplant false negatives with controlled interleaving; both regressions fail at the expected delete-result assertion. The full general invalidation proof remains open.
 - [ ] Audit direct-neighbor replacement and 0/1-child unlink for equivalent negative-search gaps.
 - [x] Capture the successor terminal false-negative trace: current=65, parent=80, selectedChild=null, matching structural versions and range generations. Diagnostic instrumentation was subsequently removed.
 - [ ] Design a complete range-validity/invalidation rule and prove when a nearest safe recovery anchor can be used; treat replacement references as optional hints.

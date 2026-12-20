@@ -6,7 +6,7 @@ During calibration, the single-thread scenarios were unexpectedly difficult to s
 
 - the benchmark operation sequence is deterministic for a fixed seed;
 - there are no competing benchmark workers;
-- there are no worker-to-worker interleavings;
+- there are no worker-to-worker interleaving;
 - there is no waiting caused by benchmark workers blocking one another on parts of the tree;
 - in a prefilled update scenario, even map occupancy is fixed.
 
@@ -51,7 +51,7 @@ Parallel execution introduces its own nondeterminism:
 - worker scheduling;
 - concurrent tree operations;
 - contention;
-- different interleavings;
+- different interleaving;
 - possible waiting on shared structures.
 
 However, aggregate throughput from several workers can also average some machine-level disturbances. If one of 16 workers temporarily receives less CPU time while the others continue, the disturbance need not reduce total throughput by the same relative amount as an equivalent interruption of the only worker in a single-thread benchmark.

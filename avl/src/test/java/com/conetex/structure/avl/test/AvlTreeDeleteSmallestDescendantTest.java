@@ -23,11 +23,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * End-to-end sequential tests for {@link AvlTree.Node#deleteSmallestDescendant()}.
  *
  * <p>Unlike {@link AvlTreeDeletionShapedRepairTest}, these tests invoke the production deletion
- * operation. They verify the unlink, shared repair, detached-node contract, parent reciprocity,
+ * operation. They verify the unlinking, shared repair, detached-node contract, parent reciprocity,
  * recursively computed heights, AVL balance, surviving node identity, and even structural
  * versions once the operation has returned.</p>
  *
- * <p>For this direction, every affected ancestor loses height through its left child. Therefore
+ * <p>For this direction, every affected ancestor loses height through its left child. Therefore,
  * the relevant local rotations are a single left rotation and a right-left double rotation.
  * The mirror direction covers the corresponding right and left-right cases.</p>
  */
@@ -141,7 +141,7 @@ class AvlTreeDeleteSmallestDescendantTest {
         return computedHeight;
     }
 
-    private static Set<AvlTree.Node<Integer, String>> assertTreeConsistent(
+    private static void assertTreeConsistent(
             InstrumentedAvlTreeSupport.TestMap<Integer, String> map,
             AvlTree.Node<Integer, String> detached) {
         AvlTree.Node<Integer, String> root = map.getInternalRootForTest();
@@ -159,7 +159,6 @@ class AvlTreeDeleteSmallestDescendantTest {
             assertFalse(visited.contains(detached), "removed node must not remain reachable");
             assertEvenStructureVersion(detached);
         }
-        return visited;
     }
 
     @SafeVarargs
@@ -195,7 +194,7 @@ class AvlTreeDeleteSmallestDescendantTest {
         InstrumentedAvlTreeSupport.TestNode<Integer, String> receiver =
                 root(map, ten, 20, thirty, 4);
 
-        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> String.valueOf(n.key) + "|" + n.height) );
+        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height) );
         System.out.println( "----------------------------------" );
 
 
@@ -215,7 +214,7 @@ class AvlTreeDeleteSmallestDescendantTest {
         assertDetached(removed, 5, 1);
 
 
-        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> String.valueOf(n.key) + "|" + n.height) );
+        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height) );
 
         assertEquals(List.of("LEFT:10"), rotations);
         assertEquals(1, repairIds.size());
