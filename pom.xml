@@ -5,47 +5,15 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.conetex.structure</groupId>
-    <artifactId>structure</artifactId>
+    <artifactId>aggregator</artifactId>
     <version>0.0.0</version>
     <packaging>pom</packaging>
 
-    <name>structure</name>
-    <description>Parent project for the structure modules</description>
+    <name>aggregator</name>
+    <description>aggregator for projects in namespace structure</description>
 
     <modules>
         <module>avl</module>
     </modules>
 
-    <properties>
-        <maven.compiler.source>18</maven.compiler.source>
-        <maven.compiler.target>18</maven.compiler.target>
-        <maven.compiler.release>18</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-
-        <!-- customized.build.directory is used in build. you are able to override it in your profile -->
-        <customized.build.directory>${project.basedir}/target</customized.build.directory>
-    </properties>
-
-    <build>
-        <pluginManagement>
-            <plugins>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.13.0</version>
-                    <configuration>
-                        <release>${maven.compiler.release}</release>
-                    </configuration>
-                </plugin>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.2.5</version>
-                    <configuration>
-                        <useModulePath>true</useModulePath>
-                    </configuration>
-                </plugin>
-            </plugins>
-        </pluginManagement>
-    </build>
 </project>

@@ -4,18 +4,22 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <parent>
-        <groupId>com.conetex.structure</groupId>
-        <artifactId>structure</artifactId>
-        <version>0.0.0</version>
-        <relativePath>../pom.xml</relativePath>
-    </parent>
-
+    <groupId>com.conetex.structure</groupId>
     <artifactId>avl</artifactId>
-    <version>0.0.3-SNAPSHOT</version>
+    <version>0.0.1</version>
 
     <name>avl</name>
-    <description>Thread-safe AVL data structures</description>
+    <description>Thread-safe data structures based on Avl-Tree</description>
+
+    <properties>
+        <maven.compiler.source>18</maven.compiler.source>
+        <maven.compiler.target>18</maven.compiler.target>
+        <maven.compiler.release>18</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- customized.build.directory is used in build. you are able to override it in your profile -->
+        <customized.build.directory>${project.basedir}/target</customized.build.directory>
+    </properties>
 
     <dependencies>
         <dependency>
@@ -47,7 +51,28 @@
 
     <build>
         <directory>${customized.build.directory}</directory>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.13.0</version>
+                    <configuration>
+                        <release>${maven.compiler.release}</release>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.2.5</version>
+                    <configuration>
+                        <useModulePath>true</useModulePath>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
+            <!-- JAR (DEPLOY TO CENTRAL depends on it)      -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
@@ -55,13 +80,169 @@
                 <executions>
                     <execution>
                         <id>attach-sources</id>
+                        <phase>package</phase>
                         <goals>
                             <goal>jar-no-fork</goal>
                         </goals>
                     </execution>
                 </executions>
             </plugin>
+            <!-- Javadoc (DEPLOY TO CENTRAL depends on it)  -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>3.12.0</version>
+                <executions>
+                    <execution>
+                        <id>attach-javadocs</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+          Profiles Overview
+
+          Purpose
+          - This project exposes several build profiles to support different publishing workflows.
+          - All publishing-related behavior (where to deploy, whether to sign, which credentials to use) is implemented via profiles.
+          - This keeps sensitive data out of the POM and lets each machine or CI decide which profiles to activate.
+
+          How to use
+          - You are free to add your own profiles for other repositories or workflows.
+          - The POM documents available profiles and contains plugin configuration, but it does NOT contain credentials.
+          - Credentials and machine-specific activation belong in the user's ~/.m2/settings.xml or in CI secret stores.
+
+          Responsibility
+          - The POM does not and cannot enforce who may use which profile.
+          - Access control for publishing (who may sign or push to central) is handled outside the POM (keys, server credentials, CI permissions).
+
+          Existing profiles
+          - This project already defines two important profiles:
+            * gpg-signing  — produces .asc signatures for artifacts
+            * deploy-to-central — stages and publishes to Sonatype / Maven Central
+          - Developers or build servers that should publish will receive credentials and/or settings to activate these profiles.
+        -->
+
+        <!-- ======== CODE SIGNING  ======================= -->
+        <!-- (DEPLOY TO CENTRAL depends on it)              -->
+        <profile>
+            <id>gpg-code-signing</id>
+            <!--
+              gpg-code-signing profile
+
+              Purpose
+              - Produce GPG signatures for the main artifact, sources JAR, javadoc JAR and the POM.
+              - The plugin configuration (maven-gpg-plugin) and executions are declared here so the build steps are visible in the POM.
+
+              Security and activation
+              - Do NOT put key IDs, passphrases or other secrets in this POM.
+              - Put machine-specific values in ~/.m2/settings.xml or in CI secrets (for example: gpg.keyname, gpg.passphrase).
+              - Activate this profile explicitly when you need signing:
+                  mvn -Pgpg-code-signing verify
+                or together with the publish profile:
+                  mvn -Pgpg-code-signing,deploy-to-central clean deploy
+
+              Notes on phase binding
+              - Signing must run after the artifacts exist (see comment below about phase choice).
+              - The profile only contains plugin configuration; actual secrets and activation are external.
+            -->
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.4</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!-- ======== DEPLOY TO CENTRAL =================== -->
+        <profile>
+            <id>deploy-to-central</id>
+            <!--
+              deploy-to-central profile
+
+              Purpose
+              - Configure central-publishing-maven-plugin to stage and publish artifacts to Sonatype / Maven Central.
+              - The profile contains plugin configuration but no credentials.
+
+              Credentials and activation
+              - Sonatype server credentials must be stored in ~/.m2/settings.xml under <servers> with the server id used here (for example 'central').
+              - This profile expects signing to be active when publishing. Activate both profiles together:
+                  mvn -Pgpg-signing,deploy-to-central clean deploy
+                or enable gpg-signing in settings.xml on machines that are allowed to publish.
+
+              Behaviour and responsibility
+              - The POM documents the publish workflow and contains the plugin configuration.
+              - Who may publish and which machines are allowed to do so is controlled outside the POM (keys, settings, CI permissions).
+            -->
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.9.0</version>
+                        <!-- the extensions of this plugin are mapping to phase deploy -->
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <excludeArtifacts>
+                                <!-- tutorial modules       -->
+                                <artifact>example</artifact>
+                                <!-- tests modules          -->
+                                <artifact>test-parent</artifact>
+                                <artifact>empty</artifact>
+                                <artifact>integration</artifact>
+                                <artifact>jar</artifact>
+                                <artifact>jar-blocked</artifact>
+                                <artifact>jar-module</artifact>
+                            </excludeArtifacts>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
+    <url>https://github.com/conetex/structure</url>
+
+    <scm>
+        <url>https://github.com/conetex/structure</url>
+        <connection>scm:git:https://github.com/conetex/structure.git</connection>
+        <developerConnection>scm:git:git@github.com/conetex/structure.git</developerConnection>
+    </scm>
+
+    <licenses>
+        <license>
+            <name>Apache License 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>matthias-franke</id>
+            <name>Matthias Franke</name>
+        </developer>
+    </developers>
+
+
 </project>
 

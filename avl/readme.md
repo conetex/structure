@@ -1,7 +1,9 @@
 ## [avl](https://github.com/conetex/structure/tree/main/avl)
 
-provides Avl-Tree based Java collections for key-value lookup,
-unique elements, and double-ended queues.
+provides AVL tree based Java collections for key-value lookup (Map),
+unique elements (Set), and double-ended queues (Deque).
+
+AVL tree (named after inventors Adelson-Velsky and Landis) is a self-balancing binary search tree.
 
 ### Installation
 
@@ -12,14 +14,13 @@ Add the dependency to your application's `pom.xml`:
 <dependency>
     <groupId>com.conetex.structure</groupId>
     <artifactId>avl</artifactId>
-    <version>0.0.3-SNAPSHOT</version>
+    <version>0.0.1</version>
 </dependency>
 ```
 
-Use the version of the checkout you installed. `com.conetex.structure.avl` is
-the Java package name, not the Maven group ID.
-
 ### Usage
+
+the Java package is `com.conetex.structure.avl`.
 
 `AvlMap`, `AvlSet`, and `AvlDeque` implement the JDK interfaces `Map`, `Set`,
 and `Deque`, respectively. Use the usual interface methods for common operations:
@@ -33,9 +34,10 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.Set;
 
-Map<Integer, String> names = new AvlMap<>();
-names.put(7, "Ada");
-String name = names.get(7); // "Ada"
+Map<String, String> names = new AvlMap<>();
+names.put("AV", "Georgy Maximovich Adelson-Velsky");
+names.put("L", "Evgenii Mikhailovich Landis");
+String name = names.get("AV"); // "Georgy Maximovich Adelson-Velsky"
 
 Set<Integer> ids = new AvlSet<>();
 ids.add(7);
