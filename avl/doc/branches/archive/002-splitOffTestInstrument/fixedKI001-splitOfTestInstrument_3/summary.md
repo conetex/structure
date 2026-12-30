@@ -59,7 +59,6 @@ Scenario: [not-calibrated_parallel-create-update.properties](../../../../../benc
 |                                             `[08] HEAD = 2e0c176 = docs: beautify output` |    12 |           0.88% |             0.76% |           2.19 pp | [-0.51%, 2.28%] |                  7 / 5 / 0 | equivalent |
 |                                       `[09] preRefactorMain = 49d7758 = fixed KI-AVL-001` |    12 |           0.19% |             0.14% |           1.68 pp | [-0.88%, 1.25%] |                  7 / 5 / 0 | equivalent |
 
-
 ```mermaid
 xychart-beta
     title "not-calibrated_parallel-create-update measured throughput"
@@ -104,7 +103,6 @@ Scenario: [not-calibrated_single-update.properties](../../../../../benchmark-com
 |                                  `[07] main = 943d353 = docs: split off test instruments` |     8 |         -12.31% |           -13.75% |          13.68 pp | [-23.75%, -0.88%] |                  3 / 5 / 0 | inconclusive |
 |                                             `[08] HEAD = 2e0c176 = docs: beautify output` |     8 |          -6.90% |            -4.67% |          14.84 pp |  [-19.30%, 5.50%] |                  4 / 4 / 0 | inconclusive |
 |                                       `[09] preRefactorMain = 49d7758 = fixed KI-AVL-001` |     8 |          -0.13% |             1.78% |           6.40 pp |   [-5.48%, 5.22%] |                  5 / 3 / 0 | inconclusive |
-
 
 ```mermaid
 xychart-beta
@@ -151,7 +149,6 @@ Scenario: [parallel-create.properties](../../../../../benchmark-commits/scenario
 |                                             `[08] HEAD = 2e0c176 = docs: beautify output` |     8 |           2.74% |             3.50% |           4.79 pp | [-1.26%, 6.75%] |                  5 / 3 / 0 | inconclusive |
 |                                       `[09] preRefactorMain = 49d7758 = fixed KI-AVL-001` |     8 |          -0.77% |            -2.36% |           4.51 pp | [-4.55%, 3.00%] |                  3 / 5 / 0 |   equivalent |
 
-
 ```mermaid
 xychart-beta
     title "parallel-create measured throughput"
@@ -196,7 +193,6 @@ Scenario: [parallel-update.properties](../../../../../benchmark-commits/scenario
 |                                  `[07] main = 943d353 = docs: split off test instruments` |     8 |          -6.12% |            -6.07% |           1.69 pp |  [-7.53%, -4.70%] |                  0 / 8 / 0 |        inconclusive |
 |                                             `[08] HEAD = 2e0c176 = docs: beautify output` |     8 |          -5.78% |            -5.25% |           2.23 pp |  [-7.64%, -3.92%] |                  0 / 8 / 0 |        inconclusive |
 |                                       `[09] preRefactorMain = 49d7758 = fixed KI-AVL-001` |     8 |          -0.37% |            -0.11% |           1.56 pp |   [-1.67%, 0.93%] |                  4 / 4 / 0 |          equivalent |
-
 
 ```mermaid
 xychart-beta
@@ -243,7 +239,6 @@ Scenario: [single-create.properties](../../../../../benchmark-commits/scenarios/
 |                                             `[08] HEAD = 2e0c176 = docs: beautify output` |    12 |           2.44% |             3.01% |           1.48 pp |  [1.50%, 3.39%] |                 11 / 1 / 0 | equivalent |
 |                                       `[09] preRefactorMain = 49d7758 = fixed KI-AVL-001` |    12 |          -0.51% |            -0.82% |           1.76 pp | [-1.63%, 0.61%] |                  4 / 8 / 0 | equivalent |
 
-
 ```mermaid
 xychart-beta
     title "single-create measured throughput"
@@ -262,36 +257,72 @@ xychart-beta
 
 ## legend
 
-- **Commit:** input entry number, requested revision, resolved Git commit hash and commit subject. The first entry is the baseline. Repeated revisions remain separate entries.
-- **n:** number of successful measured runs per entry and scenario. Each run uses a separate Java Virtual Machine (JVM). Warmup runs are excluded.
+- **Commit:** input entry number, requested revision, resolved Git commit hash and commit subject. The first entry is
+  the baseline. Repeated revisions remain separate entries.
+- **n:** number of successful measured runs per entry and scenario. Each run uses a separate Java Virtual Machine (JVM).
+  Warmup runs are excluded.
 - **Mean ops/s:** arithmetic mean throughput, in operations per second (ops/s).
 - **Median:** middle sorted throughput, or the average of the two middle values for an even number of runs; in ops/s.
 - **StdDev:** sample standard deviation of throughput, in ops/s: `sqrt(sum((x - Mean)^2) / (n - 1))`.
-- **CV:** coefficient of variation: `100 * StdDev / Mean`, in percent. CV is descriptive. The repeatability labels are local project conventions, not external benchmark standards.
+- **CV:** coefficient of variation: `100 * StdDev / Mean`, in percent. CV is descriptive. The repeatability labels are
+  local project conventions, not external benchmark standards.
 - **Min / Max:** lowest / highest measured throughput, in ops/s.
-- **Mean sec:** average measured elapsed time in seconds, excluding warmup, prefill, validation and total Maven/process duration.
-- **95% CI:** approximate 95% confidence interval (CI) for mean throughput, shown as a half-width: `Mean +/- t * StdDev / sqrt(n)`. `t` is the Student-t multiplier. This per-entry interval is descriptive; the first part of Signal uses the paired confidence interval instead.
-- **vs baseline:** unpaired percentage difference of the two entry means: `100 * (candidateMean / baselineMean - 1)`. This value is descriptive; the first part of Signal comes from paired analysis.
+- **Mean sec:** average measured elapsed time in seconds, excluding warmup, prefill, validation and total Maven/process
+  duration.
+- **95% CI:** approximate 95% confidence interval (CI) for mean throughput, shown as a half-width:
+  `Mean +/- t * StdDev / sqrt(n)`. `t` is the Student-t multiplier. This per-entry interval is descriptive; the first
+  part of Signal uses the paired confidence interval instead.
+- **vs baseline:** unpaired percentage difference of the two entry means: `100 * (candidateMean / baselineMean - 1)`.
+  This value is descriptive; the first part of Signal comes from paired analysis.
 - **Signal:** the combined result `effect/repeatability`.
-  - **First part, effect:** interpretation of the paired 95% CI relative to the scenario's `minimumRelevantEffectPercent` (MRE).
-    - `equivalent`: the complete paired CI lies inside `[-MRE, +MRE]`.
-    - `relevant-improvement`: the complete paired CI lies above `+MRE`.
-    - `relevant-regression`: the complete paired CI lies below `-MRE`.
-    - `inconclusive`: none of the three conditions above is met.
-    - `insufficient-data`: fewer than two complete pairs. The baseline entry uses `baseline` because it is not compared with itself.
-  - **Second part, repeatability:** local interpretation of the CV of the same table row. `very-stable` means CV <= 1%; `usable` means 1% < CV <= 3%; `noisy` means CV > 3%. With fewer than two successful measured runs: `insufficient-data`.
+    - **First part, effect:** interpretation of the paired 95% CI relative to the scenario's
+      `minimumRelevantEffectPercent` (MRE).
+        - `equivalent`: the complete paired CI lies inside `[-MRE, +MRE]`.
+        - `relevant-improvement`: the complete paired CI lies above `+MRE`.
+        - `relevant-regression`: the complete paired CI lies below `-MRE`.
+        - `inconclusive`: none of the three conditions above is met.
+        - `insufficient-data`: fewer than two complete pairs. The baseline entry uses `baseline` because it is not
+          compared with itself.
+    - **Second part, repeatability:** local interpretation of the CV of the same table row. `very-stable` means CV <=
+      1%; `usable` means 1% < CV <= 3%; `noisy` means CV > 3%. With fewer than two successful measured runs:
+      `insufficient-data`.
 
-  **Combined reading:** read both parts together. `equivalent/usable` means the paired CI is fully inside the practical-equivalence band AND candidate repeatability is usable. `relevant-regression/usable` means a practically relevant regression was demonstrated AND candidate repeatability is usable. `inconclusive/noisy` means practical relevance remains unresolved AND candidate repeatability is noisy. The baseline follows the same second-part rules, for example `baseline/usable` or `baseline/noisy`.
-- **Pair:** baseline and candidate measurements with the same scenario and round. Execution position can differ because the runner rotates order.
+  **Combined reading:** read both parts together. `equivalent/usable` means the paired CI is fully inside the
+  practical-equivalence band AND candidate repeatability is usable. `relevant-regression/usable` means a practically
+  relevant regression was demonstrated AND candidate repeatability is usable. `inconclusive/noisy` means practical
+  relevance remains unresolved AND candidate repeatability is noisy. The baseline follows the same second-part rules,
+  for example `baseline/usable` or `baseline/noisy`.
+- **Pair:** baseline and candidate measurements with the same scenario and round. Execution position can differ because
+  the runner rotates order.
 
 ### paired analysis
-Pairing reduces shared session drift by comparing nearby measurements from the same round. It does not remove order effects or prove independence; the runner's alternating order is still required.
-- **Candidate vs baseline:** Candidate commit entry being compared with the baseline named at the top of the report. The entry number refers to the original position in `-Commits`; repeated revisions remain separate entries.
-- **pairs:** Number of complete rounds containing one successful baseline measurement and one successful candidate measurement for this scenario. Incomplete or failed pairs are excluded from paired statistics.
-- **Mean pair delta:** Arithmetic mean of all round-level percentage differences: `100 * (candidateOpsPerSecond / baselineOpsPerSecond - 1)`. Positive values mean the candidate was faster on average; negative values mean the candidate was slower.
-- **Median pair delta:** Median of the round-level pair deltas. The median is less sensitive than the mean to a small number of unusually large positive or negative pairs.
-- **Pair delta StdDev:** Sample standard deviation of the round-level pair deltas, measured in percentage points (pp): `sqrt(sum((delta - meanDelta)^2) / (pairs - 1))`. This describes how strongly the paired differences vary between rounds.
-- **95% CI:** Approximate 95% confidence interval for the mean paired delta: `Mean pair delta +/- t * StdDev / sqrt(pairs)`. The Student-t multiplier uses `pairs - 1` degrees of freedom. This interval is used to determine **Effect**.
-- **Positive / negative / zero:** Number of paired rounds in which the candidate was faster than / slower than / exactly equal to the baseline. Sign counts show directional consistency but do not replace the confidence interval.
-- **Effect:** Interpretation of the paired 95% CI relative to the scenarioâ€™s `minimumRelevantEffectPercent` (MRE): `equivalent` when the complete CI lies inside `[-MRE, +MRE]`; `relevant-improvement` when the complete CI lies above `+MRE`; `relevant-regression` when the complete CI lies below `-MRE`; otherwise `inconclusive`. With fewer than two complete pairs: `insufficient-data`.
-- **Measured throughput by round:** Mermaid line chart of measured `ops/s` by round. The ordered text legend lists commit entries in the same order in which Mermaid assigns line colors. ASCII series letters provide an additional stable textual discriminator in that legend. Lines connect independent JVM observations only to make round-to-round movement visible; they do not imply continuous measurement between rounds. The diagram is omitted if an entry has an incomplete set of successful rounds.
+
+Pairing reduces shared session drift by comparing nearby measurements from the same round. It does not remove order
+effects or prove independence; the runner's alternating order is still required.
+
+- **Candidate vs baseline:** Candidate commit entry being compared with the baseline named at the top of the report. The
+  entry number refers to the original position in `-Commits`; repeated revisions remain separate entries.
+- **pairs:** Number of complete rounds containing one successful baseline measurement and one successful candidate
+  measurement for this scenario. Incomplete or failed pairs are excluded from paired statistics.
+- **Mean pair delta:** Arithmetic mean of all round-level percentage differences:
+  `100 * (candidateOpsPerSecond / baselineOpsPerSecond - 1)`. Positive values mean the candidate was faster on average;
+  negative values mean the candidate was slower.
+- **Median pair delta:** Median of the round-level pair deltas. The median is less sensitive than the mean to a small
+  number of unusually large positive or negative pairs.
+- **Pair delta StdDev:** Sample standard deviation of the round-level pair deltas, measured in percentage points (pp):
+  `sqrt(sum((delta - meanDelta)^2) / (pairs - 1))`. This describes how strongly the paired differences vary between
+  rounds.
+- **95% CI:** Approximate 95% confidence interval for the mean paired delta:
+  `Mean pair delta +/- t * StdDev / sqrt(pairs)`. The Student-t multiplier uses `pairs - 1` degrees of freedom. This
+  interval is used to determine **Effect**.
+- **Positive / negative / zero:** Number of paired rounds in which the candidate was faster than / slower than / exactly
+  equal to the baseline. Sign counts show directional consistency but do not replace the confidence interval.
+- **Effect:** Interpretation of the paired 95% CI relative to the scenarioâ€™s `minimumRelevantEffectPercent` (MRE):
+  `equivalent` when the complete CI lies inside `[-MRE, +MRE]`; `relevant-improvement` when the complete CI lies above
+  `+MRE`; `relevant-regression` when the complete CI lies below `-MRE`; otherwise `inconclusive`. With fewer than two
+  complete pairs: `insufficient-data`.
+- **Measured throughput by round:** Mermaid line chart of measured `ops/s` by round. The ordered text legend lists
+  commit entries in the same order in which Mermaid assigns line colors. ASCII series letters provide an additional
+  stable textual discriminator in that legend. Lines connect independent JVM observations only to make round-to-round
+  movement visible; they do not imply continuous measurement between rounds. The diagram is omitted if an entry has an
+  incomplete set of successful rounds.

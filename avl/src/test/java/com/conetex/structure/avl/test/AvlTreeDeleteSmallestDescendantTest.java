@@ -5,19 +5,10 @@ import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 import static com.conetex.structure.avl.AvlTreePrinter.printNodes;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * End-to-end sequential tests for {@link AvlTree.Node#deleteSmallestDescendant()}.
@@ -194,8 +185,8 @@ class AvlTreeDeleteSmallestDescendantTest {
         InstrumentedAvlTreeSupport.TestNode<Integer, String> receiver =
                 root(map, ten, 20, thirty, 4);
 
-        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height) );
-        System.out.println( "----------------------------------" );
+        System.out.println(printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height));
+        System.out.println("----------------------------------");
 
 
         assertTreeConsistent(map, null);
@@ -214,7 +205,7 @@ class AvlTreeDeleteSmallestDescendantTest {
         assertDetached(removed, 5, 1);
 
 
-        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height) );
+        System.out.println(printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height));
 
         assertEquals(List.of("LEFT:10"), rotations);
         assertEquals(1, repairIds.size());

@@ -2,11 +2,13 @@
 
 ## Scope and objective
 
-The repair loop must retain conservative convergence. The failed early-exit experiment and KI-AVL-001 history show that local height consistency does not prove that all repair obligations have converged.
+The repair loop must retain conservative convergence. The failed early-exit experiment and KI-AVL-001 history show that
+local height consistency does not prove that all repair obligations have converged.
 
 The optimization target is therefore:
 
-> Preserve every current continuation target, but reduce unnecessary work performed while selecting or executing that target.
+> Preserve every current continuation target, but reduce unnecessary work performed while selecting or executing that
+> target.
 
 This analysis separates:
 
@@ -46,7 +48,8 @@ One ordinary repair iteration performs these phases:
 12. notify test observation hook outside iteration locks
 ```
 
-The expensive work is not one arithmetic expression. It is the accumulated monitor/ownership transitions, volatile topology reads, descendant lock acquisitions, and repeated local-state reconstruction.
+The expensive work is not one arithmetic expression. It is the accumulated monitor/ownership transitions, volatile
+topology reads, descendant lock acquisitions, and repeated local-state reconstruction.
 
 ## Cost ledger by path
 
@@ -61,8 +64,8 @@ Before returning without marked rebalance, the iteration has already paid for:
 - current `lockStructureStable()`;
 - relation validation again;
 - four child-reference/height observations in the current code shape:
-  - left/right for `max`;
-  - left/right again for balance;
+    - left/right for `max`;
+    - left/right again for balance;
 - optional `recalculateHeightLocked()`, which reads both child heights again;
 - two explicit structure unlocks and monitor exits.
 
@@ -89,7 +92,8 @@ A rotation can additionally acquire:
 - both children of the heavy child;
 - for double rotation, both children of the inner grandchild.
 
-The code validates rotation preconditions after those acquisitions. This is correctness-critical KI-AVL-001 work and must not be reduced without an equivalent proof.
+The code validates rotation preconditions after those acquisitions. This is correctness-critical KI-AVL-001 work and
+must not be reduced without an equivalent proof.
 
 ## Finding 1: repeated child-height reads are real but individually small
 
@@ -113,11 +117,13 @@ int actualHeight = Math.max(leftHeight, rightHeight) + 1;
 int actualBalance = leftHeight - rightHeight;
 ```
 
-This is safe only while the node's structure ownership guarantees that its direct children cannot change. For parent/current under current repair ownership, that is true. For unlocked nodes it is not automatically true.
+This is safe only while the node's structure ownership guarantees that its direct children cannot change. For
+parent/current under current repair ownership, that is true. For unlocked nodes it is not automatically true.
 
 ### Expected impact
 
-The arithmetic savings are small. The meaningful benefit is fewer volatile/reference reads and a clearer statement that height and balance belong to one topology snapshot.
+The arithmetic savings are small. The meaningful benefit is fewer volatile/reference reads and a clearer statement that
+height and balance belong to one topology snapshot.
 
 This is a good cleanup, but not yet the best isolated performance experiment.
 
@@ -134,7 +140,8 @@ if (actualCurrentHeight != current.height) {
 
 The method recalculates the same result by reading children again.
 
-Because the caller already holds stable structure ownership and computed `actualCurrentHeight`, a direct assignment through an ownership-checked helper would avoid duplicated reads:
+Because the caller already holds stable structure ownership and computed `actualCurrentHeight`, a direct assignment
+through an ownership-checked helper would avoid duplicated reads:
 
 ```java
 current.lockedSetHeight(actualCurrentHeight);
@@ -148,13 +155,15 @@ current.recalculateHeightLocked(leftHeight, rightHeight);
 
 ### Risk
 
-The current helper may encode ownership assertions or future instrumentation. Bypassing it with direct field assignment would be undesirable. A dedicated checked helper is preferable.
+The current helper may encode ownership assertions or future instrumentation. Bypassing it with direct field assignment
+would be undesirable. A dedicated checked helper is preferable.
 
 ### Recommendation
 
 This is the strongest low-risk first candidate:
 
-> Reuse the already computed height for the fast-path height correction, while retaining the same ownership checks and continuation target.
+> Reuse the already computed height for the fast-path height correction, while retaining the same ownership checks and
+> continuation target.
 
 It changes no repair decision.
 
@@ -222,13 +231,15 @@ then later re-evaluates:
 heightOf(leftRight) > heightOf(leftLeft)
 ```
 
-although equivalent `lr > ll` primitives are already available, and later re-reads direct child/grandchild heights for diagnostics.
+although equivalent `lr > ll` primitives are already available, and later re-reads direct child/grandchild heights for
+diagnostics.
 
 The same pattern exists symmetrically on the right.
 
 ### Recommendation
 
-After removing diagnostics, replace repeated heavy-child decision reads with already captured primitives where the corresponding child snapshots are still locked and validated.
+After removing diagnostics, replace repeated heavy-child decision reads with already captured primitives where the
+corresponding child snapshots are still locked and validated.
 
 This is safe only within the same validated lock scope.
 
@@ -262,9 +273,11 @@ ROTATION_COMPLETED
 NO_LOCAL_CHANGE
 ```
 
-But the failed early-exit experiment warns against using such a result to skip the conservative continuation scan immediately.
+But the failed early-exit experiment warns against using such a result to skip the conservative continuation scan
+immediately.
 
-The first purpose of a richer result should be to avoid reconstructing already-known local facts, not to terminate earlier.
+The first purpose of a richer result should be to avoid reconstructing already-known local facts, not to terminate
+earlier.
 
 ## Finding 6: current-parent and original-parent may be the same node
 
@@ -304,7 +317,10 @@ This preserves the exact continuation order while avoiding duplicate work when b
 
 ### Risk
 
-The original code may intentionally recompute the same node after prior reads as a weak freshness check. But parent/current remain stable-owned during this block, so direct structure changes to those nodes should be excluded. Child heights can still reflect children owned/changed by other repair activity depending on the exact lock neighborhood.
+The original code may intentionally recompute the same node after prior reads as a weak freshness check. But
+parent/current remain stable-owned during this block, so direct structure changes to those nodes should be excluded.
+Child heights can still reflect children owned/changed by other repair activity depending on the exact lock
+neighborhood.
 
 This needs an interleaving review before implementation, but it is a plausible low-risk candidate.
 
@@ -325,7 +341,8 @@ Do not remove these validations.
 
 Parent/current are marked odd before calling `lockChildrenAndRebalance(...)`.
 
-The helper can return an invalid heavy child without rotating. In that case, optimistic traversal was invalidated even though this iteration may not have changed topology.
+The helper can return an invalid heavy child without rotating. In that case, optimistic traversal was invalidated even
+though this iteration may not have changed topology.
 
 This looks potentially over-broad, but changing the marking boundary is risky:
 
@@ -340,7 +357,8 @@ Do not optimize this until simpler candidates are exhausted.
 
 ### Candidate 1: remove unconditional production rotation diagnostics
 
-Remove `before`, `after`, heavy-height captures used only in error messages, and the post-rotation old-edge print checks, or gate them behind a disabled test/debug mechanism.
+Remove `before`, `after`, heavy-height captures used only in error messages, and the post-rotation old-edge print
+checks, or gate them behind a disabled test/debug mechanism.
 
 **Risk:** very low  
 **Expected benefit:** small but direct on rotation-heavy create work  
@@ -348,7 +366,8 @@ Remove `before`, `after`, heavy-height captures used only in error messages, and
 
 ### Candidate 2: reuse computed fast-path height
 
-Add an ownership-checked helper that assigns the already computed actual height instead of re-reading children in `recalculateHeightLocked()`.
+Add an ownership-checked helper that assigns the already computed actual height instead of re-reading children in
+`recalculateHeightLocked()`.
 
 **Risk:** low  
 **Expected benefit:** small on height-only iterations, likely frequent  
@@ -382,7 +401,8 @@ Return local outcome facts so the caller does not reconstruct them.
 
 Start with Candidate 1 only:
 
-> Remove production-only rotation diagnostics that compute `before`/`after` balance magnitudes and old-edge checks but do not influence behavior.
+> Remove production-only rotation diagnostics that compute `before`/`after` balance magnitudes and old-edge checks but
+> do not influence behavior.
 
 Why:
 
@@ -392,7 +412,8 @@ Why:
 - the diff should be easy to review;
 - it simplifies later analysis of what the algorithm actually needs.
 
-Do not benchmark immediately unless the code reduction is larger than expected. Run focused and full tests, commit as cleanup, then proceed to Candidate 2.
+Do not benchmark immediately unless the code reduction is larger than expected. Run focused and full tests, commit as
+cleanup, then proceed to Candidate 2.
 
 ## Test gates
 
@@ -409,11 +430,13 @@ At each committed behavior-preserving checkpoint:
 mvn test
 ```
 
-Benchmark only after a candidate changes enough hot-path work to plausibly exceed noise, or combine several independently safe micro-cleanups into one measured candidate while retaining separate commits for attribution.
+Benchmark only after a candidate changes enough hot-path work to plausibly exceed noise, or combine several
+independently safe micro-cleanups into one measured candidate while retaining separate commits for attribution.
 
 ## Conclusion
 
-The strongest immediate waste is not the conservative continuation scan. It is diagnostic and repeated local-state work inside iterations whose continuation targets must remain unchanged.
+The strongest immediate waste is not the conservative continuation scan. It is diagnostic and repeated local-state work
+inside iterations whose continuation targets must remain unchanged.
 
 The safe optimization sequence is:
 

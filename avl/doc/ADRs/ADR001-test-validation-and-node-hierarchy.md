@@ -9,7 +9,9 @@
 
 The current refactoring separates production behavior from test, analysis, diagnostic, and benchmark code.
 
-Validation is currently needed by tests, not by the production collection API. The validation logic should therefore move to test sources. At the same time, the implementation should remain centralized so that ordering, height, and AVL-balance checks are not duplicated across test node classes.
+Validation is currently needed by tests, not by the production collection API. The validation logic should therefore
+move to test sources. At the same time, the implementation should remain centralized so that ordering, height, and
+AVL-balance checks are not duplicated across test node classes.
 
 The current production hierarchy is roughly:
 
@@ -21,7 +23,8 @@ AbstractNode<K,V>
     └── RootSentinel<K,V>
 ```
 
-The active implementation still primarily constructs plain `Node<K,V>` instances. `MapNode` and `MapLeafNode` exist, but are not yet the effective production taxonomy.
+The active implementation still primarily constructs plain `Node<K,V>` instances. `MapNode` and `MapLeafNode` exist, but
+are not yet the effective production taxonomy.
 
 The current test hierarchy is roughly:
 
@@ -35,9 +38,12 @@ AvlTree2mfr2.RootSentinel<K,V>
     └── RotationStressTreeSupport.StressRootSentinel<K,V>
 ```
 
-`TestMap` injects `TestRootSentinel`, which creates `TestNode` children. `StressMap` injects `StressRootSentinel`, which creates `StressNode` children.
+`TestMap` injects `TestRootSentinel`, which creates `TestNode` children. `StressMap` injects `StressRootSentinel`, which
+creates `StressNode` children.
 
-A possible design was to introduce a common base test node containing validation and let all test node implementations inherit from it. This is not a good fit for the current hierarchy and would constrain the intended future production design.
+A possible design was to introduce a common base test node containing validation and let all test node implementations
+inherit from it. This is not a good fit for the current hierarchy and would constrain the intended future production
+design.
 
 ## Decision
 
@@ -67,26 +73,31 @@ It will recursively validate:
 - AVL balance using the difference between left and right subtree heights;
 - optional analysis checks that are still genuinely required by tests.
 
-The validator will not depend on concrete classes such as `TestNode`, `TestRootSentinel`, `StressNode`, `MapNode`, `SetNode`, or leaf variants.
+The validator will not depend on concrete classes such as `TestNode`, `TestRootSentinel`, `StressNode`, `MapNode`,
+`SetNode`, or leaf variants.
 
 ### 2. Validation will not be introduced through a common test-node superclass
 
 A new `BaseTestNode` will not be added merely to host validation.
 
-Java single inheritance prevents `TestNode` and `TestRootSentinel` from sharing such a superclass while they must extend different production classes:
+Java single inheritance prevents `TestNode` and `TestRootSentinel` from sharing such a superclass while they must extend
+different production classes:
 
 ```java
 TestNode extends AvlTree2mfr2.Node
 TestRootSentinel extends AvlTree2mfr2.RootSentinel
 ```
 
-Inserting a new test-specific inheritance layer into production would couple production architecture to test requirements and further entrench the current `rootSentinel` design.
+Inserting a new test-specific inheritance layer into production would couple production architecture to test
+requirements and further entrench the current `rootSentinel` design.
 
-Validation is a whole-tree structural operation, not intrinsic behavior of an individual map, set, branch, leaf, sentinel, or stress node. Composition through a validator is therefore preferred over inheritance.
+Validation is a whole-tree structural operation, not intrinsic behavior of an individual map, set, branch, leaf,
+sentinel, or stress node. Composition through a validator is therefore preferred over inheritance.
 
 ### 3. Test convenience may be provided without duplicating validation
 
-If convenient calls such as `testMap.validateTree()` are desired, a test-only interface may delegate to the centralized validator:
+If convenient calls such as `testMap.validateTree()` are desired, a test-only interface may delegate to the centralized
+validator:
 
 ```java
 interface ValidatableTestTree<K extends Comparable<K>, V> {
@@ -99,7 +110,8 @@ interface ValidatableTestTree<K extends Comparable<K>, V> {
 }
 ```
 
-`TestMap` and `TestSet` may implement this interface. Ordinary production maps used in isolation tests will be validated explicitly:
+`TestMap` and `TestSet` may implement this interface. Ordinary production maps used in isolation tests will be validated
+explicitly:
 
 ```java
 AvlTreeValidationTestSupport.validateTree(ordinary.getRoot());
@@ -119,19 +131,24 @@ structural node behavior
 └── SetNode<K>    stores key; value() returns key
 ```
 
-A validator based on `AbstractNode` remains compatible with this direction because it observes structure and metrics rather than concrete storage classes.
+A validator based on `AbstractNode` remains compatible with this direction because it observes structure and metrics
+rather than concrete storage classes.
 
 ### Leaf specialization and stable node identity
 
-True compact leaf classes without `left` and `right` storage conflict with the current stable-node-identity rotation model.
+True compact leaf classes without `left` and `right` storage conflict with the current stable-node-identity rotation
+model.
 
-The current rotation design keeps node identities stable and redistributes content and links instead of replacing subtree-root objects. Consequently:
+The current rotation design keeps node identities stable and redistributes content and links instead of replacing
+subtree-root objects. Consequently:
 
 - a leaf can become an internal node after insertion or rotation;
 - an internal node can become a leaf after structural changes;
-- a Java class without child storage cannot become an internal node without object replacement or external child storage.
+- a Java class without child storage cannot become an internal node without object replacement or external child
+  storage.
 
-A physical `MapLeafNode` or `SetLeafNode` that actually saves child fields therefore requires one of these architectural changes:
+A physical `MapLeafNode` or `SetLeafNode` that actually saves child fields therefore requires one of these architectural
+changes:
 
 1. permit node replacement during leaf-to-branch and branch-to-leaf transitions;
 2. store child links outside the node object;
@@ -142,9 +159,11 @@ Leaf specialization will be postponed until the stable-identity requirement is e
 
 ## RootSentinel assessment
 
-`rootSentinel` is currently a full `Node` used as a sentinel and root anchor. It has null key/value state, points its parent to itself, stores the real root as a child, participates as a rotation parent, and can receive repair operations.
+`rootSentinel` is currently a full `Node` used as a sentinel and root anchor. It has null key/value state, points its
+parent to itself, stores the real root as a child, participates as a rotation parent, and can receive repair operations.
 
-This design simplifies current algorithms because every real node, including the root, has a node-shaped parent. However, it also:
+This design simplifies current algorithms because every real node, including the root, has a node-shaped parent.
+However, it also:
 
 - introduces a non-entry object into the entry/node hierarchy;
 - requires `TestRootSentinel` and `StressRootSentinel` subclasses;
@@ -152,7 +171,8 @@ This design simplifies current algorithms because every real node, including the
 - complicates future `MapNode` and `SetNode` specialization;
 - makes validation and traversal code account for a fake node.
 
-Removing `rootSentinel` is not part of the current production/test separation. It is a core concurrency and root-publication refactoring.
+Removing `rootSentinel` is not part of the current production/test separation. It is a core concurrency and
+root-publication refactoring.
 
 The preferred long-term replacement is a dedicated non-entry root holder:
 
@@ -176,7 +196,8 @@ Node
 └── right: Node | null
 ```
 
-A real root would have `parent == null`. Root insertion and root rotations would update `RootAnchor.root` atomically under a dedicated lock/version protocol.
+A real root would have `parent == null`. Root insertion and root rotations would update `RootAnchor.root` atomically
+under a dedicated lock/version protocol.
 
 This change must be handled on a separate architecture branch because it affects:
 
@@ -198,7 +219,9 @@ The current subclass-based instrumentation remains acceptable for the present se
 - `StressNode` extends `TestNode` for deliberate stress behavior;
 - production trees remain free of active test hooks and test state.
 
-A per-tree instrumentation collaborator could reduce override duplication, but it would add instrumentation references and calls to production hot paths. That would conflict with the current goal of removing test and analysis concerns from production. It is therefore not selected.
+A per-tree instrumentation collaborator could reduce override duplication, but it would add instrumentation references
+and calls to production hot paths. That would conflict with the current goal of removing test and analysis concerns from
+production. It is therefore not selected.
 
 ## Consequences
 
@@ -215,13 +238,16 @@ A per-tree instrumentation collaborator could reduce override duplication, but i
 
 - Ordinary production maps in tests require an explicit static validator call unless wrapped by test support.
 - The current `TestNode`/`TestRootSentinel` override duplication remains until `rootSentinel` is redesigned.
-- Internal node structure must remain visible enough for the test module to inspect it during this coarse separation phase.
+- Internal node structure must remain visible enough for the test module to inspect it during this coarse separation
+  phase.
 
 ### Risks
 
 - Moving validation without preserving all existing checks could reduce diagnostic coverage.
-- Concurrent validation without a stable snapshot can observe transient states; tests must validate only after worker completion or under suitable synchronization.
-- A later node hierarchy refactor could accidentally bypass test node factories; construction tests must continue to assert the actual node family.
+- Concurrent validation without a stable snapshot can observe transient states; tests must validate only after worker
+  completion or under suitable synchronization.
+- A later node hierarchy refactor could accidentally bypass test node factories; construction tests must continue to
+  assert the actual node family.
 
 ## Implementation plan
 
@@ -229,7 +255,8 @@ A per-tree instrumentation collaborator could reduce override duplication, but i
 
 1. Create `AvlTreeValidationTestSupport` under `src/test`.
 2. Move the strict `AbstractTree.validateTree()/validateNode(...)` logic into the centralized validator.
-3. Move any still-required `AbstractNode.validateNode(..., skipBalance)` analysis behavior into the same test support, keeping the two validation modes clearly named.
+3. Move any still-required `AbstractNode.validateNode(..., skipBalance)` analysis behavior into the same test support,
+   keeping the two validation modes clearly named.
 4. Add an optional test-only convenience interface for `TestMap`, `TestSet`, and `StressMap`.
 5. Replace validation calls on ordinary production maps with explicit calls to `AvlTreeValidationTestSupport`.
 6. Remove validation methods from `AvlTree` production code.
@@ -247,15 +274,18 @@ A per-tree instrumentation collaborator could reduce override duplication, but i
 
 ### Put validation in `TestNode`
 
-Rejected because validation would be duplicated or unavailable for `TestRootSentinel`, ordinary production nodes, future set nodes, and other node families.
+Rejected because validation would be duplicated or unavailable for `TestRootSentinel`, ordinary production nodes, future
+set nodes, and other node families.
 
 ### Add a shared `BaseTestNode`
 
-Rejected because Java single inheritance prevents it from cleanly serving both `TestNode` and `TestRootSentinel`, and because it would shape production inheritance around test concerns.
+Rejected because Java single inheritance prevents it from cleanly serving both `TestNode` and `TestRootSentinel`, and
+because it would shape production inheritance around test concerns.
 
 ### Keep validation in production for convenience
 
-Rejected for the current separation goal because all known validation consumers are tests and the validator is not part of normal collection behavior.
+Rejected for the current separation goal because all known validation consumers are tests and the validator is not part
+of normal collection behavior.
 
 ### Add a production instrumentation collaborator
 
@@ -267,4 +297,8 @@ Rejected until stable identity and leaf-to-branch transition semantics are decid
 
 ## Decision summary
 
-Validation will be centralized in test sources as a structural algorithm over `AbstractNode`, optionally exposed through test-only tree convenience interfaces. Validation will not be placed in a common test-node superclass. `rootSentinel` will remain temporarily but is recorded as a candidate for replacement by a dedicated `RootAnchor` in a separate architecture refactoring. Future `MapNode`/`SetNode` specialization remains compatible with this decision; physical leaf specialization depends on a separate decision about stable node identity.
+Validation will be centralized in test sources as a structural algorithm over `AbstractNode`, optionally exposed through
+test-only tree convenience interfaces. Validation will not be placed in a common test-node superclass. `rootSentinel`
+will remain temporarily but is recorded as a candidate for replacement by a dedicated `RootAnchor` in a separate
+architecture refactoring. Future `MapNode`/`SetNode` specialization remains compatible with this decision; physical leaf
+specialization depends on a separate decision about stable node identity.

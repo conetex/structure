@@ -1,8 +1,10 @@
 # HANDOFF: Branch `011-optimize` (Insert/Repair-Optimierung)
 
 > Einstieg für eine neue Sitzung. **Diese Datei ist die verbindliche Arbeitsanweisung.**
-> Hintergrund nur bei Bedarf: [`optimize.md`](optimize.md) (Plan), [`optimize-docu.md`](optimize-docu.md) (Ist-Analyse), [`phase0-baseline.md`](phase0-baseline.md) (Messung).
-> `AvlTree2mfr2.java` (~2000 Zeilen) und `AvlTreeConcurrentInsertRotationInterleavingTest.java` (~4500 Zeilen) nie komplett lesen, sondern per `grep` bzw. `view_range`.
+> Hintergrund nur bei Bedarf: [`optimize.md`](optimize.md) (Plan), [`optimize-docu.md`](optimize-docu.md)
+> (Ist-Analyse), [`phase0-baseline.md`](phase0-baseline.md) (Messung).
+> `AvlTree2mfr2.java` (~2000 Zeilen) und `AvlTreeConcurrentInsertRotationInterleavingTest.java` (~4500 Zeilen) nie
+> komplett lesen, sondern per `grep` bzw. `view_range`.
 
 ## 1. Arbeitsregeln (Vorgaben des Nutzers)
 
@@ -13,14 +15,16 @@
   mvn "-Dtest=AvlTreeConcurrentInsertRotationInterleavingTest,AvlTreeConcurrencyInsertTest" test *> $env:TEMP\avl-tests.log
   Select-String -Path $env:TEMP\avl-tests.log -Pattern "Tests run:|FAIL|ERROR\]|BUILD" | Select-Object -Last 12
   ```
-  - Dauer ≈ 3–4 min. Als **ein** synchroner Aufruf mit `initial_wait` 600 starten, nicht pollen.
-  - Neue Tests sind erwünscht.
+    - Dauer ≈ 3–4 min. Als **ein** synchroner Aufruf mit `initial_wait` 600 starten, nicht pollen.
+    - Neue Tests sind erwünscht.
 - **Benchmark:** nach jedem Commit mit Codeänderung mit `../../../../benchmark-commits` (Abschnitt 6).
 - **Commits:**
-  - Immer mit expliziten Pfaden: `git commit -m "…" -- <dateien>`.
-  - Nie `git add -A` oder `git commit -a`: Im Index liegen fremde Änderungen (`skills/*.zip`), und `../010-get-synchronized-again` ist untracked.
-  - Trailer: `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
-- **Nicht improvisieren:** Bricht ein Test aus einem anderen als dem in Abschnitt 4 beschriebenen Grund, oder ist eine Designfrage offen: anhalten, berichten, fragen. Nie eine Schutzbedingung entfernen, nur damit ein Test grün wird.
+    - Immer mit expliziten Pfaden: `git commit -m "…" -- <dateien>`.
+    - Nie `git add -A` oder `git commit -a`: Im Index liegen fremde Änderungen (`skills/*.zip`), und
+      `../010-get-synchronized-again` ist untracked.
+    - Trailer: `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+- **Nicht improvisieren:** Bricht ein Test aus einem anderen als dem in Abschnitt 4 beschriebenen Grund, oder ist eine
+  Designfrage offen: anhalten, berichten, fragen. Nie eine Schutzbedingung entfernen, nur damit ein Test grün wird.
 
 ## 2. Stand
 
@@ -41,30 +45,37 @@
 | `8c9e255` | **V5:** Invariante I2 (ungerade Version genau beim Schreiben von Kindzeigern) als Javadoc an `structureVersion` und den vier `rotate*Locked`; `Node.isStructureMarkedByCurrentThread()`; `TestNode`/`TestRootSentinel` prüfen vor jeder Rotation die Markierung von P, C, H (und Pivot). 52/52 Tests grün, Stress-Test 3/3 grün. Auch `publishChildLocked` wird geprüft (`675a9d1`). Multi3 100× grün auf `675a9d1`; volle Suite `mvn test` grün (vom Nutzer gelaufen). Klassen-Javadoc enthielt kein „write-locked“; Kommentar und Exception-Text auf „structure-owned“/„structure lock“ umgestellt |
 | `0479b74` | **O2b:** Publikations-Repair startet am gesperrten Parent statt am Blatt; 51/51 Tests grün ohne Testanpassung. Benchmark (Lauf `20261201-131824`, Baseline `4782200`, nicht `c4e88bb`): `single-create` +32,8 % (noisy, CV 5,8 %; O3 allein: +22,8 %, anderer Lauf), `parallel-create` +29,3 % (noisy), `parallel-atomic-update` −1,9 % und `parallel-replace` +0,2 % (inkonklusiv). Kein belegter Zusatznutzen gegenüber O3 (Läufe nicht direkt vergleichbar)                                                                                                                                       |
 
-- **Analyse-Branch** `analysis/010b-phase0-metrics` (`496e80d`): Zähler-Instrumentierung und `AvlTreePhase0MetricsAnalyse`. **Nicht mergen.**
+- **Analyse-Branch** `analysis/010b-phase0-metrics` (`496e80d`): Zähler-Instrumentierung und
+  `AvlTreePhase0MetricsAnalyse`. **Nicht mergen.**
 - **Phase 0 (pro publiziertem Knoten):**
-  - ≈ 6 Repair-Iterationen.
-  - 17,8 % der Repairs laufen nach einem konsistenten Knoten bis zur Wurzel; das sind ≈ 46 % aller Iterationen.
-  - Seed-Iteration (am neuen Blatt) ≈ 14 %.
-  - 0,465 Rotationen.
-  - Insert-Retries vernachlässigbar (≤ 0,0003 pro Insert).
-  - 62,8 % der Version-Bumps sind Lock-only.
+    - ≈ 6 Repair-Iterationen.
+    - 17,8 % der Repairs laufen nach einem konsistenten Knoten bis zur Wurzel; das sind ≈ 46 % aller Iterationen.
+    - Seed-Iteration (am neuen Blatt) ≈ 14 %.
+    - 0,465 Rotationen.
+    - Insert-Retries vernachlässigbar (≤ 0,0003 pro Insert).
+    - 62,8 % der Version-Bumps sind Lock-only.
 - **Entscheidungen des Nutzers:**
-  - Repair-Pfad (Phase 3+4) vor Versionshygiene (Phase 1).
-  - Range-Traversierung (Phase 2) und Option B zurückgestellt.
-  - **Kein Pflichten-Stack**, stattdessen lokale Flags (Variante A, Abschnitt 4).
+    - Repair-Pfad (Phase 3+4) vor Versionshygiene (Phase 1).
+    - Range-Traversierung (Phase 2) und Option B zurückgestellt.
+    - **Kein Pflichten-Stack**, stattdessen lokale Flags (Variante A, Abschnitt 4).
 
 ## 3. Was O1 (`4782200`) geändert hat
 
-- **L1** (`insertOptimistically`): Repair startet, sobald sich nach der Publikation die Höhe des Ziels ändert (`max(h(left), h(right)) + 1 != height`). Vorher galt das nur beim ersten Kind; beim zweiten Kind wurde die Höhe lokal korrigiert, ohne den Parent zu informieren.
-- **L2** (`rebalanceWithLockedChildren`): `current.height` wird nur noch geschrieben, wenn keine Rotation nötig ist. Beim Abstieg zu einem ungültigen Rotationsinput bleibt die Höhe absichtlich veraltet; der spätere Besuch von `current` gibt die Änderung dann weiter.
-- **Test-Support** (`InstrumentedAvlTreeSupport.TestNode.rebalanceRepairWithWriteLocks`): Im `skipRepair`-Modus wird beim zweiten Kind die Zielhöhe weiterhin neu berechnet (altes Verhalten für Stress- und Analyse-Tests).
+- **L1** (`insertOptimistically`): Repair startet, sobald sich nach der Publikation die Höhe des Ziels ändert
+  (`max(h(left), h(right)) + 1 != height`). Vorher galt das nur beim ersten Kind; beim zweiten Kind wurde die Höhe lokal
+  korrigiert, ohne den Parent zu informieren.
+- **L2** (`rebalanceWithLockedChildren`): `current.height` wird nur noch geschrieben, wenn keine Rotation nötig ist.
+  Beim Abstieg zu einem ungültigen Rotationsinput bleibt die Höhe absichtlich veraltet; der spätere Besuch von `current`
+  gibt die Änderung dann weiter.
+- **Test-Support** (`InstrumentedAvlTreeSupport.TestNode.rebalanceRepairWithWriteLocks`): Im `skipRepair`-Modus wird
+  beim zweiten Kind die Zielhöhe weiterhin neu berechnet (altes Verhalten für Stress- und Analyse-Tests).
 
 ## 4. Nächster Schritt: Phase 4 / O3 – früher Repair-Abbruch (Variante A)
 
 ### Ziel
 
-Ein Repair endet am ersten Knoten, dessen Höhe sich durch die weitergereichte Änderung nicht ändert (klassischer AVL-Satz), statt bis zur Wurzel zu laufen. Erwartung laut Phase 0: ≈ 46 % weniger Repair-Iterationen.
+Ein Repair endet am ersten Knoten, dessen Höhe sich durch die weitergereichte Änderung nicht ändert (klassischer
+AVL-Satz), statt bis zur Wurzel zu laufen. Erwartung laut Phase 0: ≈ 46 % weniger Repair-Iterationen.
 
 ### Regel
 
@@ -77,8 +88,10 @@ Vier lokale Variablen in `rebalanceRepairWithWriteLocksImpl` – keine neue Date
 | `ascended`  | Die vorige Iteration ist zu ihrem Parent aufgestiegen (`next == parent` jener Iteration).                                             |
 | `deferred`  | Der Lauf hat eine Pflicht zurückgestellt: Abstieg zu ungültigem Rotationsinput, oder Rotation mit anschließendem Retry von `current`. |
 
-- **Fast-Path-Stopp:** Die Iteration meldet „konsistent und unverändert“ (gespeicherte == berechnete Höhe, balanciert, nichts geschrieben) **und** es gilt `earlyExit && changed && ascended && !deferred`.
-- **Bei `deferred`:** kein Fast-Path-Stopp, und ein Stopp des markierten Pfads wird zum Aufstieg zum Parent. Der Lauf geht dann bis über die Wurzel, wie heute.
+- **Fast-Path-Stopp:** Die Iteration meldet „konsistent und unverändert“ (gespeicherte == berechnete Höhe, balanciert,
+  nichts geschrieben) **und** es gilt `earlyExit && changed && ascended && !deferred`.
+- **Bei `deferred`:** kein Fast-Path-Stopp, und ein Stopp des markierten Pfads wird zum Aufstieg zum Parent. Der Lauf
+  geht dann bis über die Wurzel, wie heute.
 - **Bei `!earlyExit`:** exakt das heutige Verhalten.
 
 ### Warum genau diese Bedingungen – nicht vereinfachen
@@ -91,7 +104,10 @@ Vier lokale Variablen in `rebalanceRepairWithWriteLocksImpl` – keine neue Date
 | `changed`                          | Seed-Iteration (das neue Blatt ist immer konsistent) und Tests, die einen Repair an einem unveränderten Knoten starten                                                                                                                                        |
 | `earlyExit`                        | Tests mit absichtlich kaputten Startbäumen (siehe unten)                                                                                                                                                                                                      |
 
-**Korrektheitsidee (Invariante I4):** Wer Höhe oder Kindzeiger eines Knotens X schreibt, muss den Parent von X unter Lock prüfen oder dort weitermachen. Ein Lauf endet, sobald seine eigene Pflicht erledigt ist; fremde Pflichten tragen die jeweiligen Läufe. O1 und die Flags oben schließen alle bekannten Stellen, an denen eine Pflicht verloren ging (L1–L5).
+**Korrektheitsidee (Invariante I4):** Wer Höhe oder Kindzeiger eines Knotens X schreibt, muss den Parent von X unter
+Lock prüfen oder dort weitermachen. Ein Lauf endet, sobald seine eigene Pflicht erledigt ist; fremde Pflichten tragen
+die jeweiligen Läufe. O1 und die Flags oben schließen alle bekannten Stellen, an denen eine Pflicht verloren ging
+(L1–L5).
 
 ### Umsetzung in `AvlTree2mfr2.java`
 
@@ -103,8 +119,10 @@ Vier lokale Variablen in `rebalanceRepairWithWriteLocksImpl` – keine neue Date
            boolean consistentUnchanged, boolean obligationDeferred) {
    }
    ```
-   - Alle `new LocalRepairResult<>(...)` anpassen; der Notfallzweig in `repairLocalIteration` bekommt `(null, null, false, false, false)`.
-   - In `../../../../src/test` per grep prüfen, dass niemand den Record selbst konstruiert (erwartet: nur Accessor-Aufrufe).
+    - Alle `new LocalRepairResult<>(...)` anpassen; der Notfallzweig in `repairLocalIteration` bekommt
+      `(null, null, false, false, false)`.
+    - In `../../../../src/test` per grep prüfen, dass niemand den Record selbst konstruiert (erwartet: nur
+      Accessor-Aufrufe).
 2. **Fast Path** in `repairLocalIterationWithParentAndCurrentMonitors`:
    ```java
    boolean unchanged = computedCurrentHeight == current.height;
@@ -152,17 +170,21 @@ Vier lokale Variablen in `rebalanceRepairWithWriteLocksImpl` – keine neue Date
        }
    }
    ```
-6. **Javadoc** von `rebalanceRepairWithWriteLocksImpl` und der Klasse anpassen: Lokale Konsistenz genügt nur zusammen mit den Laufbedingungen. Den Verweis auf KI003 beibehalten.
+6. **Javadoc** von `rebalanceRepairWithWriteLocksImpl` und der Klasse anpassen: Lokale Konsistenz genügt nur zusammen
+   mit den Laufbedingungen. Den Verweis auf KI003 beibehalten.
 
 ### Test-Support
 
-- `InstrumentedAvlTreeSupport`: `private static volatile boolean conservativeRepair;` plus `public static void setConservativeRepair(boolean)`.
+- `InstrumentedAvlTreeSupport`: `private static volatile boolean conservativeRepair;` plus
+  `public static void setConservativeRepair(boolean)`.
 - `TestNode` und `TestRootSentinel` überschreiben `earlyRepairExitAllowed()` mit `return !conservativeRepair;`.
 - `AvlTreeConcurrentInsertRotationInterleavingTest`: `setUp` und `tearDown` setzen `setConservativeRepair(false)`.
 
 ### Erwartete Testbrüche und ihre Behandlung
 
-Einige Interleaving-Tests starten mit Bäumen, die schon **vor jeder Publikation** die AVL-Invariante verletzen (gespeicherte Balance ±2), und erwarten, dass ein normaler Insert-Repair sie im Vorbeigehen heilt. In Produktion gibt es solche Bäume nicht: keine Deletion, kein `skipRepair`.
+Einige Interleaving-Tests starten mit Bäumen, die schon **vor jeder Publikation** die AVL-Invariante verletzen
+(gespeicherte Balance ±2), und erwarten, dass ein normaler Insert-Repair sie im Vorbeigehen heilt. In Produktion gibt es
+solche Bäume nicht: keine Deletion, kein `skipRepair`.
 
 Nach Analyse betroffen:
 
@@ -170,48 +192,64 @@ Nach Analyse betroffen:
 - `repairContinuesCorrectlyAfterForeignRotationChangesAncestorPath` (Knoten 50: Balance +2)
 - `secondInsertRepairsAndRotatesAbovePausedFirstInsert` (Knoten 50: Balance +2)
 
-Nicht analysiert sind die Tests ab `currentStoredHeightDoesNotHideUnbalancedMovedOuterParentFromPausedRepair` (etwa Zeile 3559 bis zum Ende).
+Nicht analysiert sind die Tests ab `currentStoredHeightDoesNotHideUnbalancedMovedOuterParentFromPausedRepair` (etwa
+Zeile 3559 bis zum Ende).
 
-**Regel:** Ein Test darf `InstrumentedAvlTreeSupport.setConservativeRepair(true);` (Kommentar: „pre-broken start tree, relies on heal-on-pass“) nur bekommen, wenn sein Startbaum vor jeder Publikation einen Knoten mit gespeicherter Balance |b| ≥ 2 enthält. Bricht ein anderer Test oder `AvlTreeConcurrencyInsertTest`, ist das ein echter Fehler: anhalten und berichten.
+**Regel:** Ein Test darf `InstrumentedAvlTreeSupport.setConservativeRepair(true);` (Kommentar: „pre-broken start tree,
+relies on heal-on-pass“) nur bekommen, wenn sein Startbaum vor jeder Publikation einen Knoten mit gespeicherter Balance
+|b| ≥ 2 enthält. Bricht ein anderer Test oder `AvlTreeConcurrencyInsertTest`, ist das ein echter Fehler: anhalten und
+berichten.
 
-Falls später `mvn test` (volle Suite) laufen soll: `AvlTreeConcurrencyInsertWithRotationStressTest` heilt absichtlich kaputte Bäume. Dort im `runStressTest` analog `setConservativeRepair(true)` setzen und im `finally` zurücksetzen.
+Falls später `mvn test` (volle Suite) laufen soll: `AvlTreeConcurrencyInsertWithRotationStressTest` heilt absichtlich
+kaputte Bäume. Dort im `runStressTest` analog `setConservativeRepair(true)` setzen und im `finally` zurücksetzen.
 
 ### Neue Tests in `AvlTreeConcurrentInsertRotationInterleavingTest`
 
-- Notation: Schlüssel/gespeicherte Höhe; Knoten über den `TestNode`-Konstruktor bauen und `left`/`right` wie in den bestehenden Tests verdrahten.
-- **Endprüfung** jeweils: `assertStoredHeightsMatchActualHeights`, `assertNoBalanceFactorTwo`, `assertParentLinks(map.getInternalRootForTest(), map.rootSentinel)`, `AvlTreeValidator.validateTree(map)`.
+- Notation: Schlüssel/gespeicherte Höhe; Knoten über den `TestNode`-Konstruktor bauen und `left`/`right` wie in den
+  bestehenden Tests verdrahten.
+- **Endprüfung** jeweils: `assertStoredHeightsMatchActualHeights`, `assertNoBalanceFactorTwo`,
+  `assertParentLinks(map.getInternalRootForTest(), map.rootSentinel)`, `AvlTreeValidator.validateTree(map)`.
 
 1. **`secondChildPublicationWithRaisedSiblingHeightStartsRepair`** (L1, einthreadig)
-   - Baum: 50/3 [30/2 [20/2 [10/1], –], 70/2 [60/1, –]]. 30 ist veraltet, weil sein Kind 20 schon Höhe 2 hat – wie bei einem laufenden Repair.
-   - Aktion: `map.insertIntoTree(40, "40")`.
-   - Erwartung: Endprüfung grün. Vor O1 bliebe 50 auf Höhe 3, obwohl die tatsächliche Höhe 4 ist.
+    - Baum: 50/3 [30/2 [20/2 [10/1], –], 70/2 [60/1, –]]. 30 ist veraltet, weil sein Kind 20 schon Höhe 2 hat – wie bei
+      einem laufenden Repair.
+    - Aktion: `map.insertIntoTree(40, "40")`.
+    - Erwartung: Endprüfung grün. Vor O1 bliebe 50 auf Höhe 3, obwohl die tatsächliche Höhe 4 ist.
 2. **`descentLeavesStaleCurrentHeightForRevisit`** (L2)
-   - Baum: Wurzel 20/2 [–, 40/2 [30/1, 50/2 [–, 60/1]]]. 40 ist ein ungültiges schweres Kind: gespeichert 2, berechnet 3.
-   - Aktion: `InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(<20>)`.
-   - Erwartung: `LocalRebalanceCompletedTestHook` sieht bei `current == 20` und `nextToBalance == 40` (Abstieg) die Höhe von 20 unverändert = 2 (vor O1: 3). Danach Endprüfung grün.
+    - Baum: Wurzel 20/2 [–, 40/2 [30/1, 50/2 [–, 60/1]]]. 40 ist ein ungültiges schweres Kind: gespeichert 2, berechnet
+      3.
+    - Aktion: `InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(<20>)`.
+    - Erwartung: `LocalRebalanceCompletedTestHook` sieht bei `current == 20` und `nextToBalance == 40` (Abstieg) die
+      Höhe von 20 unverändert = 2 (vor O1: 3). Danach Endprüfung grün.
 3. **`repairStopsAtAbsorbingParentOfTarget`** (O3)
-   - Gültiger Baum: 50/4 [30/3 [20/1, 40/2 [35/1, 45/1]], 70/2 [60/1, 80/1]].
-   - `RepairContinuationSelectedTestHook` zeichnet die letzte Fortsetzung (`previousCurrent`, `nextCurrent`) auf und zählt Aufrufe mit `previousCurrent == <50>`.
-   - Aktion: `map.insertIntoTree(10, "10")`.
-   - Erwartung: letzte Fortsetzung 30 → `null`; null Iterationen an 50; Endprüfung grün. Vor O3 läuft der Repair über 50 bis zur Wurzel.
+    - Gültiger Baum: 50/4 [30/3 [20/1, 40/2 [35/1, 45/1]], 70/2 [60/1, 80/1]].
+    - `RepairContinuationSelectedTestHook` zeichnet die letzte Fortsetzung (`previousCurrent`, `nextCurrent`) auf und
+      zählt Aufrufe mit `previousCurrent == <50>`.
+    - Aktion: `map.insertIntoTree(10, "10")`.
+    - Erwartung: letzte Fortsetzung 30 → `null`; null Iterationen an 50; Endprüfung grün. Vor O3 läuft der Repair über
+      50 bis zur Wurzel.
 4. **`sequentialInsertsUseAtMostOneRotationPerRepair`** (Plausibilitätstest, optional)
-   - 1…2000 aufsteigend in eine `TestMap` einfügen; `RotationCompletedTestHook` zählt Rotationen pro `repairId` (z. B. `ConcurrentHashMap<Long, AtomicInteger>`).
-   - Erwartung: Maximum ≤ 1; Endprüfung grün.
+    - 1…2000 aufsteigend in eine `TestMap` einfügen; `RotationCompletedTestHook` zählt Rotationen pro `repairId` (z. B.
+      `ConcurrentHashMap<Long, AtomicInteger>`).
+    - Erwartung: Maximum ≤ 1; Endprüfung grün.
 
 ### Abnahme
 
 1. Beide Testklassen grün, einschließlich der neuen Tests. `AvlTreeConcurrencyInsertTest` zweimal laufen lassen.
-2. Optional, nur berichten: `mvn "-Dtest=AvlTreeRepairContinuationHookTest,AvlTreeLocalRebalanceHookTest,AvlTreeChildPublicationHookTest,AvlTreeRotationHookTest" test`.
+2. Optional, nur berichten:
+   `mvn "-Dtest=AvlTreeRepairContinuationHookTest,AvlTreeLocalRebalanceHookTest,AvlTreeChildPublicationHookTest,AvlTreeRotationHookTest" test`.
 3. Commit: `perf: stop repair at first unchanged ancestor`.
 4. Benchmark gegen `4782200` (Abschnitt 6). Ergebnis in Abschnitt 2 nachtragen, dann anhalten und fragen.
 
 ## 5. Danach (jeweils mit Pause)
 
 1. **O2b (optional):** Seed-Iteration sparen (≈ 14 % der Iterationen).
-   - In `rebalanceRepairWithWriteLocks(current)`: Ist `current.parent` vom aktuellen Thread gesperrt (= Publikationspfad), dort starten statt am Blatt.
-   - Sonst (Tests über `repairNodeForTest`) unverändert am übergebenen Knoten starten.
-   - Hook-Tests erwarten eventuell die erste Fortsetzung Blatt → Ziel: Erwartungen anpassen oder O2b verwerfen.
-2. **Phase 1 (V1–V3 aus `optimize.md`):** Version-Bumps nur bei echten Zeigeränderungen. Je Maßnahme ein Commit mit Benchmark.
+    - In `rebalanceRepairWithWriteLocks(current)`: Ist `current.parent` vom aktuellen Thread gesperrt (=
+      Publikationspfad), dort starten statt am Blatt.
+    - Sonst (Tests über `repairNodeForTest`) unverändert am übergebenen Knoten starten.
+    - Hook-Tests erwarten eventuell die erste Fortsetzung Blatt → Ziel: Erwartungen anpassen oder O2b verwerfen.
+2. **Phase 1 (V1–V3 aus `optimize.md`):** Version-Bumps nur bei echten Zeigeränderungen. Je Maßnahme ein Commit mit
+   Benchmark.
 3. **Phase 2 und Option B:** zurückgestellt; Phase 0 zeigt für die Benchmark-Lasten keinen Nutzen.
 
 ## 6. Benchmark
@@ -224,9 +262,9 @@ Falls später `mvn test` (volle Suite) laufen soll: `AvlTreeConcurrencyInsertWit
       -Scenarios .\benchmark-commits\scenarios\single-create.properties,.\benchmark-commits\scenarios\parallel-create.properties
   ```
 - **Ergebnis:** `benchmark-commits\target\<stamp>\summary.md` bzw. `summary.csv`.
-  - Mindestrelevanter Effekt 5 %.
-  - `single-create` ist für Repair-Änderungen aussagekräftiger.
-  - `parallel-create` zeigt Regime-Wechsel (KI004) und taugt nur für große Effekte.
+    - Mindestrelevanter Effekt 5 %.
+    - `single-create` ist für Repair-Änderungen aussagekräftiger.
+    - `parallel-create` zeigt Regime-Wechsel (KI004) und taugt nur für große Effekte.
 - **Wenn der Agent selbst startet:** `mode="async"`, nicht pollen, auf die Abschlussmeldung warten.
 - **Erledigt:** O3 `c4e88bb` gegen `4782200`, O1 `4782200` gegen `6d41390` (siehe Abschnitt 2).
 - **Offen:** nichts.

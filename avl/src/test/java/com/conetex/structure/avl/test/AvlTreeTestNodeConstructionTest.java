@@ -4,7 +4,9 @@ import com.conetex.structure.avl.AvlMap;
 import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
+
 import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class AvlTreeTestNodeConstructionTest {
@@ -32,7 +34,9 @@ class AvlTreeTestNodeConstructionTest {
                 map.insertIntoTree(key, () -> {
                     factoryCalls.incrementAndGet();
                     return "value-" + key;
-                }, existing -> { throw new AssertionError("Unexpected update"); });
+                }, existing -> {
+                    throw new AssertionError("Unexpected update");
+                });
             }
             assertEquals(3, factoryCalls.get());
             assertTestNodes(map.getRoot(), map.rootSentinel);

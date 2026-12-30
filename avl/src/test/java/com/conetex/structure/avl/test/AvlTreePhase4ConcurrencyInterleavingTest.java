@@ -11,11 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class AvlTreePhase4ConcurrencyInterleavingTest {
 
@@ -69,13 +65,21 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
         twenty.tLockStructureWrite();
         Thread deleteTen = new Thread(() -> {
             ready.countDown();
-            try { start.await(); removedTen.set(map.delete(10)); }
-            catch (Throwable t) { failure.compareAndSet(null, t); }
+            try {
+                start.await();
+                removedTen.set(map.delete(10));
+            } catch (Throwable t) {
+                failure.compareAndSet(null, t);
+            }
         }, "delete-descendant-10");
         Thread deleteTwenty = new Thread(() -> {
             ready.countDown();
-            try { start.await(); removedTwenty.set(map.delete(20)); }
-            catch (Throwable t) { failure.compareAndSet(null, t); }
+            try {
+                start.await();
+                removedTwenty.set(map.delete(20));
+            } catch (Throwable t) {
+                failure.compareAndSet(null, t);
+            }
         }, "delete-ancestor-20");
 
         try {
@@ -124,13 +128,21 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
         seventy.tLockStructureWrite();
         Thread delete50 = new Thread(() -> {
             ready.countDown();
-            try { start.await(); removed50.set(map.delete(50)); }
-            catch (Throwable t) { failure.compareAndSet(null, t); }
+            try {
+                start.await();
+                removed50.set(map.delete(50));
+            } catch (Throwable t) {
+                failure.compareAndSet(null, t);
+            }
         }, "delete-target-50-over-successor-path");
         Thread delete70 = new Thread(() -> {
             ready.countDown();
-            try { start.await(); removed70.set(map.delete(70)); }
-            catch (Throwable t) { failure.compareAndSet(null, t); }
+            try {
+                start.await();
+                removed70.set(map.delete(70));
+            } catch (Throwable t) {
+                failure.compareAndSet(null, t);
+            }
         }, "delete-successor-former-parent-70");
 
         try {
@@ -158,42 +170,42 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
 
     private record GateKey(int value, CountDownLatch reached, CountDownLatch release,
                            Integer pauseCandidate) implements Comparable<GateKey> {
-            GateKey(int value) {
-                this(value, null, null, null);
-            }
+        GateKey(int value) {
+            this(value, null, null, null);
+        }
 
         GateKey(CountDownLatch reached, CountDownLatch release) {
-                this(100, reached, release, 75);
-            }
+            this(100, reached, release, 75);
+        }
 
         @Override
-            public int compareTo(GateKey other) {
-                if (reached != null && pauseCandidate != null && pauseCandidate == other.value) {
-                    reached.countDown();
-                    try {
-                        release.await(JOIN_SECONDS, TimeUnit.SECONDS);
-                    } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
-                    }
+        public int compareTo(GateKey other) {
+            if (reached != null && pauseCandidate != null && pauseCandidate == other.value) {
+                reached.countDown();
+                try {
+                    release.await(JOIN_SECONDS, TimeUnit.SECONDS);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
                 }
-                return Integer.compare(value, other.value);
             }
-
-            @Override
-            public boolean equals(Object other) {
-                return other instanceof GateKey && value == ((GateKey) other).value;
-            }
-
-            @Override
-            public int hashCode() {
-                return Integer.hashCode(value);
-            }
-
-            @Override
-            public String toString() {
-                return Integer.toString(value);
-            }
+            return Integer.compare(value, other.value);
         }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof GateKey && value == ((GateKey) other).value;
+        }
+
+        @Override
+        public int hashCode() {
+            return Integer.hashCode(value);
+        }
+
+        @Override
+        public String toString() {
+            return Integer.toString(value);
+        }
+    }
 
     private static InstrumentedAvlTreeSupport.TestNode<GateKey, String> balancedRange(
             int low, int high) {
@@ -222,12 +234,18 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
         AtomicReference<AvlTree.Node<GateKey, String>> removed = new AtomicReference<>();
 
         Thread insert = new Thread(() -> {
-            try { map.insertOrReplace(new GateKey(reached75, releaseInsert), () -> "value-100"); }
-            catch (Throwable t) { insertFailure.compareAndSet(null, t); }
+            try {
+                map.insertOrReplace(new GateKey(reached75, releaseInsert), () -> "value-100");
+            } catch (Throwable t) {
+                insertFailure.compareAndSet(null, t);
+            }
         }, "insert-key-100-outside-55-60-range");
         Thread delete = new Thread(() -> {
-            try { removed.set(map.delete(new GateKey(50))); }
-            catch (Throwable t) { deleteFailure.compareAndSet(null, t); }
+            try {
+                removed.set(map.delete(new GateKey(50)));
+            } catch (Throwable t) {
+                deleteFailure.compareAndSet(null, t);
+            }
         }, "delete-target-50-during-outside-insert");
 
         try {
@@ -281,8 +299,11 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
                 (type, repairId, outerParent, originalRoot, heavyChild, innerGrandchild, newRoot, rotatedDown) -> {
                     if ("RIGHT".equals(type) && originalRoot == twenty) {
                         reachedRotation.countDown();
-                        try { releaseRotation.await(JOIN_SECONDS, TimeUnit.SECONDS); }
-                        catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+                        try {
+                            releaseRotation.await(JOIN_SECONDS, TimeUnit.SECONDS);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                        }
                     }
                 });
 
@@ -298,11 +319,16 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
                     twenty.unlockStructure();
                     thirty.unlockStructure();
                 }
-            } catch (Throwable t) { insertFailure.compareAndSet(null, t); }
+            } catch (Throwable t) {
+                insertFailure.compareAndSet(null, t);
+            }
         }, "right-rotation-overlap");
         Thread delete = new Thread(() -> {
-            try { removed.set(map.delete(30)); }
-            catch (Throwable t) { deleteFailure.compareAndSet(null, t); }
+            try {
+                removed.set(map.delete(30));
+            } catch (Throwable t) {
+                deleteFailure.compareAndSet(null, t);
+            }
         }, "delete-30-during-rotation");
 
         try {
@@ -345,11 +371,16 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
             try {
                 GateKey lookupKey = new GateKey(20, reachedTarget, releaseLookup, 20);
                 lookupResult.set(map.findNodeInTree(lookupKey));
-            } catch (Throwable t) { lookupFailure.compareAndSet(null, t); }
+            } catch (Throwable t) {
+                lookupFailure.compareAndSet(null, t);
+            }
         }, "lookup-target-20-during-retirement");
         Thread delete = new Thread(() -> {
-            try { removed.set(map.delete(new GateKey(20))); }
-            catch (Throwable t) { deleteFailure.compareAndSet(null, t); }
+            try {
+                removed.set(map.delete(new GateKey(20)));
+            } catch (Throwable t) {
+                deleteFailure.compareAndSet(null, t);
+            }
         }, "delete-target-20-over-lookup");
 
         try {
@@ -396,11 +427,16 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
             try {
                 GateKey lookupKey = new GateKey(65, reached63, releaseLookup, 63);
                 lookupResult.set(map.findNodeInTree(lookupKey));
-            } catch (Throwable t) { lookupFailure.compareAndSet(null, t); }
+            } catch (Throwable t) {
+                lookupFailure.compareAndSet(null, t);
+            }
         }, "lookup-65-during-deep-successor-transplant");
         Thread delete = new Thread(() -> {
-            try { map.delete(new GateKey(50)); }
-            catch (Throwable t) { deleteFailure.compareAndSet(null, t); }
+            try {
+                map.delete(new GateKey(50));
+            } catch (Throwable t) {
+                deleteFailure.compareAndSet(null, t);
+            }
         }, "delete-target-50-over-deep-lookup");
 
         try {
@@ -431,6 +467,10 @@ class AvlTreePhase4ConcurrencyInterleavingTest {
     private static void joinQuietly(Thread thread) {
         if (thread == null) return;
         thread.interrupt();
-        try { thread.join(TimeUnit.SECONDS.toMillis(JOIN_SECONDS)); } catch (InterruptedException ignored) {}
+        try {
+            thread.join(TimeUnit.SECONDS.toMillis(JOIN_SECONDS));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

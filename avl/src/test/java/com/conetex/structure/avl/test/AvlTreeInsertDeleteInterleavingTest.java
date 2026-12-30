@@ -11,7 +11,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Deterministic arbitrary-key insert/delete interleaving. */
+/**
+ * Deterministic arbitrary-key insert/delete interleaving.
+ */
 class AvlTreeInsertDeleteInterleavingTest {
     private static final long TIMEOUT_SECONDS = 10;
 
@@ -30,8 +32,11 @@ class AvlTreeInsertDeleteInterleavingTest {
     }
 
     private static void run(Runnable operation, AtomicReference<Throwable> failure) {
-        try { operation.run(); }
-        catch (Throwable t) { failure.compareAndSet(null, t); }
+        try {
+            operation.run();
+        } catch (Throwable t) {
+            failure.compareAndSet(null, t);
+        }
     }
 
     private static void validate(InstrumentedAvlTreeSupport.TestMap<Integer, String> map,
@@ -68,9 +73,12 @@ class AvlTreeInsertDeleteInterleavingTest {
         Thread deleter = new Thread(() -> run(() ->
                 removed.set(map.delete(15)), failure), "delete-15");
         try {
-            inserter.start(); await(published);
-            deleter.start(); release.countDown();
-            join(inserter); join(deleter);
+            inserter.start();
+            await(published);
+            deleter.start();
+            release.countDown();
+            join(inserter);
+            join(deleter);
             assertNull(failure.get());
             assertSame(inserted.get(), removed.get());
             detached(removed.get());
@@ -78,7 +86,8 @@ class AvlTreeInsertDeleteInterleavingTest {
         } finally {
             release.countDown();
             InstrumentedAvlTreeSupport.clearChildPublishedTestHook();
-            inserter.interrupt(); deleter.interrupt();
+            inserter.interrupt();
+            deleter.interrupt();
             inserter.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
             deleter.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
         }
@@ -94,14 +103,22 @@ class AvlTreeInsertDeleteInterleavingTest {
         AtomicReference<AvlTree.Node<Integer, String>> removed = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread deleter = new Thread(() -> run(() -> {
-            ready.countDown(); await(start); removed.set(map.delete(10));
+            ready.countDown();
+            await(start);
+            removed.set(map.delete(10));
         }, failure), "delete-old-10");
         Thread inserter = new Thread(() -> run(() -> {
-            ready.countDown(); await(start); map.insertOrReplace(10, () -> "replacement-10");
+            ready.countDown();
+            await(start);
+            map.insertOrReplace(10, () -> "replacement-10");
         }, failure), "insert-replacement-10");
         try {
-            deleter.start(); inserter.start(); await(ready); start.countDown();
-            join(deleter); join(inserter);
+            deleter.start();
+            inserter.start();
+            await(ready);
+            start.countDown();
+            join(deleter);
+            join(inserter);
             assertNull(failure.get());
             assertSame(old, removed.get());
             detached(old);
@@ -112,7 +129,9 @@ class AvlTreeInsertDeleteInterleavingTest {
             if (live == null) validate(map, 20, 30);
             else validate(map, 10, 20, 30);
         } finally {
-            start.countDown(); deleter.interrupt(); inserter.interrupt();
+            start.countDown();
+            deleter.interrupt();
+            inserter.interrupt();
             deleter.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
             inserter.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
         }

@@ -3,25 +3,16 @@ package com.conetex.structure.avl.test;
 import com.conetex.structure.avl.AvlDeque;
 import com.conetex.structure.avl.AvlMap;
 import com.conetex.structure.avl.AvlSet;
-import org.junit.jupiter.api.Disabled;
+import com.conetex.structure.avl.AvlTree;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Set;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertIterableEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-/** Executable examples for the collection API. Each example starts with its own collection. */
+/**
+ * Executable examples for the collection API. Each example starts with its own collection.
+ */
 class ApiTest {
     @Test
     void mapPutGetAndRemove() {
@@ -99,7 +90,7 @@ class ApiTest {
     }
 
     @Test
-    void mapBulkCopyAndReadOnlySnapshots() {
+    void mapBulkCopyWithKeyViewAndReadOnlySnapshots() {
         Map<Integer, String> names = new AvlMap<>();
         names.putAll(Map.of(2, "Grace", 1, "Ada"));
         var keys = names.keySet();
@@ -109,15 +100,54 @@ class ApiTest {
         assertIterableEquals(List.of("Ada", "Grace"), values);
         assertIterableEquals(List.of(Map.entry(1, "Ada"), Map.entry(2, "Grace")), entries);
         names.put(3, "Linus");
-        assertEquals(2, keys.size());
+        assertEquals(3, keys.size());
         assertEquals(2, values.size());
         assertEquals(2, entries.size());
         assertFalse(entries.contains(Map.entry(1, "Ada")));
-        assertThrows(UnsupportedOperationException.class, () -> keys.remove(1));
+        assertTrue(keys.remove(1));
+        assertFalse(names.containsKey(1));
         assertThrows(UnsupportedOperationException.class, () -> values.remove("Ada"));
-        assertThrows(UnsupportedOperationException.class, () -> entries.iterator().next().setValue("new"));
+        Map.Entry<Integer, String> entry = entries.iterator().next();
+        assertThrows(UnsupportedOperationException.class, () -> entry.setValue("new"));
         assertThrows(UnsupportedOperationException.class, names::clear);
         assertThrows(UnsupportedOperationException.class, () -> names.replaceAll((key, value) -> "new"));
+    }
+
+    @Test
+    void mapKeySetIsCachedLiveViewAndRemovesNullValues() {
+        AvlMap<Integer, String> map = new AvlMap<>();
+        Set<Integer> keys = map.keySet();
+        assertSame(keys, map.keySet());
+        assertEquals(AvlTree.AbstractTree.class, AvlMap.class.getSuperclass());
+        assertEquals(0, map.size());
+        assertTrue(keys.isEmpty());
+        map.put(3, "three");
+        map.put(1, null);
+        map.put(2, "two");
+        assertEquals(3, map.size());
+        assertEquals(3, keys.size());
+        assertIterableEquals(List.of(1, 2, 3), keys);
+        assertTrue(keys.contains(1));
+        assertFalse(keys.contains(null));
+        assertFalse(keys.contains("wrong type"));
+        assertTrue(keys.remove(1));
+        assertFalse(keys.remove(1));
+        assertFalse(keys.remove(null));
+        assertFalse(keys.remove("wrong type"));
+        assertFalse(map.containsKey(1));
+        assertEquals("two", map.remove(2));
+        assertIterableEquals(List.of(3), keys);
+        assertEquals(1, map.size());
+        assertThrows(UnsupportedOperationException.class, () -> keys.add(4));
+        assertThrows(UnsupportedOperationException.class, () -> keys.removeAll(List.of(3)));
+        assertThrows(UnsupportedOperationException.class, () -> keys.retainAll(List.of(3)));
+        assertThrows(UnsupportedOperationException.class, () -> keys.removeIf(key -> true));
+        assertThrows(UnsupportedOperationException.class, keys::clear);
+        Iterator<Integer> iterator = keys.iterator();
+        assertEquals(3, iterator.next());
+        assertThrows(UnsupportedOperationException.class, iterator::remove);
+        assertFalse(iterator.hasNext());
+        assertThrows(NoSuchElementException.class, iterator::next);
     }
 
     @Test
@@ -154,20 +184,41 @@ class ApiTest {
         assertEquals(3L, ids.stream().count());// TODO after changing to size stackOverflow
         assertEquals(3L, ids.parallelStream().count());
         assertTrue(ids.spliterator().tryAdvance(key -> assertTrue(ids.contains(key))));
-        assertThrows(UnsupportedOperationException.class, () -> ids.removeAll(List.of(1)));
-        assertThrows(UnsupportedOperationException.class, () -> ids.retainAll(List.of(1)));
+        List<Integer> oneId = List.of(1);
+        assertThrows(UnsupportedOperationException.class, () -> ids.removeAll(oneId));
+        assertThrows(UnsupportedOperationException.class, () -> ids.retainAll(oneId));
         assertThrows(UnsupportedOperationException.class, () -> ids.removeIf(key -> key == 1));
         assertThrows(UnsupportedOperationException.class, ids::clear);
     }
 
     @Test
-    @Disabled("AvlSet.toArray recurses via new ArrayList<>(this); enable after fixing toList")
     void setArrayConversions() {
         Set<Integer> ids = new AvlSet<>();
+        assertArrayEquals(new Object[0], ids.toArray());
         ids.addAll(List.of(3, 1, 2));
         assertArrayEquals(new Object[]{1, 2, 3}, ids.toArray());
         assertArrayEquals(new Integer[]{1, 2, 3}, ids.toArray(new Integer[0]));
         assertArrayEquals(new Integer[]{1, 2, 3}, ids.toArray(Integer[]::new));
+        Integer[] target = {9, 9, 9, 9, 9};
+        assertSame(target, ids.toArray(target));
+        assertArrayEquals(new Integer[]{1, 2, 3, null, 9}, target);
+        assertThrows(ArrayStoreException.class, () -> ids.toArray(new String[0]));
+    }
+
+    @Test
+    void setSizeTracksChangesWithoutLegacyBaseClass() {
+        assertEquals(AvlTree.AbstractTree.class, AvlSet.class.getSuperclass());
+        AvlSet<Integer> ids = new AvlSet<>();
+        assertEquals(0, ids.size());
+        assertTrue(ids.addAll(List.of(3, 1, 2, 2)));
+        assertEquals(3, ids.size());
+        assertTrue(ids.remove(2));
+        assertEquals(2, ids.size());
+        assertFalse(ids.remove(2));
+        assertEquals(2, ids.size());
+        assertTrue(ids.remove(1));
+        assertTrue(ids.remove(3));
+        assertEquals(0, ids.size());
     }
 
     @Test

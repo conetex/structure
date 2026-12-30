@@ -4,14 +4,14 @@ import com.conetex.structure.avl.AvlMap;
 import com.conetex.structure.avl.AvlSet;
 import com.conetex.structure.avl.AvlTree;
 
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Set;
-import java.util.HashSet;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class AvlTreeValidator {
 
-
+    private static final System.Logger LOGGER = System.getLogger(AvlTreeValidator.class.getName());
 
     /**
      * Validates an AvlTree tree for key ordering,
@@ -66,7 +66,8 @@ public class AvlTreeValidator {
         return result.count;
     }
 
-    private record StrictValidationResult(int height, int count) { }
+    private record StrictValidationResult(int height, int count) {
+    }
 
     private static <K extends Comparable<K>, V> StrictValidationResult validateStrictNode(
             AvlTree.Node<K, V> node,
@@ -123,8 +124,6 @@ public class AvlTreeValidator {
         }
         return new StrictValidationResult(recomputedHeight, left.count + right.count + 1);
     }
-
-
 
 
     public static <K extends Comparable<K>> int size(AvlSet<K> tree) {
@@ -190,23 +189,23 @@ public class AvlTreeValidator {
 
             boolean skipBalanceChildren = false;
 
-            if (left != null && key != null &&  left.compareThisKeyTo(key) <= 0) {
-                System.err.println("Ordering error: key " + key + " is not greater than left.key " + left.key);
+            if (left != null && key != null && left.compareThisKeyTo(key) <= 0) {
+                LOGGER.log(System.Logger.Level.ERROR, "Ordering error: key " + key + " is not greater than left.key " + left.key);
             }
-            if (right != null && key != null &&  right.compareThisKeyTo(key) >= 0) {
-                System.err.println("Ordering error: key " + key + " is not less than right.key " + right.key);
+            if (right != null && key != null && right.compareThisKeyTo(key) >= 0) {
+                LOGGER.log(System.Logger.Level.ERROR, "Ordering error: key " + key + " is not less than right.key " + right.key);
             }
 
             if (min != null) {
                 assert key != null;
                 if (key.compareTo(min) <= 0) {
-                    System.err.println("Ordering error: key " + key + " is not greater than the allowed minimum " + min);
+                    LOGGER.log(System.Logger.Level.ERROR, "Ordering error: key " + key + " is not greater than the allowed minimum " + min);
                 }
             }
             if (max != null) {
                 assert key != null;
                 if (key.compareTo(max) >= 0) {
-                    System.err.println("Ordering error: key " + key + " is not less than the allowed maximum " + max);
+                    LOGGER.log(System.Logger.Level.ERROR, "Ordering error: key " + key + " is not less than the allowed maximum " + max);
                 }
             }
 
@@ -219,11 +218,10 @@ public class AvlTreeValidator {
             int diff = Math.abs(leftHeight - rightHeight);
 
             if (!skipBalanceChildren && diff > 1) {
-                System.err.println("AVL balance error at node " + key + ": left height = " + leftHeight + ", right height = " + rightHeight);
+                LOGGER.log(System.Logger.Level.ERROR, "AVL balance error at node " + key + ": left height = " + leftHeight + ", right height = " + rightHeight);
             }
             if (!skipBalanceChildren && calculatedHeight != storedHeight) {
-                //System.err.println("Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight);
-                System.err.println("Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> left height = " + leftHeight + " (" + leftHeightN + " stored), right height = " + rightHeight + " (" + rightHeightN + " stored)");
+                LOGGER.log(System.Logger.Level.ERROR, "Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> left height = " + leftHeight + " (" + leftHeightN + " stored), right height = " + rightHeight + " (" + rightHeightN + " stored)");
             }
 
             int leftHeightS = left != null ? left.height() : 0;
@@ -231,16 +229,15 @@ public class AvlTreeValidator {
             int calculatedHeightS = Math.max(leftHeightS, rightHeightS) + 1;
             int diffS = Math.abs(leftHeightS - rightHeightS);
             if (!skipBalance && diffS > 1) {
-                System.err.println("2 AVL balance error at node " + key + ": left height = " + leftHeight + ", right height = " + rightHeight);
+                LOGGER.log(System.Logger.Level.ERROR, "2 AVL balance error at node " + key + ": left height = " + leftHeight + ", right height = " + rightHeight);
             }
             if (!skipBalance && calculatedHeightS != storedHeight) {
-                //System.err.println("2 Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight);
-                System.err.println("2 Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> left height = " + leftHeight + " (" + leftHeightS + " stored), right height = " + rightHeight + " (" + rightHeightS + " stored)");
+                LOGGER.log(System.Logger.Level.ERROR, "2 Node height is inconsistent at key " + key + ": " + calculatedHeight + "!=" + storedHeight + " (stored) -> left height = " + leftHeight + " (" + leftHeightS + " stored), right height = " + rightHeight + " (" + rightHeightS + " stored)");
             }
 
             return calculatedHeight;
         } catch (Exception e) {
-            System.err.println("Look at this: " + e.getMessage());
+            LOGGER.log(System.Logger.Level.ERROR, "Look at this: " + e.getMessage());
             throw e;
         }
     }
@@ -277,7 +274,7 @@ public class AvlTreeValidator {
             throw new RuntimeException("Ordering error: key " + key + " is not less than the allowed maximum " + max);
         }
         int leftHeightN = left != null ? left.height() : 0;
-        int rightHeightN =  right != null ? right.height() : 0;
+        int rightHeightN = right != null ? right.height() : 0;
 
         int leftHeight = validateNode(left, min, key);
         int rightHeight = validateNode(right, key, max);
@@ -298,13 +295,13 @@ public class AvlTreeValidator {
      * Validates tree structure and counts balance errors (instead of printing them).
      * Used for test verification after repair operations.
      *
-     * @param min minimum allowed key (or null)
-     * @param max maximum allowed key (or null)
-     * @param skipBalance if true, skip balance validation
+     * @param min          minimum allowed key (or null)
+     * @param max          maximum allowed key (or null)
+     * @param skipBalance  if true, skip balance validation
      * @param errorCounter AtomicInteger to increment on each error found
      * @return calculated height of this subtree
      */
-    public static <K extends Comparable<K>, V> int validateNodeCountingErrors(AvlTree.AbstractNode<K,V> thisNode, K min, K max, boolean skipBalance, AtomicInteger errorCounter, boolean printErrors) {
+    public static <K extends Comparable<K>, V> int validateNodeCountingErrors(AvlTree.AbstractNode<K, V> thisNode, K min, K max, boolean skipBalance, AtomicInteger errorCounter, boolean printErrors) {
         AvlTree.AbstractNode<K, V> left = thisNode.left();
         AvlTree.AbstractNode<K, V> right = thisNode.right();
         K key = thisNode.key;
@@ -336,7 +333,8 @@ public class AvlTreeValidator {
 
         if (!skipBalance && diff > 1) {
 
-            if(printErrors) System.out.println((leftHeight == 0 || rightHeight == 0 ? "leaf " : "") + "balance at k " + key + ", min " + min + ", max " + max + ", h " + thisNode.height() + ", lh " + leftHeight + ", rh " + rightHeight);
+            if (printErrors)
+                System.out.println((leftHeight == 0 || rightHeight == 0 ? "leaf " : "") + "balance at k " + key + ", min " + min + ", max " + max + ", h " + thisNode.height() + ", lh " + leftHeight + ", rh " + rightHeight);
             errorCounter.incrementAndGet();
         }
         if (!skipBalance && calculatedHeight != storedHeight) {

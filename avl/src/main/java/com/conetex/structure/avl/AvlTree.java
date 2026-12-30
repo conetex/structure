@@ -20,6 +20,11 @@ package com.conetex.structure.avl;
  */
 public final class AvlTree {
 
+    private static final System.Logger LOGGER = System.getLogger(AvlTree.class.getName());
+
+    private AvlTree() {
+    }
+
     public interface ValueFactory<V> {
         V create();
     }
@@ -29,9 +34,11 @@ public final class AvlTree {
     }
 
     public interface Entry<K extends Comparable<K>, V> {
+
         K key();
 
         V value();
+
     }
 
     public static class MapNode<K extends Comparable<K>, V> extends Node<K, V> {
@@ -52,6 +59,10 @@ public final class AvlTree {
 
     public static class Node<K extends Comparable<K>, V> extends AbstractNode<K, V> {
 
+        private static final System.Logger LOGGER = System.getLogger(Node.class.getName());
+
+        private static final String NOT_LOCKED_MESSAGE = "not locked";
+
         /*
          * Independent value and structure domains:
          * - nodeValueLock serializes exactly-once atomic value updates;
@@ -61,11 +72,15 @@ public final class AvlTree {
          * - structureVersion parity is the complete structural-marking state.
          */
 
+        // The volatile reference safely publishes a stable intrinsic monitor; the object is used as a lock.
+        @SuppressWarnings("java:S3077")
         private volatile Object nodeValueLock;
 
         /**
          * Current non-reentrant structure-lock owner thread, if any.
          */
+        // Thread is an identity token; volatile provides visibility for the ownership protocol.
+        @SuppressWarnings("java:S3077")
         private volatile Thread writeOwnerThread;
 
         /**
@@ -78,14 +93,38 @@ public final class AvlTree {
          * written (publication, rotation) or its {@link #rangeShrinkGeneration} is raised.
          * Height and parent writes need no marking. Plain stable ownership never changes it.</p>
          */
+        @SuppressWarnings("java:S3078") // Incremented only by the exclusive structure-lock owner.
         public volatile long structureVersion;
 
+        @SuppressWarnings({"java:S1845", "java:S3078"})
+        // Public compatibility field; written only by the structure-lock owner.
         public volatile int height;
+
+        @SuppressWarnings({"java:S3077", "java:S1845"})
+        // Volatile publication; public compatibility field, left() is the accessor.
         public volatile Node<K, V> left;
+
+        @SuppressWarnings({"java:S3077", "java:S1845"})
+        // Volatile publication; public compatibility field, right() is the accessor.
         public volatile Node<K, V> right;
+
+        @SuppressWarnings("java:S3077")
         public volatile AbstractNode<K, V> parent;
 
+        public Node<K, V> getParent() {
+            if (this.parent instanceof RootSentinel) {
+                return null;
+            }
+            if (this.parent instanceof Node<K, V> re) {
+                return re;
+            }
+            return null;
+        }
+
+        @SuppressWarnings("java:S3077")
         public volatile Node<K, V> removedLeft;
+
+        @SuppressWarnings("java:S3077")
         public volatile Node<K, V> removedRight;
 
         /**
@@ -94,6 +133,7 @@ public final class AvlTree {
          * increment source and is also incremented for nodes on a successor transplant's old left
          * spine. This is traversal recovery metadata, not repair state.
          */
+        @SuppressWarnings("java:S3078") // Incremented only while holding this node's exclusive structure lock.
         public volatile int rangeShrinkGeneration = Integer.MIN_VALUE;
 
         boolean optimisticSearch(int firstCmp, K keyToFind, int cmp, AbstractTree.OptimisticInsertTraversalState<K, V> state) {
@@ -146,7 +186,7 @@ public final class AvlTree {
                     state.expectedGrandParentRangeShrinkGeneration = 0;
                     state.expectedGreatGrandParent = null;
                     state.expectedGreatGrandParentRangeShrinkGeneration = 0;
-                  }
+                }
                 state.resume = false;
                 while (true) {
                     if (state.current == this) {
@@ -194,7 +234,12 @@ public final class AvlTree {
                     if (keyToFind != null) {
                         cmp = keyToFind.compareTo(state.current.key);
                     }
-                    Node<K, V> selectedChild = cmp < 0 ? state.current.left : cmp > 0 ? state.current.right : null;
+                    Node<K, V> selectedChild = null;
+                    if (cmp < 0) {
+                        selectedChild = state.current.left;
+                    } else if (cmp > 0) {
+                        selectedChild = state.current.right;
+                    }
                     int childRangeShrinkGeneration =
                             selectedChild == null ? 0 : selectedChild.rangeShrinkGeneration;
 
@@ -286,6 +331,7 @@ public final class AvlTree {
         protected void extractExtremeChildLocked(Node<K, V> nodeToBeReplacedByExtracted, Node<K, V> childToExtract) {
             extractExtremeChildLocked(nodeToBeReplacedByExtracted, childToExtract, false);
         }
+
         // In deep replacement mode the caller retains target marks until spine invalidation ends.
         private void extractExtremeChildLocked(Node<K, V> nodeToBeReplacedByExtracted,
                                                Node<K, V> childToExtract, boolean targetAlreadyMarked) {
@@ -418,6 +464,7 @@ public final class AvlTree {
          * @param markStructure whether acquisition immediately starts a structural mutation window
          * @throws IllegalMonitorStateException if the current thread already owns this structure lock
          */
+        @SuppressWarnings("java:S2142") // Interrupt status is restored after acquisition (see below).
         private void waitForWriteLock(boolean markStructure) {
             Thread current = Thread.currentThread();
             boolean interrupted = false;
@@ -700,7 +747,8 @@ public final class AvlTree {
             int guard = 0;
             while (current != null && !current.isOverRoot()) {
                 if (guard > 100_000) {
-                    System.err.println("AVL repair did not converge for key " + current.key);
+                    LOGGER.log(System.Logger.Level.WARNING,
+                            "AVL repair did not converge for key " + current.key);
                 }
                 if (++guard > 1_000_000) {
                     throw new IllegalStateException("AVL repair did not converge for key " + current.key);
@@ -787,19 +835,19 @@ public final class AvlTree {
          * and the caller must derive a new parent and retry
          */
         private static <A extends Comparable<A>, B> LocalRepairResult<A, B> repairLocalIterationWithParentMonitor(
-                Node<A, B> current, final Node<A, B> parent) {
-            synchronized (parent) {
-                assert Thread.holdsLock(parent);
-                if (!parent.isStructureLockedByCurrentThread()) {
-                    parent.lockStructureStable();
+                Node<A, B> current, final Node<A, B> parentNode) {
+            synchronized (parentNode) {
+                assert Thread.holdsLock(parentNode);
+                if (!parentNode.isStructureLockedByCurrentThread()) {
+                    parentNode.lockStructureStable();
                 }
                 try {
-                    if (current.parent != parent || isNoDirectChild(parent, current)) {
+                    if (current.parent != parentNode || isNoDirectChild(parentNode, current)) {
                         return null;
                     }
-                    return repairLocalIterationWithParentAndCurrentMonitors(current, parent);
+                    return repairLocalIterationWithParentAndCurrentMonitors(current, parentNode);
                 } finally {
-                    parent.unlockStructure();
+                    parentNode.unlockStructure();
                 }
             }
         }
@@ -815,12 +863,14 @@ public final class AvlTree {
         private static <A extends Comparable<A>, B> LocalRepairResult<A, B> repairLocalIterationWithParentAndCurrentMonitors(
                 final Node<A, B> current, Node<A, B> parent) {
             assert Thread.holdsLock(parent);
-            synchronized (current) {
-                assert Thread.holdsLock(current);
+            Node<A, B> currentNode = current;
+            synchronized (currentNode) {
+                assert Thread.holdsLock(currentNode);
                 current.lockStructureStable();
                 try {
                     if (current.parent != parent || isNoDirectChild(parent, current)) {
-                        System.err.println("this can not happen since parent is locked - but looks like it can");
+                        LOGGER.log(System.Logger.Level.WARNING,
+                                "this can not happen since parent is locked - but looks like it can");
                         return null;
                     }
                     int computedCurrentHeight = Math.max(heightOf(current.left), heightOf(current.right)) + 1;
@@ -966,7 +1016,7 @@ public final class AvlTree {
 
         protected static <K extends Comparable<K>, V> boolean isNoDirectChild(Node<K, V> parent, Node<K, V> child) {
             if (!parent.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             return parent.left != child && parent.right != child;
         }
@@ -1250,7 +1300,7 @@ Descending for these cases would therefore be unnecessary work.
          */
         private static <K extends Comparable<K>, V> void replaceChildLocked(Node<K, V> parent, Node<K, V> oldChild, Node<K, V> newChild) {
             if (!parent.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             if (parent.left == oldChild) {
                 parent.left = newChild;
@@ -1260,7 +1310,7 @@ Descending for these cases would therefore be unnecessary work.
                 throw new IllegalStateException("AVL rotation parent/child link changed while locked");
             }
             if (!newChild.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             newChild.parent = parent;
         }
@@ -1368,18 +1418,18 @@ Descending for these cases would therefore be unnecessary work.
                 Node<K, V> target, boolean smallest) {
             java.util.ArrayList<Node<K, V>> owned = new java.util.ArrayList<>();
             java.util.ArrayList<Node<K, V>> spine = new java.util.ArrayList<>();
-            Node<K, V> parent = this;
+            Node<K, V> spineParent = this;
             spine.add(this);
             try {
                 Node<K, V> extreme;
                 while (true) {
-                    Node<K, V> next = smallest ? parent.left : parent.right;
+                    Node<K, V> next = smallest ? spineParent.left : spineParent.right;
                     if (next == null) {
                         throw new IllegalStateException("deep extraction path unexpectedly has no extreme child");
                     }
                     next.lockStructureStable();
                     owned.add(next);
-                    if (next.parent != parent || (smallest ? parent.left : parent.right) != next) {
+                    if (next.parent != spineParent || (smallest ? spineParent.left : spineParent.right) != next) {
                         throw new IllegalStateException("extraction spine changed under stable ownership");
                     }
                     Node<K, V> outward = smallest ? next.left : next.right;
@@ -1388,12 +1438,12 @@ Descending for these cases would therefore be unnecessary work.
                         break;
                     }
                     spine.add(next);
-                    parent = next;
+                    spineParent = next;
                 }
                 Node<K, V> targetParent = (Node<K, V>) target.parent;
                 // Keep the mutation barrier active until all historical spine ranges
                 // have been invalidated. Each intermediate node is marked only briefly.
-                parent.lockedMarkStructureOn();
+                spineParent.lockedMarkStructureOn();
                 try {
                     extreme.lockedMarkStructureOn();
                     try {
@@ -1401,16 +1451,17 @@ Descending for these cases would therefore be unnecessary work.
                         try {
                             target.lockedMarkStructureOn();
                             try {
-                                parent.extractExtremeChildLocked(target, extreme, true);
+                                spineParent.extractExtremeChildLocked(target, extreme, true);
                                 // The immediate extreme parent was invalidated by extraction.
                                 // Invalidate all earlier spine nodes from top to bottom.
                                 for (Node<K, V> node : spine) {
-                                    if (node == parent) continue;
-                                    node.lockedMarkStructureOn();
-                                    try {
-                                        node.lockedIncrementRangeShrinkGeneration();
-                                    } finally {
-                                        node.lockedMarkStructureOff();
+                                    if (node != spineParent) {
+                                        node.lockedMarkStructureOn();
+                                        try {
+                                            node.lockedIncrementRangeShrinkGeneration();
+                                        } finally {
+                                            node.lockedMarkStructureOff();
+                                        }
                                     }
                                 }
                             } finally {
@@ -1423,15 +1474,16 @@ Descending for these cases would therefore be unnecessary work.
                         extreme.lockedMarkStructureOff();
                     }
                 } finally {
-                    parent.lockedMarkStructureOff();
+                    spineParent.lockedMarkStructureOff();
                 }
-                return new ExtremeDeletionCommit<>(extreme, parent);
+                return new ExtremeDeletionCommit<>(extreme, spineParent);
             } finally {
                 for (int i = owned.size() - 1; i >= 0; i--) {
                     owned.get(i).unlockStructure();
                 }
             }
         }
+
         private ExtremeDeletionCommit<K, V> deleteExtremeDescendantLocked(boolean smallest) {
             int retryCount = 0;
             int dir = smallest ? -1 : 1;
@@ -1600,16 +1652,16 @@ Descending for these cases would therefore be unnecessary work.
          */
         public Node<K, V> rotateLeftLocked(Node<K, V> parent, Node<K, V> current, Node<K, V> right) {
             if (!right.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             Node<K, V> rightLeft = right.left;
             if (!current.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             current.right = rightLeft;
             if (rightLeft != null) {
                 if (!rightLeft.isStructureLockedByCurrentThread()) {
-                    System.err.println("not locked");
+                    LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
                 }
                 rightLeft.parent = current;
             }
@@ -1646,16 +1698,16 @@ Descending for these cases would therefore be unnecessary work.
          */
         public Node<K, V> rotateRightLocked(Node<K, V> parent, Node<K, V> current, Node<K, V> left) {
             if (!left.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             Node<K, V> leftRight = left.right;
             if (!current.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             current.left = leftRight;
             if (leftRight != null) {
                 if (!leftRight.isStructureLockedByCurrentThread()) {
-                    System.err.println("not locked");
+                    LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
                 }
                 leftRight.parent = current;
             }
@@ -1683,28 +1735,28 @@ Descending for these cases would therefore be unnecessary work.
          */
         public Node<K, V> rotateLeftRightLocked(Node<K, V> parent, Node<K, V> current, Node<K, V> left, Node<K, V> leftRight) {
             if (!leftRight.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             Node<K, V> middleLeft = leftRight.left;
             Node<K, V> middleRight = leftRight.right;
 
             if (!left.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             left.right = middleLeft;
             if (middleLeft != null) {
                 if (!middleLeft.isStructureLockedByCurrentThread()) {
-                    System.err.println("not locked");
+                    LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
                 }
                 middleLeft.parent = left;
             }
             if (!current.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             current.left = middleRight;
             if (middleRight != null) {
                 if (!middleRight.isStructureLockedByCurrentThread()) {
-                    System.err.println("not locked");
+                    LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
                 }
                 middleRight.parent = current;
             }
@@ -1740,28 +1792,28 @@ Descending for these cases would therefore be unnecessary work.
          */
         public Node<K, V> rotateRightLeftLocked(Node<K, V> parent, Node<K, V> current, Node<K, V> right, Node<K, V> rightLeft) {
             if (!rightLeft.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             Node<K, V> middleLeft = rightLeft.left;
             Node<K, V> middleRight = rightLeft.right;
 
             if (!current.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             current.right = middleLeft;
             if (middleLeft != null) {
                 if (!middleLeft.isStructureLockedByCurrentThread()) {
-                    System.err.println("not locked");
+                    LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
                 }
                 middleLeft.parent = current;
             }
             if (!right.isStructureLockedByCurrentThread()) {
-                System.err.println("not locked");
+                LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
             }
             right.left = middleRight;
             if (middleRight != null) {
                 if (!middleRight.isStructureLockedByCurrentThread()) {
-                    System.err.println("not locked");
+                    LOGGER.log(System.Logger.Level.WARNING, NOT_LOCKED_MESSAGE);
                 }
                 middleRight.parent = right;
             }
@@ -1786,9 +1838,12 @@ Descending for these cases would therefore be unnecessary work.
 
     }
 
-    public static abstract class AbstractNode<K extends Comparable<K>, V> implements Entry<K, V> {
+    public abstract static class AbstractNode<K extends Comparable<K>, V> implements Entry<K, V> {
 
+        @SuppressWarnings("java:S1845") // Public compatibility field; key() is the supported accessor.
         public final K key;
+        @SuppressWarnings("java:S3077")
+        // Reference updates are synchronized; mutable value internals remain caller-owned.
         volatile V value;
 
         public abstract boolean isOverRoot();
@@ -1840,13 +1895,18 @@ Descending for these cases would therefore be unnecessary work.
 
     }
 
-    /** Diagnostic hook, normally null. Enable only in a separate, untimed workload pass. */
-    public enum DeletionShape { LEAF, ONE_CHILD, DIRECT_SUCCESSOR, DEEP_SUCCESSOR,
-        DIRECT_PREDECESSOR, DEEP_PREDECESSOR }
+    /**
+     * Diagnostic hook, normally null. Enable only in a separate, untimed workload pass.
+     */
+    public enum DeletionShape {
+        LEAF, ONE_CHILD, DIRECT_SUCCESSOR, DEEP_SUCCESSOR,
+        DIRECT_PREDECESSOR, DEEP_PREDECESSOR
+    }
 
-    public static volatile java.util.function.Consumer<DeletionShape> deletionShapeObserver;
+    public static final java.util.concurrent.atomic.AtomicReference<java.util.function.Consumer<DeletionShape>>
+            deletionShapeObserver = new java.util.concurrent.atomic.AtomicReference<>();
 
-    public static abstract class AbstractTree<K extends Comparable<K>, V> {
+    public abstract static class AbstractTree<K extends Comparable<K>, V> {
 
         public final RootSentinel<K, V> rootSentinel;
 
@@ -1875,7 +1935,8 @@ Descending for these cases would therefore be unnecessary work.
         /**
          * @deprecated use {@link #insertOrUpdate(Comparable, ValueFactory, ValueUpdate)}
          */
-        @Deprecated
+        @Deprecated(since = "0.0.3")
+        @SuppressWarnings("java:S1133") // Retained for source compatibility with existing callers.
         public void insert(K keyToInsert, ValueFactory<V> valueFactory, ValueUpdate<V> valueUpdate) {
             this.insertOrUpdate(keyToInsert, valueFactory, valueUpdate);
         }
@@ -2185,7 +2246,7 @@ Descending for these cases would therefore be unnecessary work.
                             // 2 children: replaced by the successor, or by the predecessor if the
                             // left subtree is strictly higher. Both children are stable while the
                             // candidate is owned.
-                            boolean smallest = !(candidate.left.height > candidate.right.height);
+                            boolean smallest = candidate.left.height <= candidate.right.height;
                             Node<K, V> sideRoot = smallest ? candidate.right : candidate.left;
                             sideRoot.lockStructureStable();
                             try {
@@ -2243,7 +2304,7 @@ Descending for these cases would therefore be unnecessary work.
                 }
                 // Only successful, committed deletions are classified. No classification
                 // happens during optimistic search or a failed/retried attempt.
-                java.util.function.Consumer<DeletionShape> observer = deletionShapeObserver;
+                java.util.function.Consumer<DeletionShape> observer = deletionShapeObserver.get();
                 if (observer != null) observer.accept(committedShape);
                 // All locks are released before shared repair starts.
                 repairStartPoint.rebalanceRepairWithWriteLocksImpl(repairStartPoint);
@@ -2255,7 +2316,8 @@ Descending for these cases would therefore be unnecessary work.
         private static final java.util.concurrent.atomic.AtomicBoolean deleteNegativeDiagnosticEmitted =
                 new java.util.concurrent.atomic.AtomicBoolean();
 
-        /** Diagnostic-only second search on a reported delete miss. Does not alter the result.
+        /**
+         * Diagnostic-only second search on a reported delete miss. Does not alter the result.
          * Captures the first negative delete result for any key. A positive
          * second lookup is evidence of an unstable negative observation,
          * not a captured interleaving. Intended only for temporary diagnostics.
@@ -2275,7 +2337,7 @@ Descending for these cases would therefore be unnecessary work.
             long currentVersion = current == null ? -1 : current.structureVersion;
             int currentRsg = current == null ? 0 : current.rangeShrinkGeneration;
             Node<K, V> second = findNodeInTree(key);
-            System.err.println("AVL_DELETE_NEGATIVE key=" + key
+            LOGGER.log(System.Logger.Level.WARNING, "AVL_DELETE_NEGATIVE key=" + key
                     + " branch=" + branch
                     + " thread=" + Thread.currentThread().getName()
                     + " parentKey=" + (parent == null ? "null" : parent.key)

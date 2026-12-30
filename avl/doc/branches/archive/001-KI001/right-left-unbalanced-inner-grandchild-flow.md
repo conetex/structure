@@ -2,9 +2,13 @@
 
 ## Purpose
 
-This document visualizes the historical deterministic interleaving behind KI001. The test reproduced a concurrency defect in which one repair left the inner grandchild temporarily unbalanced and a second repair then used that node as the pivot of a Right-Left double rotation.
+This document visualizes the historical deterministic interleaving behind KI001. The test reproduced a concurrency
+defect in which one repair left the inner grandchild temporarily unbalanced and a second repair then used that node as
+the pivot of a Right-Left double rotation.
 
-The historical regression method is no longer present in the current test class. The current implementation prevents the failing rotation by validating the heavy child and inner grandchild and transferring repair responsibility downward when either rotation input is not AVL-valid.
+The historical regression method is no longer present in the current test class. The current implementation prevents the
+failing rotation by validating the heavy child and inner grandchild and transferring repair responsibility downward when
+either rotation input is not AVL-valid.
 
 ## Structural roles
 
@@ -38,7 +42,8 @@ height(I.right) = 1
 balance(I)      = +2
 ```
 
-This temporary state was created by Repair A. In the historical implementation, direction-sensitive logic suppressed the required rotation at `I` on the first attempt and selected `I` for a later unrestricted retry.
+This temporary state was created by Repair A. In the historical implementation, direction-sensitive logic suppressed the
+required rotation at `I` on the first attempt and selected `I` for a later unrestricted retry.
 
 ## Event timeline
 
@@ -96,7 +101,8 @@ Before rotation:
         I=40
 ```
 
-The ordinary Right-Left transformation assumes `I` is a valid rotation pivot. That premise is false here because `balance(I)=+2`.
+The ordinary Right-Left transformation assumes `I` is a valid rotation pivot. That premise is false here because
+`balance(I)=+2`.
 
 ### 3. First half: rotate `H=60` right around `I=40`
 
@@ -200,7 +206,8 @@ flowchart TD
     A4 --> LOST[No repair owns the remaining obligation at H=60]
 ```
 
-The defect was not that heights were forgotten. The defect was that **repair responsibility for `H=60` was lost** after the foreign double rotation.
+The defect was not that heights were forgotten. The defect was that **repair responsibility for `H=60` was lost** after
+the foreign double rotation.
 
 ## Current fixed behavior
 
@@ -218,11 +225,14 @@ flowchart TD
     Q -- Yes --> ROT[Right-Left rotation is allowed]
 ```
 
-The current deterministic test `repairDescendsToInvalidInnerGrandchildInsteadOfRotatingThroughIt` constructs `I=40` with balance `+2`, starts repair below it, and asserts that no Right-Left rotation uses that invalid pivot. Final checks require consistent heights, parent links, and AVL balance.
+The current deterministic test `repairDescendsToInvalidInnerGrandchildInsteadOfRotatingThroughIt` constructs `I=40` with
+balance `+2`, starts repair below it, and asserts that no Right-Left rotation uses that invalid pivot. Final checks
+require consistent heights, parent links, and AVL balance.
 
 ## Core lesson
 
-A double rotation is safe only when its heavy child and pivot satisfy the local AVL premises expected by the rotation. Under concurrent repair, those premises cannot be inferred merely from the outer node’s balance classification.
+A double rotation is safe only when its heavy child and pivot satisfy the local AVL premises expected by the rotation.
+Under concurrent repair, those premises cannot be inferred merely from the outer node’s balance classification.
 
 When an involved rotation input is temporarily invalid, the repair must:
 
@@ -233,5 +243,7 @@ When an involved rotation input is temporarily invalid, the repair must:
 
 ## Sources
 
-- `AvlTreeConcurrentInsertRotationInterleavingTest.java`, current tests `repairDescendsToInvalidHeavyChildBeforeRotatingAtAncestor` and `repairDescendsToInvalidInnerGrandchildInsteadOfRotatingThroughIt`.
+- `AvlTreeConcurrentInsertRotationInterleavingTest.java`, current tests
+  `repairDescendsToInvalidHeavyChildBeforeRotatingAtAncestor` and
+  `repairDescendsToInvalidInnerGrandchildInsteadOfRotatingThroughIt`.
 - `solvedKI001-CONCURRENT_RIGHT_LEFT_ROTATION.md`, historical deterministic interleaving and failure analysis.

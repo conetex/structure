@@ -28,7 +28,9 @@ class AvlTreeDeleteTraversalInvalidationTest {
         final CountDownLatch release;
         final AtomicBoolean paused = new AtomicBoolean();
 
-        Key(int value) { this(value, Integer.MIN_VALUE, null, null); }
+        Key(int value) {
+            this(value, Integer.MIN_VALUE, null, null);
+        }
 
         Key(int value, int pauseAt, CountDownLatch compared, CountDownLatch release) {
             this.value = value;
@@ -37,7 +39,8 @@ class AvlTreeDeleteTraversalInvalidationTest {
             this.release = release;
         }
 
-        @Override public int compareTo(Key other) {
+        @Override
+        public int compareTo(Key other) {
             if (other.value == pauseAt && paused.compareAndSet(false, true)) {
                 compared.countDown();
                 await(release);
@@ -45,11 +48,15 @@ class AvlTreeDeleteTraversalInvalidationTest {
             return Integer.compare(value, other.value);
         }
 
-        @Override public boolean equals(Object other) {
+        @Override
+        public boolean equals(Object other) {
             return other instanceof Key && value == ((Key) other).value;
         }
 
-        @Override public int hashCode() { return Integer.hashCode(value); }
+        @Override
+        public int hashCode() {
+            return Integer.hashCode(value);
+        }
     }
 
     private static void await(CountDownLatch latch) {
@@ -77,8 +84,11 @@ class AvlTreeDeleteTraversalInvalidationTest {
         AtomicReference<AvlTree.Node<Key, String>> result = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread deleting25 = new Thread(() -> {
-            try { result.set(map.delete(new Key(25, 30, compared, release))); }
-            catch (Throwable t) { failure.set(t); }
+            try {
+                result.set(map.delete(new Key(25, 30, compared, release)));
+            } catch (Throwable t) {
+                failure.set(t);
+            }
         }, "delete-surviving-25");
         try {
             deleting25.start();

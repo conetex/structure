@@ -2,9 +2,13 @@
 
 Test: `AvlTreeDeepSuccessorFalseNegativeTest.deleteOfPromotedSuccessorMustNotReturnNullFromOldSpine`.
 
-**Evidence limitation:** The test establishes the latch interleaving, but the implementation-level lock/mark order below is illustrative, not verified from `AvlTree.java`. The pointer transplant is combined into one conceptual frame, so this is **not yet** the requested exact mutation-by-mutation execution record.
+**Evidence limitation:** The test establishes the latch interleaving, but the implementation-level lock/mark order below
+is illustrative, not verified from `AvlTree.java`. The pointer transplant is combined into one conceptual frame, so this
+is **not yet** the requested exact mutation-by-mutation execution record.
 
-**Legend:** 🥷 A deletes 60; 🥷 B deletes 50; 🔓 free; 🔒 blue stable; 🔒 red write-marked; 🪦 deleted and disconnected; ⏳ paused; ⚙️ active. A remains paused at 80 in every B frame. Thread annotations have transparent backgrounds (`fill:none`), are grouped by target node, and are placed by the skill generator.
+**Legend:** 🥷 A deletes 60; 🥷 B deletes 50; 🔓 free; 🔒 blue stable; 🔒 red write-marked; 🪦 deleted and disconnected; ⏳
+paused; ⚙️ active. A remains paused at 80 in every B frame. Thread annotations have transparent backgrounds
+(`fill:none`), are grouped by target node, and are placed by the skill generator.
 
 ## 00 Initial tree
 
@@ -43,7 +47,7 @@ block-beta
 
 ## 01 A searches
 
-A starts delete(60).
+A starts delete (60).
 
 ```mermaid
 block-beta
@@ -80,7 +84,7 @@ block-beta
 
 ## 02 A paused
 
-A is suspended at compare(80).
+A is suspended at compare (80).
 
 ```mermaid
 block-beta
@@ -117,7 +121,7 @@ block-beta
 
 ## 03 B starts
 
-B begins delete(50); A stays paused at 80.
+B begins delete (50); A stays paused at 80.
 
 ```mermaid
 block-beta
@@ -1012,7 +1016,8 @@ block-beta
 
 ## 25 Historical false negative
 
-Historical bug: A could return null despite promoted 60. Corrected KI010 behavior retries rather than accepting this false negative.
+Historical bug: A could return null despite promoted 60. Corrected KI010 behavior retries rather than accepting this
+false negative.
 
 ```mermaid
 block-beta
@@ -1052,4 +1057,6 @@ block-beta
 
 ## Verification needed
 
-The exact current `AvlTree.java` is needed to verify pointer mutation order, locking, marking, range-generation increments, and AVL repair. The disconnected node is rendered as a standalone Mermaid block; its exact on-screen position has not been renderer-verified.
+The exact current `AvlTree.java` is needed to verify pointer mutation order, locking, marking, range-generation
+increments, and AVL repair. The disconnected node is rendered as a standalone Mermaid block; its exact on-screen
+position has not been renderer-verified.

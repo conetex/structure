@@ -65,12 +65,18 @@ class AvlTreeInsertDeleteRepairInterleavingTest {
                 });
 
         Thread insert = new Thread(() -> {
-            try { map.insertOrReplace(2, () -> "value-2"); }
-            catch (Throwable t) { insertFailure.compareAndSet(null, t); }
+            try {
+                map.insertOrReplace(2, () -> "value-2");
+            } catch (Throwable t) {
+                insertFailure.compareAndSet(null, t);
+            }
         }, "insert-2-repair");
         Thread delete = new Thread(() -> {
-            try { removed.set(map.delete(50)); }
-            catch (Throwable t) { deleteFailure.compareAndSet(null, t); }
+            try {
+                removed.set(map.delete(50));
+            } catch (Throwable t) {
+                deleteFailure.compareAndSet(null, t);
+            }
         }, "delete-50-during-insert-repair");
 
         try {

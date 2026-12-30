@@ -11,7 +11,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Deterministic arbitrary-key delete/delete interleaving (not extreme-descendant APIs). */
+/**
+ * Deterministic arbitrary-key delete/delete interleaving (not extreme-descendant APIs).
+ */
 class AvlTreeDeleteInterleavingTest {
     private static final long TIMEOUT_SECONDS = 10;
 
@@ -30,8 +32,11 @@ class AvlTreeDeleteInterleavingTest {
     }
 
     private static void run(Runnable operation, AtomicReference<Throwable> failure) {
-        try { operation.run(); }
-        catch (Throwable t) { failure.compareAndSet(null, t); }
+        try {
+            operation.run();
+        } catch (Throwable t) {
+            failure.compareAndSet(null, t);
+        }
     }
 
     private static void validate(InstrumentedAvlTreeSupport.TestMap<Integer, String> map,
@@ -59,23 +64,32 @@ class AvlTreeDeleteInterleavingTest {
         AtomicReference<AvlTree.Node<Integer, String>> second = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread a = new Thread(() -> run(() -> {
-            ready.countDown(); await(start); first.set(map.delete(20));
+            ready.countDown();
+            await(start);
+            first.set(map.delete(20));
         }, failure), "delete-20-a");
         Thread b = new Thread(() -> run(() -> {
-            ready.countDown(); await(start); second.set(map.delete(20));
+            ready.countDown();
+            await(start);
+            second.set(map.delete(20));
         }, failure), "delete-20-b");
         try {
-            a.start(); b.start(); await(ready); start.countDown();
-            join(a); join(b);
+            a.start();
+            b.start();
+            await(ready);
+            start.countDown();
+            join(a);
+            join(b);
             assertNull(failure.get());
             assertTrue((first.get() == original && second.get() == null)
-                    || (second.get() == original && first.get() == null),
+                            || (second.get() == original && first.get() == null),
                     "exactly one deletion must retire the original node");
             detached(original);
             validate(map, 5, 10, 15, 25, 30, 35);
         } finally {
             start.countDown();
-            a.interrupt(); b.interrupt();
+            a.interrupt();
+            b.interrupt();
             a.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
             b.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
         }
@@ -94,21 +108,32 @@ class AvlTreeDeleteInterleavingTest {
         AtomicReference<AvlTree.Node<Integer, String>> removedSuccessor = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread a = new Thread(() -> run(() -> {
-            ready.countDown(); await(start); removedTarget.set(map.delete(50));
+            ready.countDown();
+            await(start);
+            removedTarget.set(map.delete(50));
         }, failure), "delete-target-50");
         Thread b = new Thread(() -> run(() -> {
-            ready.countDown(); await(start); removedSuccessor.set(map.delete(55));
+            ready.countDown();
+            await(start);
+            removedSuccessor.set(map.delete(55));
         }, failure), "delete-successor-55");
         try {
-            a.start(); b.start(); await(ready); start.countDown();
-            join(a); join(b);
+            a.start();
+            b.start();
+            await(ready);
+            start.countDown();
+            join(a);
+            join(b);
             assertNull(failure.get());
             assertSame(target, removedTarget.get());
             assertSame(successor, removedSuccessor.get());
-            detached(target); detached(successor);
+            detached(target);
+            detached(successor);
             validate(map, 20, 30, 40, 60, 65, 70, 75, 80, 85);
         } finally {
-            start.countDown(); a.interrupt(); b.interrupt();
+            start.countDown();
+            a.interrupt();
+            b.interrupt();
             a.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
             b.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
         }

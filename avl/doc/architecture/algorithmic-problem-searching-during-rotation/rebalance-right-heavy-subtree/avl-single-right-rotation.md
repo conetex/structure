@@ -1,12 +1,22 @@
 # Single right rotation: baseline
 
-One successful local repair iteration inferred from `AvlTree.java`. `C` denotes insert-origin repair. No contention or retries are assumed. Ancestors and unrelated branches are omitted. Node keys mirror the single-left example (`k → 100 - k`), but the lock and write order follows the actual right-rotation path.
+One successful local repair iteration inferred from `AvlTree.java`. `C` denotes insert-origin repair. No contention or
+retries are assumed. Ancestors and unrelated branches are omitted. Node keys mirror the single-left example
+(`k → 100 - k`), but the lock and write order follows the actual right-rotation path.
 
-**Code anchors:** `repairLocalIterationWithParentMonitor`, `repairLocalIterationWithParentAndCurrentMonitors`, `lockChildrenAndRebalance`, `rebalanceLeftHeavyLocked`, `rebalanceLeftHeavyLockedImpl1`, `rotateRightLocked`, and `replaceChildLocked`.
+**Code anchors:** `repairLocalIterationWithParentMonitor`, `repairLocalIterationWithParentAndCurrentMonitors`,
+`lockChildrenAndRebalance`, `rebalanceLeftHeavyLocked`, `rebalanceLeftHeavyLockedImpl1`, `rotateRightLocked`, and
+`replaceChildLocked`.
 
-`parent=40`, `current=80`, `left=60`, `right=90`, `leftLeft=55`, `leftRight=70`. Node `53` is `55.left` and is not locked in this iteration. The child heights at `80` are 3 and 1; the child heights at `60` are 2 and 1. The heavy child is balanced and its left subtree is taller, so this takes the single-right path. Assume `80.height` is still 3 before repair; the other subtree heights used for the decision are current. No write to `40.height` is claimed.
+`parent=40`, `current=80`, `left=60`, `right=90`, `leftLeft=55`, `leftRight=70`. Node `53` is `55.left` and is not
+locked in this iteration. The child heights at `80` are 3 and 1; the child heights at `60` are 2 and 1. The heavy child
+is balanced and its left subtree is taller, so this takes the single-right path. Assume `80.height` is still 3 before
+repair; the other subtree heights used for the decision are current. No write to `40.height` is claimed.
 
-Black: free. Blue: `C` holds the structure lock and the version is even. Red: `C` holds the structure lock and the version is odd. Version deltas are relative to each node's starting even value; monitor state is not encoded. A `C` note points to the event target, not the whole lock set. The final row, when present, puts notes below the deepest leaves. Solid edges show child references only.
+Black: free. Blue: `C` holds the structure lock and the version is even. Red: `C` holds the structure lock and the
+version is odd. Version deltas are relative to each node's starting even value; monitor state is not encoded. A `C` note
+points to the event target, not the whole lock set. The final row, when present, puts notes below the deepest leaves.
+Solid edges show child references only.
 
 | Node | `.parent` before → after            | `lockedMarkStructureOn()`? | Search wait case?                         |
 |------|-------------------------------------|----------------------------|-------------------------------------------|
@@ -54,7 +64,7 @@ block-beta
 
 ## Frame 01
 
-**40.lockStructureStable()**
+**40.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -91,7 +101,7 @@ block-beta
 
 ## Frame 02
 
-**80.lockStructureStable()**
+**80.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -128,7 +138,7 @@ block-beta
 
 ## Frame 03
 
-**60.lockStructureStable()**
+**60.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -165,7 +175,7 @@ block-beta
 
 ## Frame 04
 
-**90.lockStructureStable()**
+**90.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -202,7 +212,7 @@ block-beta
 
 ## Frame 05
 
-**55.lockStructureStable()**
+**55.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -239,7 +249,7 @@ block-beta
 
 ## Frame 06
 
-**70.lockStructureStable()**
+**70.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -276,7 +286,7 @@ block-beta
 
 ## Frame 07
 
-**40.lockedMarkStructureOn()**
+**40.lockedMarkStructureOn ()**
 
 Version deltas (nonzero only): `40: +1`.
 
@@ -314,7 +324,7 @@ block-beta
 
 ## Frame 08
 
-**80.lockedMarkStructureOn()**
+**80.lockedMarkStructureOn ()**
 
 Version deltas (nonzero only): `40: +1`, `80: +1`.
 
@@ -352,7 +362,7 @@ block-beta
 
 ## Frame 09
 
-**60.lockedMarkStructureOn()**
+**60.lockedMarkStructureOn ()**
 
 Version deltas (nonzero only): `40: +1`, `60: +1`, `80: +1`.
 
@@ -390,7 +400,9 @@ block-beta
 
 ## Ordered writes between frames 09 and 10
 
-All three marked nodes stay red throughout this ledger. Intermediate child references need not form a tree, so they are recorded as writes instead of rendered as valid tree snapshots. Transfer root `70` stays blue when its `.parent` changes. `replaceChildLocked` expands into the write to the attachment edge followed by the promoted node parent write.
+All three marked nodes stay red throughout this ledger. Intermediate child references need not form a tree, so they are
+recorded as writes instead of rendered as valid tree snapshots. Transfer root `70` stays blue when its `.parent`
+changes. `replaceChildLocked` expands into the write to the attachment edge followed by the promoted node parent write.
 
 | Step | Write                        |
 |------|------------------------------|
@@ -406,7 +418,7 @@ All three marked nodes stay red throughout this ledger. Intermediate child refer
 
 ## Frame 10
 
-**rotateRightLocked() returned**
+**rotateRightLocked () returned**
 
 Version deltas (nonzero only): `40: +1`, `60: +1`, `80: +1`.
 
@@ -443,7 +455,7 @@ block-beta
 
 ## Frame 11
 
-**60.lockedMarkStructureOff()**
+**60.lockedMarkStructureOff ()**
 
 Version deltas (nonzero only): `40: +1`, `60: +2`, `80: +1`.
 
@@ -480,7 +492,7 @@ block-beta
 
 ## Frame 12
 
-**80.lockedMarkStructureOff()**
+**80.lockedMarkStructureOff ()**
 
 Version deltas (nonzero only): `40: +1`, `60: +2`, `80: +2`.
 
@@ -517,7 +529,7 @@ block-beta
 
 ## Frame 13
 
-**40.lockedMarkStructureOff()**
+**40.lockedMarkStructureOff ()**
 
 Version deltas (nonzero only): `40: +2`, `60: +2`, `80: +2`.
 
@@ -553,7 +565,7 @@ block-beta
 
 ## Frame 14
 
-**70.unlockStructure()**
+**70.unlockStructure ()**
 
 Version deltas (nonzero only): `40: +2`, `60: +2`, `80: +2`.
 
@@ -590,7 +602,7 @@ block-beta
 
 ## Frame 15
 
-**55.unlockStructure()**
+**55.unlockStructure ()**
 
 Version deltas (nonzero only): `40: +2`, `60: +2`, `80: +2`.
 
@@ -626,7 +638,7 @@ block-beta
 
 ## Frame 16
 
-**90.unlockStructure()**
+**90.unlockStructure ()**
 
 Version deltas (nonzero only): `40: +2`, `60: +2`, `80: +2`.
 
@@ -663,7 +675,7 @@ block-beta
 
 ## Frame 17
 
-**60.unlockStructure()**
+**60.unlockStructure ()**
 
 Version deltas (nonzero only): `40: +2`, `60: +2`, `80: +2`.
 
@@ -699,7 +711,7 @@ block-beta
 
 ## Frame 18
 
-**80.unlockStructure()**
+**80.unlockStructure ()**
 
 Version deltas (nonzero only): `40: +2`, `60: +2`, `80: +2`.
 
@@ -735,7 +747,7 @@ block-beta
 
 ## Frame 19
 
-**40.unlockStructure()**
+**40.unlockStructure ()**
 
 Version deltas (nonzero only): `40: +2`, `60: +2`, `80: +2`.
 

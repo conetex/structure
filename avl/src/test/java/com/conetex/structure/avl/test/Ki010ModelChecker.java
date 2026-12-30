@@ -4,7 +4,7 @@ import java.util.*;
 
 /**
  * Explicit-State Model Checker for KI010 in AvlTree.java.
- 
+ * <p>
  * Experiments:
  * - 1A & 1B: Baseline Successor & Predecessor Transplant (M3 = false)
  * - 2A & 2B: M3 Successor & Predecessor Transplant (M3 = true)
@@ -554,19 +554,26 @@ public final class Ki010ModelChecker {
         if (!base.equals(copy) || base.hashCode() != copy.hashCode()) {
             throw new IllegalStateException("Copy constructor / equals / hashCode mismatch on identical state");
         }
-        State m1 = new State(base); m1.wTargetRight = 999;
+        State m1 = new State(base);
+        m1.wTargetRight = 999;
         if (base.equals(m1)) throw new IllegalStateException("wTargetRight omitted from equals");
-        State m2 = new State(base); m2.rAnchorCandidateGen = 999;
+        State m2 = new State(base);
+        m2.rAnchorCandidateGen = 999;
         if (base.equals(m2)) throw new IllegalStateException("rAnchorCanedGen omitted from equals");
-        State m3 = new State(base); m3.owner[0] = OWNER_WRITER;
+        State m3 = new State(base);
+        m3.owner[0] = OWNER_WRITER;
         if (base.equals(m3)) throw new IllegalStateException("owner[] omitted from equals");
-        State m4 = new State(base); m4.rAR = 999;
+        State m4 = new State(base);
+        m4.rAR = 999;
         if (base.equals(m4)) throw new IllegalStateException("rAR omitted from equals");
-        State m5 = new State(base); m5.tpc = RotatorPC.T23_DONE;
+        State m5 = new State(base);
+        m5.tpc = RotatorPC.T23_DONE;
         if (base.equals(m5)) throw new IllegalStateException("tpc omitted from equals");
-        State m6 = new State(base); m6.recoveredAt65AfterRotation = !base.recoveredAt65AfterRotation;
+        State m6 = new State(base);
+        m6.recoveredAt65AfterRotation = !base.recoveredAt65AfterRotation;
         if (base.equals(m6)) throw new IllegalStateException("recoveredAt65AfterRotation omitted from equals");
-        State m7 = new State(base); m7.certificateRejected = !base.certificateRejected;
+        State m7 = new State(base);
+        m7.certificateRejected = !base.certificateRejected;
         if (base.equals(m7)) throw new IllegalStateException("certificateRejected omitted from equals");
     }
 
@@ -601,7 +608,7 @@ public final class Ki010ModelChecker {
         if (l == NULL || r == NULL) {
             throw new IllegalArgumentException("Delete target must have 2 children");
         }
-        boolean actualSmallest = !(s.height[l] > s.height[r]);
+        boolean actualSmallest = s.height[l] <= s.height[r];
         if (actualSmallest != expectedSmallest) {
             throw new IllegalArgumentException("Fixture smallest=" + actualSmallest + " != expected " + expectedSmallest);
         }
@@ -688,10 +695,14 @@ public final class Ki010ModelChecker {
     // -------------------------------------------------------------------------
 
     private static void setupRecovery(State s, int c1, int g1, int c2, int g2, int c3, int g3, int c4, int g4) {
-        s.rRecCandidates[0] = c1; s.rRecGens[0] = g1;
-        s.rRecCandidates[1] = c2; s.rRecGens[1] = g2;
-        s.rRecCandidates[2] = c3; s.rRecGens[2] = g3;
-        s.rRecCandidates[3] = c4; s.rRecGens[3] = g4;
+        s.rRecCandidates[0] = c1;
+        s.rRecGens[0] = g1;
+        s.rRecCandidates[1] = c2;
+        s.rRecGens[1] = g2;
+        s.rRecCandidates[2] = c3;
+        s.rRecGens[2] = g3;
+        s.rRecCandidates[3] = c4;
+        s.rRecGens[3] = g4;
         s.rRecIdx = 0;
         s.rpc = ReaderPC.RA0_INIT_LIST;
     }
@@ -1147,7 +1158,7 @@ public final class Ki010ModelChecker {
                 int x = s.wDeleteNode;
                 int l = s.left[x];
                 int r = s.right[x];
-                s.wSmallest = !(s.height[l] > s.height[r]);
+                s.wSmallest = s.height[l] <= s.height[r];
                 int sr = s.wSmallest ? r : l;
                 if (s.owner[sr] != OWNER_NONE) return null;
                 s.wSideRoot = sr;
@@ -1282,7 +1293,7 @@ public final class Ki010ModelChecker {
             }
             case W13A_WRITE_CANDIDATE_LEFT -> {
                 s.left[s.wCandidate] = s.wTargetLeft;
-                s.wpc = (s.wTargetLeft != NULL) ? WriterPC.W13B_WRITE_TARGET_LEFT_PARENT : WriterPC.W14A_WRITE_CANDIDATE_RIGHT;
+                s.wpc = (s.wTargetLeft == NULL) ? WriterPC.W14A_WRITE_CANDIDATE_RIGHT : WriterPC.W13B_WRITE_TARGET_LEFT_PARENT;
                 desc = "Write childToExtract(" + s.nodeStr(s.wCandidate) + ").left = " + s.nodeStr(s.wTargetLeft);
             }
             case W13B_WRITE_TARGET_LEFT_PARENT -> {
@@ -1292,7 +1303,7 @@ public final class Ki010ModelChecker {
             }
             case W14A_WRITE_CANDIDATE_RIGHT -> {
                 s.right[s.wCandidate] = s.wTargetRight;
-                s.wpc = (s.wTargetRight != NULL) ? WriterPC.W14B_WRITE_TARGET_RIGHT_PARENT : WriterPC.W15_WRITE_TARGET_PARENT_CHILD_EDGE;
+                s.wpc = (s.wTargetRight == NULL) ? WriterPC.W15_WRITE_TARGET_PARENT_CHILD_EDGE : WriterPC.W14B_WRITE_TARGET_RIGHT_PARENT;
                 desc = "Write childToExtract(" + s.nodeStr(s.wCandidate) + ").right = " + s.nodeStr(s.wTargetRight);
             }
             case W14B_WRITE_TARGET_RIGHT_PARENT -> {
@@ -1813,7 +1824,7 @@ public final class Ki010ModelChecker {
      * 4. WRITER transplants successor 60 to replace 50.
      * 5. Reader reaches terminal empty edge.
      * 6. M3 rejects (certificateRejected) OR baseline accepts (negativeResultAccepted).
-     
+     * <p>
      * Uses a stage-ranked priority queue over the exact unmodified stepReader/stepWriter/stepRotator
      * transitions so the ordered witness is reached well within the state limit without restricting
      * the transition semantics.
@@ -1825,7 +1836,7 @@ public final class Ki010ModelChecker {
             @Override
             public int compareTo(QueuedState o) {
                 int cmp = Integer.compare(o.priority, this.priority); // higher stage priority first
-                return (cmp != 0) ? cmp : Integer.compare(this.seq, o.seq); // FIFO within same priority
+                return (cmp == 0) ? Integer.compare(this.seq, o.seq) : cmp; // FIFO within same priority
             }
         }
 

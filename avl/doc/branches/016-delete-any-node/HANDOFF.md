@@ -106,13 +106,32 @@ Its pointer order is successor-subtrees first, paste at target position second, 
 last. The old successor left spine is captured before rewiring and used for I2-covered
 `rangeShrinkGeneration` invalidation.
 <!-- BEGIN 016 annotation: 2026-12-11, KI010 implementation and validation -->
+
 ### KI010 implementation and validation update (2026-12-11)
 
-The earlier staged-transplant description above is historical. The implemented deep successor/predecessor correction now takes stable structural ownership top-down along the complete straight extraction path, leaving intermediate nodes structurally unmarked during acquisition. The transplant retains critical odd-version markings on the deleted target, its parent, the extreme node and the extreme's former parent. While these remain marked and all stable locks remain owned, each intermediate spine node is marked, its `rangeShrinkGeneration` incremented, and unmarked **sequentially**. Only after complete invalidation are the critical marks and locks released, before shared AVL repair. This is not simultaneous whole-spine marking. The detached-node return contract remains unchanged.
+The earlier staged-transplant description above is historical. The implemented deep successor/predecessor correction now
+takes stable structural ownership top-down along the complete straight extraction path, leaving intermediate nodes
+structurally unmarked during acquisition. The transplant retains critical odd-version markings on the deleted target,
+its parent, the extreme node and the extreme's former parent. While these remain marked and all stable locks remain
+owned, each intermediate spine node is marked, its `rangeShrinkGeneration` incremented, and unmarked **sequentially**.
+Only after complete invalidation are the critical marks and locks released, before shared AVL repair. This is not
+simultaneous whole-spine marking. The detached-node return contract remains unchanged.
 
-The owner reproduced three KI010 defects before the correction: deep successor and predecessor false-negative deletes and duplicate insertion of successor key 60 when the successor had inward child 62. After the correction, all three deterministic regressions passed. Additional reported results: 26 existing insertion/rotation interleaving, one delete/delete repair interleaving, one rotation-before-extraction test, one overlapping deep-delete test, one temporary instrumented stable-lock contention test, and bounded mixed-operation stress passed in their targeted runs. After removing the global production test hooks and their dependent contention test, a focused six-test Maven run passed with zero failures/errors/skips. The full suite was not reported as run; passing tests are not a general concurrency proof.
+The owner reproduced three KI010 defects before the correction: deep successor and predecessor false-negative deletes
+and duplicate insertion of successor key 60 when the successor had inward child 62. After the correction, all three
+deterministic regressions passed. Additional reported results: 26 existing insertion/rotation interleaving, one
+delete/delete repair interleaving, one rotation-before-extraction test, one overlapping deep-delete test, one temporary
+instrumented stable-lock contention test, and bounded mixed-operation stress passed in their targeted runs. After
+removing the global production test hooks and their dependent contention test, a focused six-test Maven run passed with
+zero failures/errors/skips. The full suite was not reported as run; passing tests are not a general concurrency proof.
 
-Exception cleanup for critical markings and the inward replacement child was improved. Fatal errors during a partially completed pointer mutation have no rollback guarantee. An independent source review found no concrete counterexample to delayed invalidation in the examined schedules, but did not prove full linearizability, progress or all repair interactions. The possible update-after-delete lost-update schedule is separately tracked as unconfirmed KI011. KI005 remains open for broader API and concurrency scope.
+Exception cleanup for critical markings and the inward replacement child was improved. Fatal errors during a partially
+completed pointer mutation have no rollback guarantee. An independent source review found no concrete counterexample to
+delayed invalidation in the examined schedules, but did not prove full linearizability, progress or all repair
+interactions. The possible update-after-delete lost-update schedule is separately tracked as unconfirmed KI011. KI005
+remains open for broader API and concurrency scope.
 
-Merge approval remains pending final diff review, architecture-document consistency, historical-log compliance, approved test scope, and owner-controlled merge number/tag. See `FOLLOWUP.md` and `HANDOFF-KI010-validation-2026-12-11.md` for the detailed checkpoint.
+Merge approval remains pending final diff review, architecture-document consistency, historical-log compliance, approved
+test scope, and owner-controlled merge number/tag. See `FOLLOWUP.md` and `HANDOFF-KI010-validation-2026-12-11.md` for
+the detailed checkpoint.
 <!-- END 016 annotation: 2026-12-11 -->

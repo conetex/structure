@@ -1,6 +1,7 @@
 # Architecture decision records
 
-This directory contains architecture decisions for the project. Each architecture decision record (ADR) documents the context, decision, and consequences of a significant design choice.
+This directory contains architecture decisions for the project. Each architecture decision record (ADR) documents the
+context, decision, and consequences of a significant design choice.
 
 ## Records
 

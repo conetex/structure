@@ -1,7 +1,6 @@
 package com.conetex.structure.avl.test.stress;
 
 import com.conetex.structure.avl.AvlMap;
-import com.conetex.structure.avl.AvlTraversal;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import com.conetex.structure.avl.test.ExecutorTestSupport;
 import com.conetex.structure.avl.test.InstrumentedAvlTreeSupport;
@@ -47,20 +46,23 @@ public class InsertStressTest {
 
     @Test
     void concurrentMapInsertPerfMediumParallelSpeed2() throws InterruptedException {
-        concurrentMapInsertPerf(16,  1600, 25_000L);
+        concurrentMapInsertPerf(16, 1600, 25_000L);
     }
 
-    @Test //runs to long, but that is expected
+    @Test
+        //runs to long, but that is expected
     void concurrentMapInsertPerfNoParallelSpeed4() throws InterruptedException {
         concurrentMapInsertPerf(1, 25600, 2_500_000L);
     }
 
-    @Test //runs to long, but that is expected
+    @Test
+        //runs to long, but that is expected
     void concurrentMapInsertPerfNoParallelSpeed3() throws InterruptedException {
         concurrentMapInsertPerf(1, 25600, 250_000L);
     }
 
-    @Test //runs to long, but that is expected
+    @Test
+        //runs to long, but that is expected
     void concurrentMapInsertPerfNoParallelSpeed2() throws InterruptedException {
         concurrentMapInsertPerf(1, 25600, 25_000L);
     }
@@ -75,7 +77,8 @@ public class InsertStressTest {
         concurrentMapInsertAlternatingWaitPerf(128, 1000, 25_000L, 5_000L);
     }
 
-    @Test //its slow as expected
+    @Test
+        //its slow as expected
     void sequentialRoundRobinInsertKeepsAllKeysSlow() {
         sequentialRoundRobinInsertKeepsAllKeys(25_000L);
     }
@@ -88,12 +91,12 @@ public class InsertStressTest {
 
     @Test
     void concurrentMapInsertPerfMediumParallelSpeed4() throws InterruptedException {
-        concurrentMapInsertPerf(16,  1600, 2_500_000L);
+        concurrentMapInsertPerf(16, 1600, 2_500_000L);
     }
 
     @Test
     void concurrentMapInsertPerfMediumParallelSpeed3() throws InterruptedException {
-        concurrentMapInsertPerf(16,  1600, 250_000L);
+        concurrentMapInsertPerf(16, 1600, 250_000L);
     }
 
     @Test
@@ -211,8 +214,7 @@ public class InsertStressTest {
                         );
                     }
                     doneThreads.add(id);
-                }
-                catch (Throwable failure) {
+                } catch (Throwable failure) {
                     System.err.println("failure: " + failure.getMessage());
                     failures.add(failure);
                 }
@@ -232,21 +234,16 @@ public class InsertStressTest {
 
         System.err.println();
         for (int key = 0; key < expectedSize; key++) {
-            if (map.findInTree(key) == null){
-                System.err.print("mfr missing " + key);
-                //List<AvlTree.Node<Integer, String>> list = new LinkedList<>();
-                int finalKey = key;
-                AvlTraversal.TreeSnapshotable.inOrder(
-                        map.getRoot(),
-                        key,
-                        (current)->{
-                            if(! current.key.equals(finalKey)){
-                                System.err.println("... this is dead code ...");
-                            }
-                        }
-                );
-
-                System.err.println();
+            if (map.findInTree(key) == null) {
+                boolean foundByIteration = false;
+                for (var entry : map) {
+                    int currentKey = entry.key();
+                    if (currentKey >= key) {
+                        foundByIteration = currentKey == key;
+                        break;
+                    }
+                }
+                System.err.println("Lookup missed key " + key + "; found by iteration: " + foundByIteration);
             }
         }
         for (int key = 0; key < expectedSize; key++) {

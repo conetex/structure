@@ -25,7 +25,9 @@ class AvlTreeDeepPredecessorFalseNegativeTest {
         final CountDownLatch release;
         final AtomicBoolean once = new AtomicBoolean();
 
-        Key(int value) { this(value, null, null); }
+        Key(int value) {
+            this(value, null, null);
+        }
 
         Key(int value, CountDownLatch reached, CountDownLatch release) {
             this.value = value;
@@ -33,7 +35,8 @@ class AvlTreeDeepPredecessorFalseNegativeTest {
             this.release = release;
         }
 
-        @Override public int compareTo(Key other) {
+        @Override
+        public int compareTo(Key other) {
             if (reached != null && other.value == 20 && once.compareAndSet(false, true)) {
                 reached.countDown();
                 await(release);
@@ -41,12 +44,20 @@ class AvlTreeDeepPredecessorFalseNegativeTest {
             return Integer.compare(value, other.value);
         }
 
-        @Override public boolean equals(Object other) {
+        @Override
+        public boolean equals(Object other) {
             return other instanceof Key && value == ((Key) other).value;
         }
 
-        @Override public int hashCode() { return Integer.hashCode(value); }
-        @Override public String toString() { return Integer.toString(value); }
+        @Override
+        public int hashCode() {
+            return Integer.hashCode(value);
+        }
+
+        @Override
+        public String toString() {
+            return Integer.toString(value);
+        }
     }
 
     private static void await(CountDownLatch latch) {
@@ -79,8 +90,11 @@ class AvlTreeDeepPredecessorFalseNegativeTest {
         AtomicReference<AvlTree.Node<Key, String>> result = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread searchAndDelete = new Thread(() -> {
-            try { result.set(map.delete(new Key(40, at20, release))); }
-            catch (Throwable t) { failure.set(t); }
+            try {
+                result.set(map.delete(new Key(40, at20, release)));
+            } catch (Throwable t) {
+                failure.set(t);
+            }
         }, "delete-promoted-predecessor-40");
         try {
             searchAndDelete.start();

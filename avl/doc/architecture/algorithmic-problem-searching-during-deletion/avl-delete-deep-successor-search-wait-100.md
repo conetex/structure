@@ -1,10 +1,18 @@
 # Deep-successor delete: searches waiting at 100
 
-Use the [long-spine baseline](avl-delete-deep-successor-long-spine-baseline.md) unchanged. This schedule starts just after `100.lockedMarkStructureOn()` in [frame 11](avl-delete-deep-successor-long-spine-baseline.md#frame-11). All searches already hold this node reference before the mark, without comparing the key or choosing a child at this node. One thread per original strict descendant in the shown fragment, plus the explicitly identified controls.
+Use the [long-spine baseline](avl-delete-deep-successor-long-spine-baseline.md) unchanged. This schedule starts just
+after `100.lockedMarkStructureOn()` in [frame 11](avl-delete-deep-successor-long-spine-baseline.md#frame-11). All
+searches already hold this node reference before the mark, without comparing the key or choosing a child at this node.
+One thread per original strict descendant in the shown fragment, plus the explicitly identified controls.
 
-`S50` is the negative control: it resumes via the live attachment edge and correctly misses deleted `50`. The unrelated right side of `100` is outside the baseline.
+`S50` is the negative control: it resumes via the live attachment edge and correctly misses deleted `50`. The unrelated
+right side of `100` is outside the baseline.
 
-**Search model:** an `S<key>` thread holds its current node object, waits only while that node is red, and then compares its key and follows the current child link. Blue is readable. No restart, edge or liveness validation, `removedLeft` traversal, generation check, or recovery. `⏳` means waiting, `✓` means key equality, `✗` means a null child. A terminal note stays at the last inspected node. Repair does not run in the experiment. This is not a trace of `optimisticSearch()`.
+**Search model:** an `S<key>` thread holds its current node object, waits only while that node is red, and then compares
+its key and follows the current child link. Blue is readable. No restart, edge or liveness validation, `removedLeft`
+traversal, generation check, or recovery. `⏳` means waiting, `✓` means key equality, `✗` means a null child. A terminal
+note stays at the last inspected node. Repair does not run in the experiment. This is not a trace of
+`optimisticSearch()`.
 
 ## Initial wait
 
@@ -56,7 +64,10 @@ block-beta
 
 ## After baseline frame 26
 
-After [frame 26](avl-delete-deep-successor-long-spine-baseline.md#frame-26), each search runs until it finishes or meets a red node, before `D` takes the next step. Changes: `S10` ⏳ at `55`; `S20` ⏳ at `55`; `S30` ⏳ at `55`; `S40` ⏳ at `55`; `S45` ⏳ at `55`; `S50` ⏳ at `55`; `S55` ⏳ at `55`; `S57` ⏳ at `55`; `S60` ⏳ at `55`; `S62` ⏳ at `55`; `S65` ⏳ at `55`; `S67` ⏳ at `55`; `S70` ⏳ at `55`; `S75` ⏳ at `55`; `S80` ⏳ at `55`; `S85` ⏳ at `55`; `S90` ⏳ at `55`.
+After [frame 26](avl-delete-deep-successor-long-spine-baseline.md#frame-26), each search runs until it finishes or meets
+a red node, before `D` takes the next step. Changes: `S10` ⏳ at `55`; `S20` ⏳ at `55`; `S30` ⏳ at `55`; `S40` ⏳ at `55`;
+`S45` ⏳ at `55`; `S50` ⏳ at `55`; `S55` ⏳ at `55`; `S57` ⏳ at `55`; `S60` ⏳ at `55`; `S62` ⏳ at `55`; `S65` ⏳ at `55`;
+`S67` ⏳ at `55`; `S70` ⏳ at `55`; `S75` ⏳ at `55`; `S80` ⏳ at `55`; `S85` ⏳ at `55`; `S90` ⏳ at `55`.
 
 ```mermaid
 block-beta
@@ -107,7 +118,10 @@ block-beta
 
 ## After baseline frame 27
 
-After [frame 27](avl-delete-deep-successor-long-spine-baseline.md#frame-27), each search runs until it finishes or meets a red node, before `D` takes the next step. Changes: `S10` ✓ at `10`; `S20` ✓ at `20`; `S30` ✓ at `30`; `S40` ✓ at `40`; `S45` ✓ at `45`; `S50` ✗ at `45`; `S55` ✓ at `55`; `S57` ⏳ at `60`; `S60` ⏳ at `60`; `S62` ⏳ at `60`; `S65` ✓ at `65`; `S67` ✓ at `67`; `S70` ✓ at `70`; `S75` ✓ at `75`; `S80` ✓ at `80`; `S85` ✓ at `85`; `S90` ✓ at `90`.
+After [frame 27](avl-delete-deep-successor-long-spine-baseline.md#frame-27), each search runs until it finishes or meets
+a red node, before `D` takes the next step. Changes: `S10` ✓ at `10`; `S20` ✓ at `20`; `S30` ✓ at `30`; `S40` ✓ at `40`;
+`S45` ✓ at `45`; `S50` ✗ at `45`; `S55` ✓ at `55`; `S57` ⏳ at `60`; `S60` ⏳ at `60`; `S62` ⏳ at `60`; `S65` ✓ at `65`;
+`S67` ✓ at `67`; `S70` ✓ at `70`; `S75` ✓ at `75`; `S80` ✓ at `80`; `S85` ✓ at `85`; `S90` ✓ at `90`.
 
 ```mermaid
 block-beta
@@ -182,7 +196,8 @@ block-beta
 
 ## After baseline frame 28
 
-After [frame 28](avl-delete-deep-successor-long-spine-baseline.md#frame-28), each search runs until it finishes or meets a red node, before `D` takes the next step. Changes: `S57` ✓ at `57`; `S60` ✓ at `60`; `S62` ✓ at `62`.
+After [frame 28](avl-delete-deep-successor-long-spine-baseline.md#frame-28), each search runs until it finishes or meets
+a red node, before `D` takes the next step. Changes: `S57` ✓ at `57`; `S60` ✓ at `60`; `S62` ✓ at `62`.
 
 ```mermaid
 block-beta
@@ -281,4 +296,6 @@ block-beta
 | `S85`  | `100 → 55 → 80 → 90 → 85`           | ✓ Live hit                  | [frame 27](avl-delete-deep-successor-long-spine-baseline.md#frame-27) | None                      |
 | `S90`  | `100 → 55 → 80 → 90`                | ✓ Live hit                  | [frame 27](avl-delete-deep-successor-long-spine-baseline.md#frame-27) | None                      |
 
-Other eligible schedules can change which red nodes a search actually waits at, not the result within this fixed baseline and model. The table is checked by allowing a search step or a pause at each baseline boundary. Writes inside the ledger are not exposed as traversable intermediate child links: their changed child owners are red.
+Other eligible schedules can change which red nodes a search actually waits at, not the result within this fixed
+baseline and model. The table is checked by allowing a search step or a pause at each baseline boundary. Writes inside
+the ledger are not exposed as traversable intermediate child links: their changed child owners are red.

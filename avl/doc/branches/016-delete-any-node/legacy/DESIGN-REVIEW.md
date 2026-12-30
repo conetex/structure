@@ -20,7 +20,8 @@ The high-level design is viable:
 
 There is no fundamental obstacle to a staged parent-first (paste-before-cut) commit. It must not
 be interpreted as assigning the successor's final right subtree before cutting it out of the old
-right subtree: that naive ordering creates a cycle. The implementation sequence is specified below and is intentionally successor-subtree-first.
+right subtree: that naive ordering creates a cycle. The implementation sequence is specified below and is intentionally
+successor-subtree-first.
 
 ## Case split
 
@@ -42,6 +43,7 @@ Use the smallest node in `target.right`, **inclusive of `target.right`**. The su
 left child and may have one right child.
 
 Let:
+
 - `T` be the target;
 - `G` be T's former parent;
 - `L` and `R` be T's left and right subtree roots;
@@ -182,7 +184,8 @@ key or relationship instead of printing and continuing.
 
 The focused contract class and successor-range interleaving class were executed with Maven. Their
 combined result was 12 tests, zero failures/errors/skips. The same-key deterministic overlap calls
-`delete(K)` directly and uses explicit latches and bounded joins. The stress workload is fixed-seed and mutually exclusive. The owner subsequently reported
+`delete(K)` directly and uses explicit latches and bounded joins. The stress workload is fixed-seed and mutually
+exclusive. The owner subsequently reported
 `AvlTreeConcurrencyDeleteStressTest` passed with 127 tests, zero failures/errors/skips; this supersedes
 the earlier statement that the class had not been run.
 

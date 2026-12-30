@@ -1,6 +1,6 @@
 package com.conetex.structure.avl.test;
 
-import com.conetex.structure.avl.*;
+import com.conetex.structure.avl.AvlSet;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -28,12 +28,11 @@ public class NonDeterministicDeleteTest {
     }
 
 
-
     public static void concurrentStress(int numThreads, int operationsPerThread, int numOfValues, int insertPerCent, int deletePerCent, int findPerCent) throws Exception {
         // Takes about 14–16 seconds without deletion.
 
 
-        assertEquals(100,insertPerCent + deletePerCent + findPerCent, "insertPerCent + deletePerCent + findPerCent is not 100. it is " + (insertPerCent + deletePerCent + findPerCent));
+        assertEquals(100, insertPerCent + deletePerCent + findPerCent, "insertPerCent + deletePerCent + findPerCent is not 100. it is " + (insertPerCent + deletePerCent + findPerCent));
 
         AvlSet<Integer> tree = new AvlSet<>();
 

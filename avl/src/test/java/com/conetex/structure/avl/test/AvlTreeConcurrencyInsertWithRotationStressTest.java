@@ -4,20 +4,8 @@ import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.analysis.AvlTreeConcurrencyRotationAnalyseTest;
 import org.junit.jupiter.api.Test;
 
-import java.util.IdentityHashMap;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Random;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.conetex.structure.avl.analysis.AvlTreeConcurrencyRotationAnalyseTest.countBalanceErrors;
@@ -26,9 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class AvlTreeConcurrencyInsertWithRotationStressTest {
 
 
-
     public static final boolean PRINT_DEBUG_INFOS = false;
-
 
 
     @Test
@@ -55,9 +41,8 @@ public class AvlTreeConcurrencyInsertWithRotationStressTest {
     }
 
 
-
     public static void runStressTest(int insertThreads, int unbalanceThreads, int rebalanceThreads,
-                       int operationsInsertPerThread, int prefillKeyCount, long timeoutSeconds) throws InterruptedException {
+                                     int operationsInsertPerThread, int prefillKeyCount, long timeoutSeconds) throws InterruptedException {
         InstrumentedAvlTreeSupport.setSkipRepair(true);
         // deliberately unbalanced trees, relies on heal-on-pass
         InstrumentedAvlTreeSupport.setConservativeRepair(true);
@@ -71,7 +56,7 @@ public class AvlTreeConcurrencyInsertWithRotationStressTest {
 
     @SuppressWarnings("resource")
     static void runStressTestImpl(int insertThreads, int unbalanceThreads, int rebalanceThreads,
-                       int operationsInsertPerThread, int prefillKeyCount, long timeoutSeconds) throws InterruptedException {
+                                  int operationsInsertPerThread, int prefillKeyCount, long timeoutSeconds) throws InterruptedException {
         if (insertThreads < 0 || unbalanceThreads < 0 || rebalanceThreads < 0
                 || operationsInsertPerThread < 0 || timeoutSeconds <= 0) {
             throw new IllegalArgumentException("Thread counts, operation count, and timeout must be positive");
@@ -177,7 +162,7 @@ public class AvlTreeConcurrencyInsertWithRotationStressTest {
                         }
                         if (node != null && (
                                 node.parent instanceof AvlTree.Node<?, ?> ||
-                                node.parent instanceof RotationStressTreeSupport.StressNode<?, ?>)
+                                        node.parent instanceof RotationStressTreeSupport.StressNode<?, ?>)
                         ) {
                             ((RotationStressTreeSupport.StressNode<Integer, String>) node).unbalanceRepairWithWriteLocks(node,
                                     random.nextBoolean(), random.nextBoolean());

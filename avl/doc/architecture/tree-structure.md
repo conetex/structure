@@ -1,10 +1,12 @@
 ## Tree structure and stable node identity
 
-This document explains why the concurrent tree uses a sentinel, stable node objects, and bidirectional parent/child links.
+This document explains why the concurrent tree uses a sentinel, stable node objects, and bidirectional parent/child
+links.
 
 ### Why the tree uses a self-parented root sentinel
 
-`rootSentinel` is structural infrastructure, not a map entry. Its right child is the real root and its parent points to itself.
+`rootSentinel` is structural infrastructure, not a map entry. Its right child is the real root and its parent points to
+itself.
 
 ```text
 rootSentinel (sentinel, parent == self)
@@ -14,7 +16,10 @@ rootSentinel (sentinel, parent == self)
    entries ...
 ```
 
-The sentinel gives the real root an ordinary, lockable parent. First-root publication, root replacement during rotation, upward repair, and stopping above the root can therefore use the same parent/child protocol as every other level. Without the sentinel, root publication and root rotation would need a separate global-root algorithm and separate synchronization rules.
+The sentinel gives the real root an ordinary, lockable parent. First-root publication, root replacement during rotation,
+upward repair, and stopping above the root can therefore use the same parent/child protocol as every other level.
+Without the sentinel, root publication and root rotation would need a separate global-root algorithm and separate
+synchronization rules.
 
 ```mermaid
 flowchart TD
@@ -26,14 +31,16 @@ flowchart TD
 
 ### Why rotations preserve node identity
 
-Rotations rewire node objects; they do not swap keys and values between objects. A node therefore continues to represent the same logical entry before and after a rotation.
+Rotations rewire node objects; they do not swap keys and values between objects. A node therefore continues to represent
+the same logical entry before and after a rotation.
 
 Stable identity is required because:
 
 - the node-local value-update monitor must stay attached to the same logical entry;
 - optimistic recovery anchors refer to nodes that may move without ceasing to exist;
 - parent references can describe the node's new live ancestry;
-- value updates may overlap structural repair because rotation changes topology, not entry identity; extreme deletion also preserves the detached object identity and payload, while ending its membership in the live tree.
+- value updates may overlap structural repair because rotation changes topology, not entry identity; extreme deletion
+  also preserves the detached object identity and payload, while ending its membership in the live tree.
 
 ```text
 before rotation                 after rotation
@@ -49,9 +56,13 @@ A still represents A; B still represents B; m stays the same subtree object.
 
 ### Why nodes keep a parent reference
 
-Repair must move through the **current** topology rather than an operation's historical search path. For insertion, repair starts at the publication target (not the fresh leaf); for extreme-descendant deletion, repair starts at the removed candidate's former parent. In both cases `current.parent` lets each iteration rediscover the live predecessor after concurrent rotations or other structural changes.
+Repair must move through the **current** topology rather than an operation's historical search path. For insertion,
+repair starts at the publication target (not the fresh leaf); for extreme-descendant deletion, repair starts at the
+removed candidate's former parent. In both cases `current.parent` lets each iteration rediscover the live predecessor
+after concurrent rotations or other structural changes.
 
-The reverse link is also part of validation. An edge is accepted only when the parent points to the child and the child points back to the same parent. Rotations update both directions inside one protected structural mutation.
+The reverse link is also part of validation. An edge is accepted only when the parent points to the child and the child
+points back to the same parent. Rotations update both directions inside one protected structural mutation.
 
 ```mermaid
 flowchart LR
@@ -60,14 +71,19 @@ flowchart LR
     P -. both directions must agree .-> C
 ```
 
-Without the parent field, the implementation would need a different algorithm for stable ancestry discovery, repair continuation, reconnecting rotated subtrees, and detecting stale relationships. Removing the field is therefore an algorithm redesign, not a local memory optimization.
-
+Without the parent field, the implementation would need a different algorithm for stable ancestry discovery, repair
+continuation, reconnecting rotated subtrees, and detecting stale relationships. Removing the field is therefore an
+algorithm redesign, not a local memory optimization.
 
 ### Extreme-descendant removal and detached node identity
 
-The node-level `deleteSmallestDescendant()` and `deleteLargestDescendant()` operations remove only a strict extreme descendant of their receiver. They do not replace the receiver and do not copy a successor/predecessor key or value into another node.
+The node-level `deleteSmallestDescendant()` and `deleteLargestDescendant()` operations remove only a strict extreme
+descendant of their receiver. They do not replace the receiver and do not copy a successor/predecessor key or value into
+another node.
 
-The selected minimum has no left child and at most one right child. The selected maximum has no right child and at most one left child. The optional inward child is transplanted into the selected node's former parent edge. This preserves the identity of every surviving node and leaves the transplanted subtree in the same child position and key interval.
+The selected minimum has no left child and at most one right child. The selected maximum has no right child and at most
+one left child. The optional inward child is transplanted into the selected node's former parent edge. This preserves
+the identity of every surviving node and leaves the transplanted subtree in the same child position and key interval.
 
 After a successful unlink, the removed object is deliberately retained as a detached node:
 
@@ -77,15 +93,24 @@ removed.left   == null
 removed.right  == null
 ```
 
-Its key, value, and stored height are retained. The height is historical metadata on the detached object; it is not part of the live tree's post-delete height invariant. No live parent edge may continue to point to the removed object.
+Its key, value, and stored height are retained. The height is historical metadata on the detached object; it is not part
+of the live tree's post-delete height invariant. No live parent edge may continue to point to the removed object.
 
-The receiver remains live and keeps its identity. Passing the root sentinel or an already detached node as receiver is rejected with `IllegalStateException`; a live receiver with no strict descendants returns `null` without mutation. The operation returns the detached node after repair completes.
+The receiver remains live and keeps its identity. Passing the root sentinel or an already detached node as receiver is
+rejected with `IllegalStateException`; a live receiver with no strict descendants returns `null` without mutation. The
+operation returns the detached node after repair completes.
 
-The former parent is the lowest still-live node whose child edge changed. It therefore becomes the repair seed. This also explains the limited cursor-retirement handoff: if a concurrent extreme deletion removes a node already selected as another repair's cursor, the deleting operation clears that node's parent while holding its lock and starts a new repair at the node's former parent. The old repair sees a retired cursor (`parent == null`) and stops; the newer operation owns the live-tree repair obligation. This handoff is specific to one-child extreme removal and is not a general protocol for arbitrary two-child deletion.
+The former parent is the lowest still-live node whose child edge changed. It therefore becomes the repair seed. This
+also explains the limited cursor-retirement handoff: if a concurrent extreme deletion removes a node already selected as
+another repair's cursor, the deleting operation clears that node's parent while holding its lock and starts a new repair
+at the node's former parent. The old repair sees a retired cursor (`parent == null`) and stops; the newer operation owns
+the live-tree repair obligation. This handoff is specific to one-child extreme removal and is not a general protocol for
+arbitrary two-child deletion.
 
 ### Why every sampled relation is revalidated after blocking
 
-Reading a reference and later acquiring the referenced node's lock are separate events. Another rotation may change the edge between those events.
+Reading a reference and later acquiring the referenced node's lock are separate events. Another rotation may change the
+edge between those events.
 
 ```text
 Thread A                         Thread B
@@ -95,8 +120,9 @@ lock X
 revalidate current.left == X  -> false, discard and retry
 ```
 
-Locks stabilize the nodes that were actually acquired; they do not retroactively prove that a previously sampled edge is still live. Every blocking acquisition is therefore followed by relation validation before the node is used as a publication or rotation input.
-
+Locks stabilize the nodes that were actually acquired; they do not retroactively prove that a previously sampled edge is
+still live. Every blocking acquisition is therefore followed by relation validation before the node is used as a
+publication or rotation input.
 
 ### Arbitrary-key deletion and successor transplant
 
@@ -135,6 +161,14 @@ validated.
 
 ## KI010 extraction-path ownership and identity update (2026-12-11)
 
-The old description of a complete I2-marked commit is superseded for deep arbitrary-key transplantation. The successor/predecessor extraction spine is stable-locked top-down, with intermediate nodes left structurally unmarked during acquisition. The critical pointer owners (deleted target and parent, extracted extreme and former extreme parent) stay marked through the transplant and the subsequent **sequential** mark/RSG-increment/unmark of each affected intermediate spine node. Critical marks and stable locks release only after all range invalidation is complete. This preserves the identity of the promoted extreme and the detached target, including the latter's retained key, value and pre-delete height. The shared AVL repair then runs using the existing seed rules.
+The old description of a complete I2-marked commit is superseded for deep arbitrary-key transplantation. The
+successor/predecessor extraction spine is stable-locked top-down, with intermediate nodes left structurally unmarked
+during acquisition. The critical pointer owners (deleted target and parent, extracted extreme and former extreme parent)
+stay marked through the transplant and the subsequent **sequential** mark/RSG-increment/unmark of each affected
+intermediate spine node. Critical marks and stable locks release only after all range invalidation is complete. This
+preserves the identity of the promoted extreme and the detached target, including the latter's retained key, value and
+pre-delete height. The shared AVL repair then runs using the existing seed rules.
 
-No key/value copying, root-wide structural gate, or simultaneous whole-spine marking was added. The implementation passed targeted successor/predecessor, duplicate-insert, rotation-before-extraction and overlapping-delete tests; this does not prove every concurrent schedule.
+No key/value copying, root-wide structural gate, or simultaneous whole-spine marking was added. The implementation
+passed targeted successor/predecessor, duplicate-insert, rotation-before-extraction and overlapping-delete tests; this
+does not prove every concurrent schedule.

@@ -6,13 +6,17 @@ The next branch is an **analysis branch**, not a production-optimization branch.
 
 Its goal is to answer one question:
 
-> Which repair-iteration outcomes dominate low-collision creation, and therefore which deeper production optimization has the highest plausible impact?
+> Which repair-iteration outcomes dominate low-collision creation, and therefore which deeper production optimization
+> has the highest plausible impact?
 
-The preceding `perf/repair-continuation` work simplified repeated calculations and bookkeeping, but the stable benchmarks showed effects around practical equivalence. Static inspection has therefore reached diminishing returns. Before attempting another structural change, we need frequency data about the actual repair paths.
+The preceding `perf/repair-continuation` work simplified repeated calculations and bookkeeping, but the stable
+benchmarks showed effects around practical equivalence. Static inspection has therefore reached diminishing returns.
+Before attempting another structural change, we need frequency data about the actual repair paths.
 
 This analysis pays into the broader project goal:
 
-> Reduce the remaining performance gap for mostly-new-key insertion without weakening the concurrent repair convergence protocol.
+> Reduce the remaining performance gap for mostly-new-key insertion without weakening the concurrent repair convergence
+> protocol.
 
 ## Branch
 
@@ -46,7 +50,8 @@ Expected lifecycle:
 6. remove temporary instrumentation or abandon the analysis branch;
 7. create a clean `perf/...` branch from `master` for the selected optimization.
 
-Normally, only the resulting analysis document is kept. Production instrumentation is retained only if it enables a durable regression test or diagnostic capability that existing hooks cannot provide.
+Normally, only the resulting analysis document is kept. Production instrumentation is retained only if it enables a
+durable regression test or diagnostic capability that existing hooks cannot provide.
 
 ## Why production instrumentation should not be merged by default
 
@@ -57,7 +62,8 @@ A repair-outcome hook would execute on a hot path. Even a production no-op can i
 - possible effects on inlining;
 - permanent production complexity for a one-time investigation.
 
-The project has intentionally separated production synchronization from test analytics. This branch should follow that principle.
+The project has intentionally separated production synchronization from test analytics. This branch should follow that
+principle.
 
 ## Stage 1: inventory existing instrumentation
 
@@ -139,7 +145,8 @@ private void repairIterationCompleted(
 }
 ```
 
-The final taxonomy must follow the actual repair return sites. Do not force the code into the draft enum if two categories cannot be distinguished without extra work.
+The final taxonomy must follow the actual repair return sites. Do not force the code into the draft enum if two
+categories cannot be distinguished without extra work.
 
 ### Instrumentation constraints
 
@@ -154,7 +161,8 @@ The hook must report facts already known by the iteration. The hook must not:
 - restore obsolete repair-direction state;
 - introduce production request IDs solely for analysis.
 
-Prefer one no-op call at an already existing iteration boundary. Avoid adding calls at many low-level helper sites unless the taxonomy cannot otherwise be determined.
+Prefer one no-op call at an already existing iteration boundary. Avoid adding calls at many low-level helper sites
+unless the taxonomy cannot otherwise be determined.
 
 ## Stage 4: aggregate only in test support
 
@@ -172,7 +180,8 @@ or:
 AtomicLongArray outcomeCounts;
 ```
 
-`LongAdder` is preferable when many worker threads update the same categories. The aggregation is diagnostic and must remain outside the timed production benchmark.
+`LongAdder` is preferable when many worker threads update the same categories. The aggregation is diagnostic and must
+remain outside the timed production benchmark.
 
 Also collect:
 
@@ -184,7 +193,8 @@ Also collect:
 - validation failures or worker exceptions;
 - final tree size and invariants.
 
-If feasible without production request IDs, record an iteration-count distribution per repair invocation. If correlation requires invasive state, omit it initially.
+If feasible without production request IDs, record an iteration-count distribution per repair invocation. If correlation
+requires invasive state, omit it initially.
 
 ## Stage 5: dedicated analysis workload
 
@@ -203,17 +213,17 @@ The test should use existing concurrency utilities and validators.
 Run at least:
 
 1. **Single-thread unique creation**
-   - establishes the sequential repair distribution;
-   - removes scheduling and overlap as confounders.
+    - establishes the sequential repair distribution;
+    - removes scheduling and overlap as confounders.
 
 2. **Parallel low-collision creation**
-   - use the thread count relevant to `parallel-create`;
-   - mostly unique keys;
-   - exposes overlap, retry and descend behavior.
+    - use the thread count relevant to `parallel-create`;
+    - mostly unique keys;
+    - exposes overlap, retry and descend behavior.
 
 3. **High-collision creation/replacement control**
-   - fewer new nodes;
-   - confirms that outcome counts scale with actual creation rather than total operations.
+    - fewer new nodes;
+    - confirms that outcome counts scale with actual creation rather than total operations.
 
 A practical starting set is:
 
@@ -273,7 +283,8 @@ Example table:
 | Ascend after local work |       |                 |                  |
 | Stop                    |       |                 |                  |
 
-Also compare single-thread and parallel distributions. A large parallel-only increase in descend/retry work would be especially important.
+Also compare single-thread and parallel distributions. A large parallel-only increase in descend/retry work would be
+especially important.
 
 ## Decision rules
 
@@ -290,7 +301,8 @@ Do not reintroduce early termination without an explicit proof of repair respons
 
 ### If height-only marked repair dominates
 
-Inspect whether the structural mutation window, descendant acquisition or height recalculation is broader than required for height-only work.
+Inspect whether the structural mutation window, descendant acquisition or height recalculation is broader than required
+for height-only work.
 
 Any narrowing must preserve the distinction between stable ownership and structurally marked mutation.
 
@@ -325,7 +337,8 @@ The main cost may be iteration setup rather than propagation depth. Analyze:
 
 ### If no category dominates
 
-Do not redesign a single path. Reconsider whether traversal, publication or benchmark-environment behavior is the more important target.
+Do not redesign a single path. Reconsider whether traversal, publication or benchmark-environment behavior is the more
+important target.
 
 ## Instrumentation retention decision
 

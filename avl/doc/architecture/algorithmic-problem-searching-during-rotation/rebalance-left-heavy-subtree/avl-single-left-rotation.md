@@ -1,10 +1,19 @@
 # Single left rotation: Graph and Thread
 
-This is an illustrative execution of the normal single-left repair path, derived from `AvlTree.java` (repair admission and child locks: lines 717-843; right-heavy path: 870-880 and 1033-1129; writes: 1159-1174 and 1499-1520). No concurrent interference or retry is assumed. The example is insert-origin repair, so the thread stays `C`. Scope: one repair iteration, not publication of the inserted node or subsequent repair iterations.
+This is an illustrative execution of the normal single-left repair path, derived from `AvlTree.java` (repair admission
+and child locks: lines 717-843; right-heavy path: 870-880 and 1033-1129; writes: 1159-1174 and 1499-1520). No concurrent
+interference or retry is assumed. The example is insert-origin repair, so the thread stays `C`. Scope: one repair
+iteration, not publication of the inserted node or subsequent repair iterations.
 
-`parent=60`, `current=20`, `left=10`, `right=40`, `rightLeft=30`, `rightRight=45`. Node 47 is the right child of 45 and is not locked in this iteration. At entry, the child heights of 20 are 1 and 3; the child heights of 40 are 1 and 2, so the code selects a single left rotation. Assume 20's stored height is still 3 (after the insertion and before its repair). Both 45 and 40 already have updated heights.
+`parent=60`, `current=20`, `left=10`, `right=40`, `rightLeft=30`, `rightRight=45`. Node 47 is the right child of 45 and
+is not locked in this iteration. At entry, the child heights of 20 are 1 and 3; the child heights of 40 are 1 and 2, so
+the code selects a single left rotation. Assume 20's stored height is still 3 (after the insertion and before its
+repair). Both 45 and 40 already have updated heights.
 
-Black: free. Blue: `writeOwnerThread == C`, even `structureVersion`. Red: `writeOwnerThread == C`, odd `structureVersion`. `+n` is relative to each node's own even starting version. A thread note identifies the target of the frame's just-completed action, not the entire lock set. Java monitor entry/exit does not change these colors. Solid edges depict child references in the connected topology snapshots, not independently verified `.parent` fields.
+Black: free. Blue: `writeOwnerThread == C`, even `structureVersion`. Red: `writeOwnerThread == C`, odd
+`structureVersion`. `+n` is relative to each node's own even starting version. A thread note identifies the target of
+the frame's just-completed action, not the entire lock set. Java monitor entry/exit does not change these colors. Solid
+edges depict child references in the connected topology snapshots, not independently verified `.parent` fields.
 
 ### 00. Before the repair iteration
 
@@ -38,7 +47,7 @@ block-beta
     class N60,N20,N10,N40,N30,N45,N47 free
 ```
 
-### 01. 60.lockStructureStable()
+### 01. 60.lockStructureStable ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +0 / +0 / +0 / +0 / +0 / +0 / +0
 
@@ -73,7 +82,7 @@ block-beta
     class G60 note
 ```
 
-### 02. 20.lockStructureStable()
+### 02. 20.lockStructureStable ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +0 / +0 / +0 / +0 / +0 / +0 / +0
 
@@ -108,7 +117,7 @@ block-beta
     class G20 note
 ```
 
-### 03. 10.lockStructureStable()
+### 03. 10.lockStructureStable ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +0 / +0 / +0 / +0 / +0 / +0 / +0
 
@@ -143,7 +152,7 @@ block-beta
     class G10 note
 ```
 
-### 04. 40.lockStructureStable()
+### 04. 40.lockStructureStable ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +0 / +0 / +0 / +0 / +0 / +0 / +0
 
@@ -178,7 +187,7 @@ block-beta
     class G40 note
 ```
 
-### 05. 30.lockStructureStable()
+### 05. 30.lockStructureStable ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +0 / +0 / +0 / +0 / +0 / +0 / +0
 
@@ -213,7 +222,7 @@ block-beta
     class G30 note
 ```
 
-### 06. 45.lockStructureStable()
+### 06. 45.lockStructureStable ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +0 / +0 / +0 / +0 / +0 / +0 / +0
 
@@ -248,7 +257,7 @@ block-beta
     class G45 note
 ```
 
-### 07. 60.lockedMarkStructureOn()
+### 07. 60.lockedMarkStructureOn ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +1 / +0 / +0 / +0 / +0 / +0 / +0
 
@@ -284,7 +293,7 @@ block-beta
     class G60 note
 ```
 
-### 08. 20.lockedMarkStructureOn()
+### 08. 20.lockedMarkStructureOn ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +1 / +1 / +0 / +0 / +0 / +0 / +0
 
@@ -320,7 +329,7 @@ block-beta
     class G20 note
 ```
 
-### 09. 40.lockedMarkStructureOn()
+### 09. 40.lockedMarkStructureOn ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +1 / +1 / +0 / +1 / +0 / +0 / +0
 
@@ -358,7 +367,8 @@ block-beta
 
 ### Pointer and metadata writes between frames 09 and 10
 
-Colors and lock owners do not change during these writes. These intermediate references are not all valid tree shapes, so they are recorded explicitly rather than drawn as ordinary tree frames.
+Colors and lock owners do not change during these writes. These intermediate references are not all valid tree shapes,
+so they are recorded explicitly rather than drawn as ordinary tree frames.
 
 | Order | Write                        | Effect immediately after the write                                                                                       |
 |-------|------------------------------|--------------------------------------------------------------------------------------------------------------------------|
@@ -372,7 +382,7 @@ Colors and lock owners do not change during these writes. These intermediate ref
 | 8     | `20.height = 2`              | Recalculated from 10 and 30.                                                                                             |
 | 9     | `40.height = 3`              | Recalculated from 20 and 45; same numeric value as before.                                                               |
 
-### 10. rotateLeftLocked() returns
+### 10. rotateLeftLocked () returns
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +1 / +1 / +0 / +1 / +0 / +0 / +0
 
@@ -407,7 +417,7 @@ block-beta
     class G40 note
 ```
 
-### 11. 40.lockedMarkStructureOff()
+### 11. 40.lockedMarkStructureOff ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +1 / +1 / +0 / +2 / +0 / +0 / +0
 
@@ -442,7 +452,7 @@ block-beta
     class G40 note
 ```
 
-### 12. 20.lockedMarkStructureOff()
+### 12. 20.lockedMarkStructureOff ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +1 / +2 / +0 / +2 / +0 / +0 / +0
 
@@ -477,7 +487,7 @@ block-beta
     class G20 note
 ```
 
-### 13. 60.lockedMarkStructureOff()
+### 13. 60.lockedMarkStructureOff ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +2 / +2 / +0 / +2 / +0 / +0 / +0
 
@@ -511,7 +521,7 @@ block-beta
     class G60 note
 ```
 
-### 14. 45.unlockStructure()
+### 14. 45.unlockStructure ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +2 / +2 / +0 / +2 / +0 / +0 / +0
 
@@ -545,7 +555,7 @@ block-beta
     class G45 note
 ```
 
-### 15. 30.unlockStructure()
+### 15. 30.unlockStructure ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +2 / +2 / +0 / +2 / +0 / +0 / +0
 
@@ -580,7 +590,7 @@ block-beta
     class G30 note
 ```
 
-### 16. 40.unlockStructure()
+### 16. 40.unlockStructure ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +2 / +2 / +0 / +2 / +0 / +0 / +0
 
@@ -614,7 +624,7 @@ block-beta
     class G40 note
 ```
 
-### 17. 10.unlockStructure()
+### 17. 10.unlockStructure ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +2 / +2 / +0 / +2 / +0 / +0 / +0
 
@@ -649,7 +659,7 @@ block-beta
     class G10 note
 ```
 
-### 18. 20.unlockStructure()
+### 18. 20.unlockStructure ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +2 / +2 / +0 / +2 / +0 / +0 / +0
 
@@ -683,7 +693,7 @@ block-beta
     class G20 note
 ```
 
-### 19. 60.unlockStructure()
+### 19. 60.unlockStructure ()
 
 `structureVersion` deltas (60 / 20 / 10 / 40 / 30 / 45 / 47): +2 / +2 / +0 / +2 / +0 / +0 / +0
 

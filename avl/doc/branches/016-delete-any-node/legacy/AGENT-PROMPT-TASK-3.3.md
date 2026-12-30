@@ -7,6 +7,7 @@ Read `../../../../../AGENTS.md`, `CONTRIBUTING.md`, `FOLLOWUP.md`, and `DESIGN-R
 Add a deterministic regression test for an insert racing with deletion of a two-child target.
 
 Fixture requirements:
+
 - target key `T` has both children;
 - successor `S` is a deep minimum in `T.right` (not the direct right child);
 - there is at least one node above S on the successor's former left spine;

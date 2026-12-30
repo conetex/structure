@@ -27,8 +27,8 @@ Documentation folder: ``
    Do not use the global minimum among all target descendants.
 5. **Zero/one-child cases:** leaf and single-child targets are directly unlinked/transplanted;
    they do not need an extreme search.
-6. **Lock order:** acquire from the target's observed parent to the target, then target child roots
-   (left before right, matching repair), then descend the successor's left path top-down, then
+6. **Lock order:** acquire from the target's observed parent to the target, then target child roots (left before right,
+   matching repair), then descend the successor's left path top-down, then
    acquire the successor's optional right child. Do not acquire the successor neighborhood first
    and then move upward to the target.
 7. **Combined commit:** do not call the public strict-descendant deletion operation as a completed
@@ -75,8 +75,8 @@ Documentation folder: ``
 At that point, the supplied `AvlTree.java` contained the
 `replaceNodeToDeleteByExtremeDescendant(boolean, Node)` draft stub but no implementation.
 
-The existing `deleteSmallestDescendant()` / `deleteLargestDescendant()` methods removed a
-**strict descendant** and selected the global minimum / maximum among the receiver's descendants.
+The existing `deleteSmallestDescendant()` / `deleteLargestDescendant()` methods removed a **strict descendant** and
+selected the global minimum / maximum among the receiver's descendants.
 They could not be called unchanged to select the replacement of an arbitrary target. The
 two-child replacement had to be the minimum of the target's right subtree, inclusive of that
 subtree root. The direct-right-child case was therefore a first-class case: the successor could
@@ -108,9 +108,9 @@ combined transplant implementation and is covered by the deterministic successor
 
 - [x] 1.1 Draft contract tests for absent key, leaf deletion, one-child deletion, and root deletion.
 - [x] 1.2 Draft two-child tests for direct successor (including its right child) and deeper
-      successor with its own right child.
+  successor with its own right child.
 - [x] 1.3 Include identity, detached-node state, key ordering, parent/child, stored-height, and
-      AVL-balance assertions in the contract tests.
+  AVL-balance assertions in the contract tests.
 - [x] 1.4 Compile/build and execute the owner-approved focused JUnit scope: 12 tests passed.
 
 ### Phase 2 — Delete target with at most one child
@@ -125,21 +125,21 @@ combined transplant implementation and is covered by the deterministic successor
 - [x] 3.1 Successor is selected inclusively as the minimum of `target.right`.
 - [x] 3.2 Locks the target neighborhood top-down, including the successor's optional right child.
 - [x] 3.3 Added a deterministic stale-insert test for key `55` in `(50, 60)`, paused at old-spine
-      node `61` while target `50` is replaced by successor `60`. The test asserts that the first
-      comparison after resumption is against the new root `60`.
+  node `61` while target `50` is replaced by successor `60`. The test asserts that the first
+  comparison after resumption is against the new root `60`.
 - [x] 3.4 Selected the range-invalidation design: generalize/rename `downRotationGeneration` to
-      `rangeShrinkGeneration`; increment all nodes on the old left spine from `target.right` through
-      the successor's former parent, inclusive, excluding the successor.
+  `rangeShrinkGeneration`; increment all nodes on the old left spine from `target.right` through
+  the successor's former parent, inclusive, excluding the successor.
 - [x] 3.5 Refactored the private generation metadata to `rangeShrinkGeneration` and preserved
-      existing rotation invalidation behavior. Successor-spine increments are implemented by the
-      combined transplant implementation.
+  existing rotation invalidation behavior. Successor-spine increments are implemented by the
+  combined transplant implementation.
 - [x] 3.6 Shared extreme-descendant replacement operation performs the two-child transplant;
-      successor subtrees are installed first, then the successor is pasted at the target position,
-      then cut from its old parent. The entire commit is I2-marked; captured deep-spine nodes receive
-      range-shrink increments in the commit window.
+  successor subtrees are installed first, then the successor is pasted at the target position,
+  then cut from its old parent. The entire commit is I2-marked; captured deep-spine nodes receive
+  range-shrink increments in the commit window.
 - [x] 3.7 Repair starts at `P` for a deep successor and at `S` for a direct successor.
 - [x] 3.8 Sequential contract tests cover direct/deeper successor identities and optional right
-      children.
+  children.
 
 A concurrent same-key delete case in `AvlTreeDeleteAnyNodeContractTest` uses explicit latches and
 bounded joins. It is included in the 12 focused tests and passed in Task 2.3.
@@ -154,8 +154,8 @@ and the dated implementation/validation update below.
 - [x] 4.1 Same-key, ancestor/descendant, and deep successor-path delete overlaps are implemented
   and passed by the owner-approved `AvlTreePhase4ConcurrencyInterleavingTest` class.
 - [x] 4.2 Implemented and passed outside-boundary insert/delete overlap (key 100 paused at 75)
-      and RIGHT-rotation/delete overlap (target 30) in
-      `AvlTreePhase4ConcurrencyInterleavingTest`.
+  and RIGHT-rotation/delete overlap (target 30) in
+  `AvlTreePhase4ConcurrencyInterleavingTest`.
 - [x] 4.3 Implemented and passed lookup overlap for retiring target 20 and surviving deep-path
   key 65 in `AvlTreePhase4ConcurrencyInterleavingTest`.
 - [x] 4.4 `AvlTreeConcurrencyDeleteStressTest` executed by the owner: 127 tests, 0 failures, 0 errors,
@@ -164,12 +164,14 @@ and the dated implementation/validation update below.
 ### Phase 5 — Documentation and handoff
 
 - [x] 5.1 Updated tree structure, locking protocol, repair convergence, and optimistic traversal
-      architecture documentation to include arbitrary-key deletion and its current validation limits.
+  architecture documentation to include arbitrary-key deletion and its current validation limits.
 - [x] 5.2 Added a dated 016 annotation to KI005; historical content and the 015 annotation were preserved.
 - [x] 5.3 Added accepted ADR-005 for the inclusive successor transplant, staged I2 commit,
-      range-shrink invalidation, and shared repair handoff; indexed it in the ADR catalog.
-- [x] 5.4 Created `HANDOFF.md` with delivered scope, reported build/focused-test evidence, explicit validation limits, and merge-readiness caveats.
-- [x] 5.5 Final local diff/merge-readiness audit completed on 2026-12-06. The branch is suitable for owner merge review, but merge tagging is not recommended until the explicitly open concurrency scopes receive separate approval/evidence.
+  range-shrink invalidation, and shared repair handoff; indexed it in the ADR catalog.
+- [x] 5.4 Created `HANDOFF.md` with delivered scope, reported build/focused-test evidence, explicit validation limits,
+  and merge-readiness caveats.
+- [x] 5.5 Final local diff/merge-readiness audit completed on 2026-12-06. The branch is suitable for owner merge review,
+  but merge tagging is not recommended until the explicitly open concurrency scopes receive separate approval/evidence.
 
 ## Latest execution notes — Phase 4.1–4.3 deterministic test execution
 
@@ -183,7 +185,6 @@ and the dated implementation/validation update below.
 - No production source changed. `mvn -DskipTests package` and `git diff --check` passed.
 - Task 4.4 was subsequently executed as part of the owner-reported `AvlTreeConcurrencyDeleteStressTest`
   run (127 tests, all passing); see the current validation update below.
-
 
 
 - Added `AvlTreePhase4ConcurrencyInterleavingTest` with explicit latches, bounded joins, worker
@@ -258,8 +259,8 @@ and the dated implementation/validation update below.
 - Compared the current branch tree with `main` through the GitHub Git Trees API. The branch
   contains no deleted paths relative to `main`; the full changed-file inventory still requires a
   local `git diff` audit before merge.
-- The branch-vs-main inventory includes starter/backup/archive artifacts
-  (`../../../../readme.md`, `module-info.java`). Their intended merge disposition has not been
+- The branch-vs-main inventory includes starter/backup/archive artifacts (`../../../../readme.md`, `module-info.java`).
+  Their intended merge disposition has not been
   confirmed.
 - Existing historical ADR/HANDOFF references in the 015 documents show mechanical ADR-004 link
   updates; KI005 retains its historical content and now has a delimited 016 annotation. A complete
@@ -291,26 +292,45 @@ The owner reports `mvn -Dtest=AvlTreeConcurrencyDeleteTest test` passed: **127 t
 Maven test suite was not run. The build/test result is owner-reported; it was not independently
 executed in this documentation update. KI005 remains open; this result does not itself establish
 all possible schedules or authorize merge/tagging.
+
 ## Current checkpoint: KI010 implementation validation (2026-12-11)
 
-The earlier design/phase entries above record their historical state; this checkpoint supersedes outdated assertions that all intermediate extraction-spine nodes stay I2-marked throughout transplantation. On `feature/016-delete-any-node`, the refined original Idea 4 is implemented: acquire `lockStructureStable()` top-down along the full straight successor/predecessor extraction path, leave intermediate spine nodes unmarked during acquisition, perform transplantation with the critical target/parent/extreme/former-extreme-parent marks retained, then sequentially mark/increment RSG/unmark intermediate nodes before releasing critical markings and stable ownership. No new root-wide gate or change to optimistic search or shared repair was introduced.
+The earlier design/phase entries above record their historical state; this checkpoint supersedes outdated assertions
+that all intermediate extraction-spine nodes stay I2-marked throughout transplantation. On
+`feature/016-delete-any-node`, the refined original Idea 4 is implemented: acquire `lockStructureStable()` top-down
+along the full straight successor/predecessor extraction path, leave intermediate spine nodes unmarked during
+acquisition, perform transplantation with the critical target/parent/extreme/former-extreme-parent marks retained, then
+sequentially mark/increment RSG/unmark intermediate nodes before releasing critical markings and stable ownership. No
+new root-wide gate or change to optimistic search or shared repair was introduced.
 
 ### Reported validation
 
-- Baseline before correction: successor false-negative, predecessor false-negative and duplicate-insert-with-inward-child tests each failed as intended.
-- Corrected protocol: all three KI010 regressions passed, with one reachable original node for successor key 60 and its value updated.
+- Baseline before correction: successor false-negative, predecessor false-negative and
+  duplicate-insert-with-inward-child tests each failed as intended.
+- Corrected protocol: all three KI010 regressions passed, with one reachable original node for successor key 60 and its
+  value updated.
 - Existing concurrency coverage: 26 insertion/rotation and one delete/delete repair tests passed.
-- New deterministic tests: rotation before extraction and overlapping deep deletions passed. An instrumented stable-lock-contention test also passed while temporary global hooks were installed.
-- Temporary hooks were removed by reversing their introduction patch, together with the dependent contention test. The subsequent focused six-test run (three KI010 regressions, rotation-before-extraction, overlapping deep deletions, mixed-operation stress) passed: 6 run, 0 failures/errors/skips.
-- The bounded mixed insert/delete/lookup stress test passed in reported runs. No full Maven suite or general liveness proof is claimed.
+- New deterministic tests: rotation before extraction and overlapping deep deletions passed. An instrumented
+  stable-lock-contention test also passed while temporary global hooks were installed.
+- Temporary hooks were removed by reversing their introduction patch, together with the dependent contention test. The
+  subsequent focused six-test run (three KI010 regressions, rotation-before-extraction, overlapping deep deletions,
+  mixed-operation stress) passed: 6 run, 0 failures/errors/skips.
+- The bounded mixed insert/delete/lookup stress test passed in reported runs. No full Maven suite or general liveness
+  proof is claimed.
 
 ### Remaining work before merge
 
-1. Audit the actual branch diff, final documentation paths, test additions and removal of temporary production hooks; check `git diff --check`.
-2. Reconcile architecture, locking and optimistic-traversal documentation with **delayed sequential** spine invalidation, preserving historical logbook entries and ADR-005/KI005 annotations.
-3. Keep `HANDOFF.md` and its dated supplemental `HANDOFF-KI010-validation-2026-12-11.md` consistent with observed evidence and limitations.
-4. Decide the approved final test scope and verify owner-controlled merge number/tag. Do not claim a full-suite pass unless run.
-5. Track the unconfirmed lost-update-on-detached-node hypothesis in `../../KIs/KI011-concurrent-update-after-delete-may-be-lost.md`; it is not an established KI010 regression.
-6. Document that fatal errors during a partially completed pointer commit are not rolled back; the nested marking cleanup does not provide transactional rollback.
+1. Audit the actual branch diff, final documentation paths, test additions and removal of temporary production hooks;
+   check `git diff --check`.
+2. Reconcile architecture, locking and optimistic-traversal documentation with **delayed sequential** spine
+   invalidation, preserving historical logbook entries and ADR-005/KI005 annotations.
+3. Keep `HANDOFF.md` and its dated supplemental `HANDOFF-KI010-validation-2026-12-11.md` consistent with observed
+   evidence and limitations.
+4. Decide the approved final test scope and verify owner-controlled merge number/tag. Do not claim a full-suite pass
+   unless run.
+5. Track the unconfirmed lost-update-on-detached-node hypothesis in
+   `../../KIs/KI011-concurrent-update-after-delete-may-be-lost.md`; it is not an established KI010 regression.
+6. Document that fatal errors during a partially completed pointer commit are not rolled back; the nested marking
+   cleanup does not provide transactional rollback.
 
 Do not rename `FOLLOWUP.md` to `DONE.md` while these follow-up obligations remain open.

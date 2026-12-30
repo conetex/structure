@@ -13,7 +13,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Two delete repairs rotate in sibling subtrees and converge at a common ancestor. */
+/**
+ * Two delete repairs rotate in sibling subtrees and converge at a common ancestor.
+ */
 class AvlTreeCompetingDeleteRotationRepairTest {
     private static final long TIMEOUT_SECONDS = 10;
 
@@ -45,7 +47,9 @@ class AvlTreeCompetingDeleteRotationRepairTest {
         }
     }
 
-    /** Restore reciprocal parent links for the manually assembled fixture. */
+    /**
+     * Restore reciprocal parent links for the manually assembled fixture.
+     */
     private static void linkParents(AvlTree.Node<Integer, String> parent,
                                     AvlTree.Node<Integer, String> node) {
         if (node == null) return;
@@ -108,12 +112,18 @@ class AvlTreeCompetingDeleteRotationRepairTest {
         AtomicReference<AvlTree.Node<Integer, String>> removed90 = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread first = new Thread(() -> {
-            try { removed30.set(map.delete(30)); }
-            catch (Throwable t) { failure.compareAndSet(null, t); }
+            try {
+                removed30.set(map.delete(30));
+            } catch (Throwable t) {
+                failure.compareAndSet(null, t);
+            }
         }, "delete-30");
         Thread second = new Thread(() -> {
-            try { removed90.set(map.delete(90)); }
-            catch (Throwable t) { failure.compareAndSet(null, t); }
+            try {
+                removed90.set(map.delete(90));
+            } catch (Throwable t) {
+                failure.compareAndSet(null, t);
+            }
         }, "delete-90");
         try {
             first.start();

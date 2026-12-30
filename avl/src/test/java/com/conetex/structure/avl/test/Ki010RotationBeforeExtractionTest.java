@@ -13,8 +13,10 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** A rotation changes the successor spine after deletion's optimistic comparison,
- * but before delete acquires the structural locks for extraction. */
+/**
+ * A rotation changes the successor spine after deletion's optimistic comparison,
+ * but before delete acquires the structural locks for extraction.
+ */
 class Ki010RotationBeforeExtractionTest {
     private static final long TIMEOUT_SECONDS = 10;
 
@@ -25,30 +27,30 @@ class Ki010RotationBeforeExtractionTest {
     }
 
     private record Key(int value, Gate gate) implements Comparable<Key> {
-            Key(int value) {
-                this(value, null);
-            }
+        Key(int value) {
+            this(value, null);
+        }
 
         @Override
         public int compareTo(Key other) {
-                if (gate != null && other.value == 50 && gate.once.compareAndSet(false, true)) {
-                    gate.reached.countDown();
-                    try {
-                        if (!gate.release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
-                            throw new AssertionError("comparison pause timed out");
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new AssertionError(e);
-                    }
+            if (gate != null && other.value == 50 && gate.once.compareAndSet(false, true)) {
+                gate.reached.countDown();
+                try {
+                    if (!gate.release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                        throw new AssertionError("comparison pause timed out");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(e);
                 }
-                return Integer.compare(value, other.value);
             }
+            return Integer.compare(value, other.value);
+        }
 
         @Override
         public String toString() {
             return Integer.toString(value);
         }
-        }
+    }
 
     private static InstrumentedAvlTreeSupport.TestNode<Key, String> balanced(int low, int high) {
         if (low > high) return null;
@@ -90,13 +92,17 @@ class Ki010RotationBeforeExtractionTest {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         AtomicInteger spineRotations = new AtomicInteger();
         InstrumentedAvlTreeSupport.setRotationCompletedTestHook((type, id, outer, current,
-                heavy, inner, newRoot, down) -> {
+                                                                 heavy, inner, newRoot, down) -> {
             if (current != null && current.key != null &&
-                    ((Key) current.key).value >= 60 && ((Key) current.key).value <= 90) spineRotations.incrementAndGet();
+                    ((Key) current.key).value >= 60 && ((Key) current.key).value <= 90)
+                spineRotations.incrementAndGet();
         });
         Thread deleting = new Thread(() -> {
-            try { deleted.set(map.delete(new Key(50, gate))); }
-            catch (Throwable t) { failure.set(t); }
+            try {
+                deleted.set(map.delete(new Key(50, gate)));
+            } catch (Throwable t) {
+                failure.set(t);
+            }
         }, "ki010-delete-50");
         try {
             deleting.start();

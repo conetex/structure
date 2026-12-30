@@ -1,6 +1,8 @@
 package com.conetex.structure.avl;
 
-import java.util.*;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * Correct boxed ASCII visualization for AVL tree.
@@ -22,14 +24,14 @@ public class AvlTreePrinter {
      * Underscore lines (_) indicate the amplitude of each node.
      * Shows complete AVL subtrees up to maxDepth, with deeper nodes shown as "...".
      */
-    public static <K extends Comparable<K>, V> String printNodes(AvlTree.AbstractNode<K, V> root, int maxDepth, String leafRepresentation , String hiddenSubTreeRepresentation, KeyStringProvider<K, V> keyStringProvider) {
+    public static <K extends Comparable<K>, V> String printNodes(AvlTree.AbstractNode<K, V> root, int maxDepth, String leafRepresentation, String hiddenSubTreeRepresentation, KeyStringProvider<K, V> keyStringProvider) {
         if (root == null) {
             return "";
         }
 
         NodeLayout leaf = new NodeLayout(leafRepresentation);
         NodeLayout invisibleSubtree = new NodeLayout(hiddenSubTreeRepresentation);
-        NodeLayout layout = layoutNode((AvlTree.Node<K, V>)root, 1, maxDepth, leaf, invisibleSubtree, keyStringProvider);
+        NodeLayout layout = layoutNode((AvlTree.Node<K, V>) root, 1, maxDepth, leaf, invisibleSubtree, keyStringProvider);
         return layout.toString();
     }
 
@@ -76,11 +78,11 @@ public class AvlTreePrinter {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i <= maxLineIdx; i++) {
                 String line = getLine(i);
-                String trimmed = line.replaceAll(" +$", "");  // remove trailing spaces
+                String trimmed = line.replaceAll(" +\\z", "");  // remove trailing spaces
                 sb.append(trimmed).append("\n");
             }
             String result = sb.toString();
-            return result.replaceAll("\n+$", "");  // remove trailing newlines
+            return result.replaceAll("\\n+\\z", "");  // remove trailing newlines
         }
     }
 
@@ -97,14 +99,8 @@ public class AvlTreePrinter {
         if (node == null) {
             return leaf;
         }
-        //int nodeHeight = node.height();
-        //int depth = rootHeight - nodeHeight;
-
         // If we're at max depth, show placeholder
         if (currentDepth >= maxDepth) {
-            NodeLayout layout = new NodeLayout(3, 0, 3);
-            layout.setLine(0, "...");  // Use relative index 0, not absolute
-            //return layout;
             return invisibleSubTree;
         }
 
@@ -119,30 +115,24 @@ public class AvlTreePrinter {
         NodeLayout leftLayout;
         NodeLayout rightLayout;
 
-        //if (leftChild != null) {
-        leftLayout = layoutNode((AvlTree.Node<K, V>)leftChild, currentDepth + 1, maxDepth,
+        leftLayout = layoutNode((AvlTree.Node<K, V>) leftChild, currentDepth + 1, maxDepth,
                 leaf,
                 invisibleSubTree,
                 keyStringProvider);
-        //}
-        //if (rightChild != null) {
-        rightLayout = layoutNode((AvlTree.Node<K, V>)rightChild, currentDepth + 1, maxDepth,
+        rightLayout = layoutNode((AvlTree.Node<K, V>) rightChild, currentDepth + 1, maxDepth,
                 leaf,
                 invisibleSubTree,
                 keyStringProvider);
-        //}
 
         String keyStr = keyStringProvider.format(node);
         int keyLen = keyStr.length();
 
         // Width calculation: only existing children contribute to width
-        int leftWidth, rightWidth;
-        leftWidth = leftLayout.width;//(leftLayout != null) ? leftLayout.width : 0;
-        rightWidth = rightLayout.width;//(rightLayout != null) ? rightLayout.width : 0;
+        int leftWidth = leftLayout.width;
+        int rightWidth = rightLayout.width;
         int totalWidth = leftWidth + keyLen + rightWidth;
-        int keyCol = leftWidth;
 
-        NodeLayout layout = new NodeLayout(totalWidth, keyCol, keyLen);
+        NodeLayout layout = new NodeLayout(totalWidth, leftWidth, keyLen);
 
         // Build key line with REAL widths (not virtual)
         String keyLine = "_".repeat(Math.max(0, leftWidth)) +
@@ -155,8 +145,9 @@ public class AvlTreePrinter {
         StringBuilder connBuilder = new StringBuilder();
 
         // Draw "/" for left child - positioned over the left child's key
-        int leftWith1a = leftLayout.keyCol + leftLayout.keyLen - 1;//leftLayout != null ? leftLayout.keyCol + leftLayout.keyLen - 1 : 0; // TODO test leftLayout == null
-        int leftWith2a = leftLayout.keyCol + leftLayout.keyLen;//leftLayout != null ? leftLayout.keyCol + leftLayout.keyLen : 0;
+        // TODO test leftLayout == null
+        int leftWith1a = leftLayout.keyCol + leftLayout.keyLen - 1;
+        int leftWith2a = leftLayout.keyCol + leftLayout.keyLen;
         int slashPos = getBackslashPos(leftLayout, 0, leftWith1a, leftWith2a);
         while (connBuilder.length() < slashPos) {
             connBuilder.append(" ");
@@ -164,8 +155,9 @@ public class AvlTreePrinter {
         connBuilder.append("/");
 
         // Draw "\" for right child - positioned over the right child's key
-        int leftWith1b = leftWidth + keyLen + rightLayout.keyCol;//rightLayout != null ? leftWidth + keyLen + rightLayout.keyCol : leftWidth + keyLen; // TODO rightLayout == null
-        int leftWith2b = leftWidth + keyLen + rightLayout.keyCol - 1;//rightLayout != null ? leftWidth + keyLen + rightLayout.keyCol - 1 : leftWidth + keyLen - 1;
+        // TODO rightLayout == null
+        int leftWith1b = leftWidth + keyLen + rightLayout.keyCol;
+        int leftWith2b = leftWidth + keyLen + rightLayout.keyCol - 1;
         int backslashPos = getBackslashPos(rightLayout, leftWidth + keyLen, leftWith1b, leftWith2b);
         while (connBuilder.length() < backslashPos) {
             connBuilder.append(" ");
@@ -243,7 +235,7 @@ public class AvlTreePrinter {
 
                 // Extend parent line to accommodate child line
                 StringBuilder parentLineBuilder1 = Optional.ofNullable(parent.getLine(mergeLineIdx)).map(StringBuilder::new).orElse(null);
-                if(parentLineBuilder1 == null){
+                if (parentLineBuilder1 == null) {
                     parentLineBuilder1 = new StringBuilder();
                 }
                 while (parentLineBuilder1.length() < startCol + childLine.length()) {

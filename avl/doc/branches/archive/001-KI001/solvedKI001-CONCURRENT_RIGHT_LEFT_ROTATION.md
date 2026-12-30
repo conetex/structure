@@ -2,15 +2,23 @@
 
 ## Purpose
 
-This document describes a deterministically reproduced correctness defect in the concurrent AVL repair implementation in `AvlTree2mfr2.java`. It is intended as a handoff for another agent or developer who will implement and validate the production fix.
+This document describes a deterministically reproduced correctness defect in the concurrent AVL repair implementation in
+`AvlTree2mfr2.java`. It is intended as a handoff for another agent or developer who will implement and validate the
+production fix.
 
-The repository is `com-conetex-datastructures`. The relevant branch at the time of investigation was `noReadLocksDrefactor-Correctness-repair-diagnostics`.
+The repository is `com-conetex-datastructures`. The relevant branch at the time of investigation was
+`noReadLocksDrefactor-Correctness-repair-diagnostics`.
 
 ## Executive summary
 
-A concurrent repair can temporarily leave an inner grandchild unbalanced because the repair direction suppresses the required rotation on its first attempt. Before that repair performs its normal unrestricted retry, another repair can use the still-unbalanced node as the inner grandchild of a Right-Left double rotation.
+A concurrent repair can temporarily leave an inner grandchild unbalanced because the repair direction suppresses the
+required rotation on its first attempt. Before that repair performs its normal unrestricted retry, another repair can
+use the still-unbalanced node as the inner grandchild of a Right-Left double rotation.
 
-The double rotation recalculates stored heights correctly, but it can leave the node rotated downward with AVL balance `-2`. Neither active repair subsequently takes responsibility for that rotated-down node. The final tree therefore contains a node whose stored height equals its actual height, but whose child-height difference violates the AVL invariant.
+The double rotation recalculates stored heights correctly, but it can leave the node rotated downward with AVL balance
+`-2`. Neither active repair subsequently takes responsibility for that rotated-down node. The final tree therefore
+contains a node whose stored height equals its actual height, but whose child-height difference violates the AVL
+invariant.
 
 The defect has been reproduced deterministically by:
 
@@ -25,7 +33,8 @@ src/test/java/org/conetex/runtime/instrument/collection/test/
 AvlTreeConcurrentInsertRotationInterleavingTest.java
 ```
 
-The regression test should remain disabled while the known issue is unfixed, so the standard Maven build remains green. When implementing the fix, remove `@Disabled` and make this test pass without weakening its final AVL assertions.
+The regression test should remain disabled while the known issue is unfixed, so the standard Maven build remains green.
+When implementing the fix, remove `@Disabled` and make this test pass without weakening its final AVL assertions.
 
 ## Observable failure
 
@@ -55,7 +64,8 @@ balance     = -2
 storedHeight == actualHeight == 4
 ```
 
-After both concurrent repairs finish, node `60` is still unbalanced. The regression test fails at the final invariant check with a message equivalent to:
+After both concurrent repairs finish, node `60` is still unbalanced. The regression test fails at the final invariant
+check with a message equivalent to:
 
 ```text
 AVL balance error at key 60: left height = 1, right height = 3
@@ -106,7 +116,8 @@ incomingRepairDirection=+1
 reason=DIRECTION_SUPPRESSED_OR_RELATION_CHANGED
 ```
 
-This first non-rotation can be legitimate in isolation: the direction restriction may suppress the rotation and the repair loop normally schedules an unrestricted retry at the same node.
+This first non-rotation can be legitimate in isolation: the direction restriction may suppress the rotation and the
+repair loop normally schedules an unrestricted retry at the same node.
 
 ### Foreign Right-Left rotation
 
@@ -145,7 +156,8 @@ actualRightHeight=3
 parent=41244
 ```
 
-This establishes direct causality: the Right-Left rotation itself exposes the final failed node in its invalid, height-consistent state.
+This establishes direct causality: the Right-Left rotation itself exposes the final failed node in its invalid,
+height-consistent state.
 
 ## Deterministic interleaving
 
@@ -186,7 +198,8 @@ incomingRepairDirection = +1
 balance(I)               = +2
 ```
 
-The direction restriction suppresses the required right rotation on the first attempt. The repair selects `I` for its normal unrestricted retry. A test hook pauses Repair A after this decision and before the retry begins.
+The direction restriction suppresses the required right rotation on the first attempt. The repair selects `I` for its
+normal unrestricted retry. A test hook pauses Repair A after this decision and before the retry begins.
 
 ### Repair B
 
@@ -204,11 +217,14 @@ newLocalRoot = I = 40
 rotatedDown  = H = 60
 ```
 
-Because `I` was already unbalanced, the usual double-rotation assumptions do not hold. The subtree transferred from `I.right` to `H.left` is too short relative to `H.right`, so `H` remains at balance `-2` after its height is recalculated.
+Because `I` was already unbalanced, the usual double-rotation assumptions do not hold. The subtree transferred from
+`I.right` to `H.left` is too short relative to `H.right`, so `H` remains at balance `-2` after its height is
+recalculated.
 
 ### Completion
 
-Repair A resumes. Its planned retry at `I` is no longer sufficient to repair `H`. Repair B continues toward the ancestors of the new local root. Neither repair selects the rotated-down node `H=60` as its next local repair target.
+Repair A resumes. Its planned retry at `I` is no longer sufficient to repair `H`. Repair B continues toward the
+ancestors of the new local root. Neither repair selects the rotated-down node `H=60` as its next local repair target.
 
 The final tree is height-consistent but violates the AVL balance invariant at `60`.
 
@@ -225,13 +241,17 @@ Several related scenarios were implemented as deterministic tests and remained g
 - A foreign parent rotation between the suppressed attempt and the retry.
 - A relation retry that must preserve an unbalanced replacement ancestor.
 
-These tests established that the defect is narrower: it requires a double rotation that consumes an inner grandchild which is already temporarily unbalanced, and the resulting rotated-down node is not adopted by either repair continuation.
+These tests established that the defect is narrower: it requires a double rotation that consumes an inner grandchild
+which is already temporarily unbalanced, and the resulting rotated-down node is not adopted by either repair
+continuation.
 
 ## Likely root cause
 
-The Right-Left rotation implementation recalculates the heights of its directly modified nodes, but its continuation logic assumes that the double rotation leaves the local subtree AVL-valid.
+The Right-Left rotation implementation recalculates the heights of its directly modified nodes, but its continuation
+logic assumes that the double rotation leaves the local subtree AVL-valid.
 
-That assumption is valid only if the input nodes satisfy the usual AVL preconditions. Under concurrent repair, the inner grandchild can temporarily have balance `+2` because its first rotation attempt was direction-suppressed.
+That assumption is valid only if the input nodes satisfy the usual AVL preconditions. Under concurrent repair, the inner
+grandchild can temporarily have balance `+2` because its first rotation attempt was direction-suppressed.
 
 After the double rotation:
 
@@ -240,7 +260,9 @@ newLocalRoot = innerGrandchild
 rotatedDown  = former heavy child
 ```
 
-The `rotatedDown` node can remain unbalanced even though its stored height is correct. The normal repair continuation proceeds from the new local root toward its ancestors, not into the rotated-down child. The other repair's stale/unrestricted retry is invalidated by the structural change and also does not adopt the rotated-down node.
+The `rotatedDown` node can remain unbalanced even though its stored height is correct. The normal repair continuation
+proceeds from the new local root toward its ancestors, not into the rotated-down child. The other repair's
+stale/unrestricted retry is invalidated by the structural change and also does not adopt the rotated-down node.
 
 ## Fix requirements
 
@@ -259,7 +281,8 @@ A correct fix must satisfy all of the following:
 
 The most focused approach is to make double-rotation continuation aware of residual local imbalance.
 
-After a Right-Left or Left-Right rotation, inspect all nodes whose child relationships changed, especially the node rotated downward. For the reproduced Right-Left case:
+After a Right-Left or Left-Right rotation, inspect all nodes whose child relationships changed, especially the node
+rotated downward. For the reproduced Right-Left case:
 
 ```text
 newLocalRoot = I
@@ -279,31 +302,38 @@ Possible implementation strategies include:
 - Return a richer rotation result containing both `newLocalRoot` and an optional `residualRepairNode`.
 - Store the residual node as the next repair target while retaining a later continuation to the ancestor.
 - Perform an immediate bounded local follow-up repair while the required locks can be acquired safely.
-- Add a local repair queue/stack for directly affected rotation nodes, with ancestor continuation resumed only after the local queue is empty.
+- Add a local repair queue/stack for directly affected rotation nodes, with ancestor continuation resumed only after the
+  local queue is empty.
 
-Do not simply launch an unrelated new repair or recursively repair the entire subtree without analyzing lock ownership. The solution must respect the existing write-lock protocol and repair-loop semantics.
+Do not simply launch an unrelated new repair or recursively repair the entire subtree without analyzing lock ownership.
+The solution must respect the existing write-lock protocol and repair-loop semantics.
 
 ## Risks and failure modes for the fix
 
 ### Lock ordering
 
-Immediately repairing the rotated-down node may require locks different from those held by the double rotation. Reusing stale locks or acquiring them in a different order can deadlock.
+Immediately repairing the rotated-down node may require locks different from those held by the double rotation. Reusing
+stale locks or acquiring them in a different order can deadlock.
 
 ### Parent relation changes
 
-By the time a follow-up begins, the rotated-down node may already have moved. The same parent-relation validation used by the normal repair loop should be applied.
+By the time a follow-up begins, the rotated-down node may already have moved. The same parent-relation validation used
+by the normal repair loop should be applied.
 
 ### Double processing
 
-Another concurrent repair may already own a path through the rotated-down node. Extra repair work should be idempotent and must not rely on exclusive logical ownership beyond the actual locks.
+Another concurrent repair may already own a path through the rotated-down node. Extra repair work should be idempotent
+and must not rely on exclusive logical ownership beyond the actual locks.
 
 ### Ancestor propagation
 
-Repairing the rotated-down node can change the height of the new local root. Ancestor propagation must use the post-follow-up height, not the height immediately after the original double rotation.
+Repairing the rotated-down node can change the height of the new local root. Ancestor propagation must use the
+post-follow-up height, not the height immediately after the original double rotation.
 
 ### Symmetry
 
-The mirrored Left-Right case should be reviewed even though the production and deterministic reproductions currently demonstrate the Right-Left case.
+The mirrored Left-Right case should be reviewed even though the production and deterministic reproductions currently
+demonstrate the Right-Left case.
 
 ## Regression test instructions
 
@@ -354,7 +384,8 @@ mvn `
 The fix is complete when:
 
 - The regression test passes without `@Disabled`.
-- The `RotationCompletedTestHook` still observes the same controlled Right-Left interleaving, but the final tree is AVL-valid.
+- The `RotationCompletedTestHook` still observes the same controlled Right-Left interleaving, but the final tree is
+  AVL-valid.
 - No node remains with `abs(leftHeight - rightHeight) >= 2`.
 - Stored heights match recursively calculated heights.
 - Parent links remain consistent.

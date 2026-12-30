@@ -7,9 +7,9 @@ For that to work, for example, the test hooks would have to be called only at th
 The subclass could then do something like this:
 
 @Override
-method(){
-  testHook.notify();
-  super.method();
+method (){
+testHook.notify ();
+super.method ();
 }
 
 What do you think?
