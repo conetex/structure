@@ -94,7 +94,8 @@ the question open.
 | `HANDOFF*`, `KI*`, `ADR*`; log entries | Repository documentation classes with historical constraints described in `CONTRIBUTING.md`. | Follow those rules when annotating history. Do not retroactively rewrite entries to match new vocabulary. |
 
 1. Record the exact identifier or prose usage and its source before proposing a rename.
-2. Separate implementation behavior, documented intent, illustrative assumptions, and observed test evidence. If they disagree, record the discrepancy.
+2. Separate implementation behavior, documented intent, illustrative assumptions, and observed test evidence. If they
+   disagree, record the discrepancy.
 3. Keep unresolved terms in Notes / TODOs. Do not silently invent synonyms or infer stronger guarantees.
 4. Review proposed canonical names and semantic changes before updating code, docs, tests, or diagrams.
 

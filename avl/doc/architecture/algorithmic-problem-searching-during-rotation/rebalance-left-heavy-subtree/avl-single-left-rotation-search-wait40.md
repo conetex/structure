@@ -1,12 +1,21 @@
 # Single left rotation: search experiment variant 2
 
-**All three searches succeed.** Unlike in the [first experiment](avl-single-left-rotation-search-wait20.md), `S30` and `S45` have already passed `20` and wait at `40`, whose subtree contains both targets after the rotation. `S10` has already found `10`.
+**All three searches succeed.** Unlike in the [first experiment](avl-single-left-rotation-search-wait20.md), `S30` and
+`S45` have already passed `20` and wait at `40`, whose subtree contains both targets after the rotation. `S10` has
+already found `10`.
 
-`C` follows the [single-left-rotation baseline](avl-single-left-rotation.md) unchanged. The search rules remain those of the thought experiment: wait only at a red node, then resume at the same node and use its current child links. There is no restart, parent-edge validation, or recovery. This is not a trace of the actual `optimisticSearch()` implementation. `✓` denotes success, `✗` failure.
+`C` follows the [single-left-rotation baseline](avl-single-left-rotation.md) unchanged. The search rules remain those of
+the thought experiment: wait only at a red node, then resume at the same node and use its current child links. There is
+no restart, parent-edge validation, or recovery. This is not a trace of the actual `optimisticSearch()` implementation.
+`✓` denotes success, `✗` failure.
 
 ## Frame 09: S30 and S45 wait at 40
 
-`S10` is already successful at `10`. `S30` and `S45` passed `20` before [baseline frame 08](avl-single-left-rotation.md#08-20lockedmarkstructureon) marked it. This snapshot starts just after `40.lockedMarkStructureOn()` in [baseline frame 09](avl-single-left-rotation.md#09-40lockedmarkstructureon), before the first pointer write. They remain at `40` through [baseline frame 10](avl-single-left-rotation.md#10-rotateleftlocked-returns).
+`S10` is already successful at `10`. `S30` and `S45` passed `20`
+before [baseline frame 08](avl-single-left-rotation.md#08-20lockedmarkstructureon) marked it. This snapshot starts just
+after `40.lockedMarkStructureOn()` in [baseline frame 09](avl-single-left-rotation.md#09-40lockedmarkstructureon),
+before the first pointer write. They remain at `40`
+through [baseline frame 10](avl-single-left-rotation.md#10-rotateleftlocked-returns).
 
 ```mermaid
 block-beta
@@ -40,7 +49,10 @@ block-beta
 
 ## Frame 11a: S45 finishes, S30 waits again
 
-This is an experiment-only frame between [baseline frame 11](avl-single-left-rotation.md#11-40lockedmarkstructureoff) and [baseline frame 12](avl-single-left-rotation.md#12-20lockedmarkstructureoff). After `40.lockedMarkStructureOff()`, `40` is blue and both searches can resume. `S45` follows `40.right` to `45` and succeeds. `S30` follows the new `40.left` to `20`. In the schedule shown, `20` is still red, so `S30` waits there.
+This is an experiment-only frame between [baseline frame 11](avl-single-left-rotation.md#11-40lockedmarkstructureoff)
+and [baseline frame 12](avl-single-left-rotation.md#12-20lockedmarkstructureoff). After `40.lockedMarkStructureOff()`,
+`40` is blue and both searches can resume. `S45` follows `40.right` to `45` and succeeds. `S30` follows the new
+`40.left` to `20`. In the schedule shown, `20` is still red, so `S30` waits there.
 
 ```mermaid
 block-beta
@@ -76,7 +88,11 @@ block-beta
 
 ## Frame 12a: S30 finishes
 
-This is an experiment-only frame between [baseline frame 12](avl-single-left-rotation.md#12-20lockedmarkstructureoff) and [baseline frame 13](avl-single-left-rotation.md#13-60lockedmarkstructureoff). After `20.lockedMarkStructureOff()`, `S30` resumes at `20` and follows `20.right` to `30`. All searches can finish while `60` is still red. If `S30` first reaches `20` after its mark is cleared, it skips the second wait and still succeeds. The final annotation row places success notes directly below `10` and `30`.
+This is an experiment-only frame between [baseline frame 12](avl-single-left-rotation.md#12-20lockedmarkstructureoff)
+and [baseline frame 13](avl-single-left-rotation.md#13-60lockedmarkstructureoff). After `20.lockedMarkStructureOff()`,
+`S30` resumes at `20` and follows `20.right` to `30`. All searches can finish while `60` is still red. If `S30` first
+reaches `20` after its mark is cleared, it skips the second wait and still succeeds. The final annotation row places
+success notes directly below `10` and `30`.
 
 ```mermaid
 block-beta
@@ -116,4 +132,5 @@ block-beta
 | `S30`  | Wait at `40`, follow `40.left` to `20`, then `20.right` to `30` | ✓ Success; a second wait if `20` is still red on arrival |
 | `S45`  | Wait at `40`, then follow `40.right` to `45`                    | ✓ Success                                                |
 
-**What changes the result for `S45` is its position, not the waiting rule.** In the first experiment it resumed at `20`, whose subtree no longer contained `45`. Here it resumes at `40`, and the edge `40.right` to `45` is unchanged.
+**What changes the result for `S45` is its position, not the waiting rule.** In the first experiment it resumed at `20`,
+whose subtree no longer contained `45`. Here it resumes at `40`, and the edge `40.right` to `45` is unchanged.

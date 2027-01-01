@@ -202,6 +202,7 @@ prefill) showed −19 % for the variant without suppression in Topic1 S3, but on
 ### New tests
 
 <INSERT LIST, e.g.:>
+
 - `repairDescendsToInvalidInnerGrandchildInsteadOfRotatingThroughIt`
 - `repairDescendsToInvalidHeavyChildBeforeRotatingAtAncestor`
 - `repairFromLeftChildStillRotatesRightHeavyParent`
@@ -210,6 +211,7 @@ prefill) showed −19 % for the variant without suppression in Topic1 S3, but on
 ### Removed tests
 
 <INSERT LIST, e.g.:>
+
 - `foreignRotationBetweenSuppressedAttemptAndRetryReevaluatesMovedNode` —
   characterized the window between a direction-suppressed attempt and the
   unrestricted retry; that window no longer exists. Remaining content is covered
@@ -328,8 +330,8 @@ WORSE-R key=32465 before=2 after=3 right=32476 rightHeight=5 rl=4 rr=3
 ```
 
 From it: the heavy child was valid, so the heavy-child precondition had worked;
-the inner grandchild had height 4 with children 0 and 3, i.e. balance −3 with a
-*consistent* stored height. No height check could have caught it.
+the inner grandchild had height 4 with children 0 and 3, i.e. balance −3 with a *consistent* stored height. No height
+check could have caught it.
 
 When instrumenting, be careful where the measurement reads. An earlier variant
 measured after the rotation helpers had released their descendant locks in
@@ -384,24 +386,29 @@ The benchmark harness and `../../../legacy/BENCHMARK_TOPIC1.md` are versioned in
 
 # What remains unresolved?
 
-The broader direction-policy change also remains: incoming repair direction no longer restricts which heavy-side rotation can execute. The new checks improve local validation but do not independently justify that policy change
+The broader direction-policy change also remains: incoming repair direction no longer restricts which heavy-side
+rotation can execute. The new checks improve local validation but do not independently justify that policy change
 
 ## One nuance to think of: the optimization is not applied consistently yet
 
-Although the new helper-level recheck ignores a stale heavy-child height, the earlier check in rebalanceWithLockedChildren(...) still contains:
+Although the new helper-level recheck ignores a stale heavy-child height, the earlier check in
+rebalanceWithLockedChildren (...) still contains:
 
-Math.max(rl, rr) + 1 != right.height
+Math.max (rl, rr) + 1 != right.height
 
-and the symmetric condition for left. If this earlier test detects a stale stored height, it returns the heavy child before the new helper-level logic is reached.
+and the symmetric condition for left. If this earlier test detects a stale stored height, it returns the heavy child
+before the new helper-level logic is reached.
 
 Therefore:
 
 the new comment says that descending for a merely stale heavy-child height is unnecessary;
 but the caller still performs exactly that descent.
 
-This is not a correctness defect. It is conservative behaviour. It means only that one claimed optimization has not actually been implemented end to end.
+This is not a correctness defect. It is conservative behaviour. It means only that one claimed optimization has not
+actually been implemented end to end.
 
-Because you report unchanged performance, I would not broaden the PR merely to remove that redundancy. For this bug fix, the conservative caller check is safer than weakening it without a dedicated stale-height proof and test.
+Because you report unchanged performance, I would not broaden the PR merely to remove that redundancy. For this bug fix,
+the conservative caller check is safer than weakening it without a dedicated stale-height proof and test.
 
 # Code-review findings
 
@@ -413,7 +420,8 @@ Because you report unchanged performance, I would not broaden the PR merely to r
   mvn "-Dtest=AvlTreeConcurrentInsertRotationInterleavingTest" test
   ```
 
-- Confirm that the deterministic test for the locked inner-grandchild branch actually increments `lockedRecheckDescendCount`.
+- Confirm that the deterministic test for the locked inner-grandchild branch actually increments
+  `lockedRecheckDescendCount`.
 
 - Add or identify a deterministic test for the new heavy-child helper recheck. The test should prove that:
     1. the heavy child becomes invalid after the earlier assessment;
@@ -430,19 +438,23 @@ Because you report unchanged performance, I would not broaden the PR merely to r
     - `RepairContinuationSelectedTestHook`;
     - `RotationCompletedTestHook`.
 
-- Remove or resolve the top-level `TODO: remove System.err.println` before treating the implementation as production-ready. The repair path still contains diagnostic output such as:
+- Remove or resolve the top-level `TODO: remove System.err.println` before treating the implementation as
+  production-ready. The repair path still contains diagnostic output such as:
     - `WORSE-L`;
     - `WORSE-R`;
     - lock-ownership diagnostics;
     - `this can not happen` / `this can not be` branches.
 
-  Expected invariant violations should preferably throw a specific exception in test or debug mode. Production code should not silently continue after detecting a supposedly impossible structural state.
+  Expected invariant violations should preferably throw a specific exception in test or debug mode. Production code
+  should not silently continue after detecting a supposedly impossible structural state.
 
 ## Recommended cleanup
 
-- Replace the long German explanatory block in `rebalanceLeftHeavyLocked(...)` with the concise English explanation already used in the symmetric right-heavy method.
+- Replace the long German explanatory block in `rebalanceLeftHeavyLocked(...)` with the concise English explanation
+  already used in the symmetric right-heavy method.
 
-- Remove the commented-out obsolete early inner-grandchild checks after the deterministic tests confirm the new locked-check structure.
+- Remove the commented-out obsolete early inner-grandchild checks after the deterministic tests confirm the new
+  locked-check structure.
 
 - Rename `lockedRecheckDescendCount` to:
 
@@ -450,7 +462,8 @@ Because you report unchanged performance, I would not broaden the PR merely to r
   lockedInnerGrandchildRecheckDescendCount
   ```
 
-  The current counter records descent caused by the inner-grandchild recheck, but not descent caused by the newly introduced heavy-child recheck.
+  The current counter records descent caused by the inner-grandchild recheck, but not descent caused by the newly
+  introduced heavy-child recheck.
 
 - Add a separate counter or test hook for the new heavy-child branch, for example:
 
@@ -481,7 +494,8 @@ Because you report unchanged performance, I would not broaden the PR merely to r
 
   This makes the deliberate distinction between **balanced** and **stored height correct** explicit during review.
 
-- Clarify the comment around the helper-level heavy-child check. The caller still conservatively descends when the heavy child has a stale stored height, while the helper deliberately rechecks only balance. A precise comment would be:
+- Clarify the comment around the helper-level heavy-child check. The caller still conservatively descends when the heavy
+  child has a stale stored height, while the helper deliberately rechecks only balance. A precise comment would be:
 
   ```java
   /*
@@ -502,7 +516,8 @@ Merge 3a3 only when all of the following are true:
 - [ ] Static hooks and counters are reset reliably between tests.
 - [ ] The broader concurrency and rotation suites are green.
 - [ ] Repeated stress runs complete without timeout, worker exception, or invariant violation.
-- [ ] Diagnostic `System.err.println` statements are removed, converted to controlled debug logging, or replaced by explicit invariant failures where appropriate.
+- [ ] Diagnostic `System.err.println` statements are removed, converted to controlled debug logging, or replaced by
+  explicit invariant failures where appropriate.
 - [ ] Obsolete commented-out code is removed.
 - [ ] The reported unchanged performance is documented with the benchmark configuration and comparison results.
 

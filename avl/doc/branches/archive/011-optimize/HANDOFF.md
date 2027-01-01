@@ -1,15 +1,20 @@
 # Handoff: Merge `010b-tryout-optimize` into `main` (011-optimize)
 
-> Branch working documents: [`optimize.md`](optimize.md) (plan), [`optimize-docu.md`](optimize-docu.md) (analysis of the existing implementation), [`phase0-baseline.md`](phase0-baseline.md) (measurements), and [`session_handoff.md`](session_handoff.md) (implementation instructions and results). Open items: [`FOLLOWUP.md`](FOLLOWUP.md).
+> Branch working documents: [`optimize.md`](optimize.md) (plan), [`optimize-docu.md`](optimize-docu.md) (analysis of the
+> existing implementation), [`phase0-baseline.md`](phase0-baseline.md) (measurements), and [
+`session_handoff.md`](session_handoff.md) (implementation instructions and results). Open items: [
+`FOLLOWUP.md`](FOLLOWUP.md).
 
 ## 1. Merge
 
 - **Source and target:** The source is `010b-tryout-optimize`, the target is `main`, and the merge base is `1719c77`.
-  - `main` has not moved since then, and the project history is linear.
-  - Use a fast-forward merge: `git switch main` and `git merge --ff-only 010b-tryout-optimize`.
-- **Also includes `86032bb`** (branch `010-get-synchronized-again`): 17 `synchronized` blocks around descendant locks on the repair path. The benchmark is under [`../010-get-synchronized-again`](../010-get-synchronized-again/HANDOFF.md).
+    - `main` has not moved since then, and the project history is linear.
+    - Use a fast-forward merge: `git switch main` and `git merge --ff-only 010b-tryout-optimize`.
+- **Also includes `86032bb`** (branch `010-get-synchronized-again`): 17 `synchronized` blocks around descendant locks on
+  the repair path. The benchmark is under [`../010-get-synchronized-again`](../010-get-synchronized-again/HANDOFF.md).
 - **Do not merge:** `analysis/010b-phase0-metrics` (Phase 0 counter instrumentation).
-- **Unrelated index entries:** The index contains entries that must not be committed (`skills/*.zip`, status `AD`). They do not affect the merge.
+- **Unrelated index entries:** The index contains entries that must not be committed (`skills/*.zip`, status `AD`). They
+  do not affect the merge.
 
 ## 2. Changes included in the merge
 
@@ -36,31 +41,42 @@ API changes:
 ### Tests
 
 - **`AvlTreeConcurrentInsertRotationInterleavingTest`**, new tests:
-  - `secondChildPublicationWithRaisedSiblingHeightStartsRepair`
-  - `descentLeavesStaleCurrentHeightForRevisit`
-  - `repairStopsAtAbsorbingParentOfTarget`
-  - `sequentialInsertsUseAtMostOneRotationPerRepair`
-  - `valueFactoryDoesNotBlockTraversalThroughTarget`
+    - `secondChildPublicationWithRaisedSiblingHeightStartsRepair`
+    - `descentLeavesStaleCurrentHeightForRevisit`
+    - `repairStopsAtAbsorbingParentOfTarget`
+    - `sequentialInsertsUseAtMostOneRotationPerRepair`
+    - `valueFactoryDoesNotBlockTraversalThroughTarget`
 - **`InstrumentedAvlTreeSupport`:**
-  - Adds the `setConservativeRepair(boolean)` switch.
-  - `TestNode` and `TestRootSentinel` override `earlyRepairExitAllowed()` and check I2.
-  - Height behavior in `skipRepair` mode is unchanged.
-- **Conservative mode** ([KI006](../../../KIs/KI006-early-exit-repair-does-not-heal-pre-broken-trees.md)): used by three interleaving tests with deliberately broken starting trees and by `AvlTreeConcurrencyInsertWithRotationStressTest`.
+    - Adds the `setConservativeRepair(boolean)` switch.
+    - `TestNode` and `TestRootSentinel` override `earlyRepairExitAllowed()` and check I2.
+    - Height behavior in `skipRepair` mode is unchanged.
+- **Conservative mode** ([KI006](../../../KIs/KI006-early-exit-repair-does-not-heal-pre-broken-trees.md)): used by three
+  interleaving tests with deliberately broken starting trees and by `AvlTreeConcurrencyInsertWithRotationStressTest`.
 
 ### Documentation
 
-- **`../../../architecture`:** `architecture.md`, `locking-at-insert-path.md`, `locking-protocol.md`, `optimistic-traversal.md`, `repair-convergence.md`, `value-semantics.md`, and `locking-interleaving.puml` now describe I2, I4, the conditions tracked during a repair run, and the start at the publication target. `tree-structure.md` was already up to date.
+- **`../../../architecture`:** `architecture.md`, `locking-at-insert-path.md`, `locking-protocol.md`,
+  `optimistic-traversal.md`, `repair-convergence.md`, `value-semantics.md`, and `locking-interleaving.puml` now describe
+  I2, I4, the conditions tracked during a repair run, and the start at the publication target. `tree-structure.md` was
+  already up to date.
 - **`../../../KIs`:**
-  - [KI003](../../../KIs/solved/KI003-local-stability-is-not-repair-termination-proof.md) was resolved and moved to `solved/`.
-  - Added [KI006](../../../KIs/KI006-early-exit-repair-does-not-heal-pre-broken-trees.md) (repair does not heal already-broken trees) and [KI007](../../../KIs/KI007-value-factory-runs-under-structure-ownership.md) (ValueFactory runs under structure ownership).
-  - Added notes to KI001, KI004, and KI005.
-- **`../../../ADRs`:** Added [ADR-early-repair-termination](../../../ADRs/ADR003-early-repair-termination.md) and [ADR-structural-marking-only-for-pointer-writes](../../../ADRs/ADR002-structural-marking-only-for-pointer-writes.md).
+    - [KI003](../../../KIs/solved/KI003-local-stability-is-not-repair-termination-proof.md) was resolved and moved to
+      `solved/`.
+    - Added [KI006](../../../KIs/KI006-early-exit-repair-does-not-heal-pre-broken-trees.md) (repair does not heal
+      already-broken trees) and [KI007](../../../KIs/KI007-value-factory-runs-under-structure-ownership.md)
+      (ValueFactory runs under structure ownership).
+    - Added notes to KI001, KI004, and KI005.
+- **`../../../ADRs`:** Added [ADR-early-repair-termination](../../../ADRs/ADR003-early-repair-termination.md)
+  and [ADR-structural-marking-only-for-pointer-writes](../../../ADRs/ADR002-structural-marking-only-for-pointer-writes.md).
 - **This folder:** Working documents and six benchmark runs (`20261201-*`).
 
 ## 3. Verification
 
-- **Merge gate at the branch tip (2026-12-01):** `AvlTreeConcurrentInsertRotationInterleavingTest` and `AvlTreeConcurrencyInsertTest` passed, 52/52.
-- **Earlier runs:** `a1_concurrentMapInsertSharedQueueHighParallelFastMulti3` passed 100 times after V1, V2, V3, and on `675a9d1`. The user ran the full `mvn test` suite successfully on `675a9d1`. Only comments, exception text, and documentation changed afterward.
+- **Merge gate at the branch tip (2026-12-01):** `AvlTreeConcurrentInsertRotationInterleavingTest` and
+  `AvlTreeConcurrencyInsertTest` passed, 52/52.
+- **Earlier runs:** `a1_concurrentMapInsertSharedQueueHighParallelFastMulti3` passed 100 times after V1, V2, V3, and on
+  `675a9d1`. The user ran the full `mvn test` suite successfully on `675a9d1`. Only comments, exception text, and
+  documentation changed afterward.
 
 **Benchmarks** (paired; minimum relevant effect 5%):
 
@@ -74,13 +90,18 @@ API changes:
 | `20261201-201045` | V3 vs. V2        | +5.2% / +3.4%             | +0.4% / +0.2%             | inconclusive / equivalent                  |
 
 - `parallel-replace` and `parallel-atomic-update` remained inconclusive in the O3 run (+3.7% / +3.9%).
-- A direct end-to-end comparison of `86032bb` against the branch tip is still missing ([FOLLOWUP](FOLLOWUP.md), item 1.1).
+- A direct end-to-end comparison of `86032bb` against the branch tip is still missing ([FOLLOWUP](FOLLOWUP.md), item
+  1.1).
 
 ## 4. Was a stack introduced? No.
 
-- `rebalanceRepairWithWriteLocksImpl` manages the exit condition with four local `boolean` variables: `earlyExit`, `changed`, `ascended`, and `deferred` (`AvlTree2mfr2.java`, starting around line 403).
-- The class's only `stack` field belongs to the existing `ReverseNodeIterator` (`LinkedListEntry`) and is unrelated to repair.
-- A run's outstanding obligations are always on the cursor's ancestor path, which the `parent` references already represent. A deferred obligation switches the rest of the run to the previous behavior (ascent to the root). This is rare: 3–7 descents per 4 million inserts.
+- `rebalanceRepairWithWriteLocksImpl` manages the exit condition with four local `boolean` variables: `earlyExit`,
+  `changed`, `ascended`, and `deferred` (`AvlTree2mfr2.java`, starting around line 403).
+- The class's only `stack` field belongs to the existing `ReverseNodeIterator` (`LinkedListEntry`) and is unrelated to
+  repair.
+- A run's outstanding obligations are always on the cursor's ancestor path, which the `parent` references already
+  represent. A deferred obligation switches the rest of the run to the previous behavior (ascent to the root). This is
+  rare: 3–7 descents per 4 million inserts.
 
 ## 5. Assessment against the goals
 
@@ -94,12 +115,15 @@ API changes:
 
 **Overall assessment:**
 
-- **Resolved:** The measurable bottleneck was the length of the repair path. The change improves throughput by about 23–28% in create workloads. The correctness model is explicit and covered by tests: I2, I4, and the conditions tracked during each repair run.
-- **Deliberately deferred:** Measurements showed that the insert retry goals (1, 3, 5) were not material problems. Changes were made only where they were inexpensive. This was a decision, not an omission.
+- **Resolved:** The measurable bottleneck was the length of the repair path. The change improves throughput by about
+  23–28% in create workloads. The correctness model is explicit and covered by tests: I2, I4, and the conditions tracked
+  during each repair run.
+- **Deliberately deferred:** Measurements showed that the insert retry goals (1, 3, 5) were not material problems.
+  Changes were made only where they were inexpensive. This was a decision, not an omission.
 - **Remaining risks:**
-  - Future writers, particularly deletion, must preserve I2 and I4 (KI005).
-  - Repair does not heal already-broken trees (KI006).
-  - The ValueFactory contract is not documented (KI007).
+    - Future writers, particularly deletion, must preserve I2 and I4 (KI005).
+    - Repair does not heal already-broken trees (KI006).
+    - The ValueFactory contract is not documented (KI007).
 
 ## 6. Merge procedure
 

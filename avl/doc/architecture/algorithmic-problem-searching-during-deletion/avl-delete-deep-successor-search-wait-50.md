@@ -1,10 +1,19 @@
 # Deep-successor delete: searches waiting at 50
 
-Use the [long-spine baseline](avl-delete-deep-successor-long-spine-baseline.md) unchanged. This schedule starts just after `50.lockedMarkStructureOn()` in [frame 12](avl-delete-deep-successor-long-spine-baseline.md#frame-12). All searches already hold this node reference before the mark, without comparing the key or choosing a child at this node. One thread per original strict descendant in the shown fragment, plus the explicitly identified controls.
+Use the [long-spine baseline](avl-delete-deep-successor-long-spine-baseline.md) unchanged. This schedule starts just
+after `50.lockedMarkStructureOn()` in [frame 12](avl-delete-deep-successor-long-spine-baseline.md#frame-12). All
+searches already hold this node reference before the mark, without comparing the key or choosing a child at this node.
+One thread per original strict descendant in the shown fragment, plus the explicitly identified controls.
 
-The old target object survives in the search threads. After detachment, both children are null. `S50` is an explicit self-match control: equality alone reports found at the detached object, not at a live node. Because the calls overlap, that observation alone does not establish a linearizability violation.
+The old target object survives in the search threads. After detachment, both children are null. `S50` is an explicit
+self-match control: equality alone reports found at the detached object, not at a live node. Because the calls overlap,
+that observation alone does not establish a linearizability violation.
 
-**Search model:** an `S<key>` thread holds its current node object, waits only while that node is red, and then compares its key and follows the current child link. Blue is readable. No restart, edge or liveness validation, `removedLeft` traversal, generation check, or recovery. `⏳` means waiting, `✓` means key equality, `✗` means a null child. A terminal note stays at the last inspected node. Repair does not run in the experiment. This is not a trace of `optimisticSearch()`.
+**Search model:** an `S<key>` thread holds its current node object, waits only while that node is red, and then compares
+its key and follows the current child link. Blue is readable. No restart, edge or liveness validation, `removedLeft`
+traversal, generation check, or recovery. `⏳` means waiting, `✓` means key equality, `✗` means a null child. A terminal
+note stays at the last inspected node. Repair does not run in the experiment. This is not a trace of
+`optimisticSearch()`.
 
 ## Initial wait
 
@@ -56,7 +65,10 @@ block-beta
 
 ## After baseline frame 25
 
-After [frame 25](avl-delete-deep-successor-long-spine-baseline.md#frame-25), each search runs until it finishes or meets a red node, before `D` takes the next step. Changes: `S10` ✗ at `50`; `S20` ✗ at `50`; `S30` ✗ at `50`; `S40` ✗ at `50`; `S45` ✗ at `50`; `S50` ✓ at `50`; `S55` ✗ at `50`; `S57` ✗ at `50`; `S60` ✗ at `50`; `S62` ✗ at `50`; `S65` ✗ at `50`; `S67` ✗ at `50`; `S70` ✗ at `50`; `S75` ✗ at `50`; `S80` ✗ at `50`; `S85` ✗ at `50`; `S90` ✗ at `50`.
+After [frame 25](avl-delete-deep-successor-long-spine-baseline.md#frame-25), each search runs until it finishes or meets
+a red node, before `D` takes the next step. Changes: `S10` ✗ at `50`; `S20` ✗ at `50`; `S30` ✗ at `50`; `S40` ✗ at `50`;
+`S45` ✗ at `50`; `S50` ✓ at `50`; `S55` ✗ at `50`; `S57` ✗ at `50`; `S60` ✗ at `50`; `S62` ✗ at `50`; `S65` ✗ at `50`;
+`S67` ✗ at `50`; `S70` ✗ at `50`; `S75` ✗ at `50`; `S80` ✗ at `50`; `S85` ✗ at `50`; `S90` ✗ at `50`.
 
 ```mermaid
 block-beta
@@ -125,4 +137,6 @@ block-beta
 | `S85`  | `50 → null`         | ✗ False negative: key still live  | [frame 25](avl-delete-deep-successor-long-spine-baseline.md#frame-25) | None                      |
 | `S90`  | `50 → null`         | ✗ False negative: key still live  | [frame 25](avl-delete-deep-successor-long-spine-baseline.md#frame-25) | None                      |
 
-Other eligible schedules can change which red nodes a search actually waits at, not the result within this fixed baseline and model. The table is checked by allowing a search step or a pause at each baseline boundary. Writes inside the ledger are not exposed as traversable intermediate child links: their changed child owners are red.
+Other eligible schedules can change which red nodes a search actually waits at, not the result within this fixed
+baseline and model. The table is checked by allowing a search step or a pause at each baseline boundary. Writes inside
+the ledger are not exposed as traversable intermediate child links: their changed child owners are red.

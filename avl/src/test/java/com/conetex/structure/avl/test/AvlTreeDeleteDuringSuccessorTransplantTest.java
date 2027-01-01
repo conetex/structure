@@ -28,40 +28,40 @@ class AvlTreeDeleteDuringSuccessorTransplantTest {
     }
 
     private record Key(int value, Gate gate, int pauseAt) implements Comparable<Key> {
-            Key(int value) {
-                this(value, null, Integer.MIN_VALUE);
-            }
+        Key(int value) {
+            this(value, null, Integer.MIN_VALUE);
+        }
 
         @Override
         public int compareTo(Key other) {
-                if (gate != null && other.value == pauseAt && gate.claimed.compareAndSet(false, true)) {
-                    gate.reached.countDown();
-                    try {
-                        if (!gate.release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
-                            throw new AssertionError("delete comparison gate timed out");
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new AssertionError(e);
-                    }
+            if (gate != null && other.value == pauseAt && gate.claimed.compareAndSet(false, true)) {
+                gate.reached.countDown();
+                try {
+                    if (!gate.release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                        throw new AssertionError("delete comparison gate timed out");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(e);
                 }
-                return Integer.compare(value, other.value);
             }
+            return Integer.compare(value, other.value);
+        }
 
-            @Override
-            public boolean equals(Object other) {
-                return other instanceof Key && value == ((Key) other).value;
-            }
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Key && value == ((Key) other).value;
+        }
 
-            @Override
-            public int hashCode() {
-                return Integer.hashCode(value);
-            }
+        @Override
+        public int hashCode() {
+            return Integer.hashCode(value);
+        }
 
         @Override
         public String toString() {
             return Integer.toString(value);
         }
-        }
+    }
 
     private static InstrumentedAvlTreeSupport.TestNode<Key, String> balancedRange(int low, int high) {
         if (low > high) return null;
@@ -97,8 +97,11 @@ class AvlTreeDeleteDuringSuccessorTransplantTest {
         AtomicReference<AvlTree.Node<Key, String>> removed = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread deleting65 = new Thread(() -> {
-            try { removed.set(map.delete(new Key(65, gate, 63))); }
-            catch (Throwable t) { failure.set(t); }
+            try {
+                removed.set(map.delete(new Key(65, gate, 63)));
+            } catch (Throwable t) {
+                failure.set(t);
+            }
         }, "delete-65-stale-successor-spine");
 
         try {

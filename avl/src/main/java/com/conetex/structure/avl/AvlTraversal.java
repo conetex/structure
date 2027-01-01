@@ -1,335 +1,221 @@
 package com.conetex.structure.avl;
 
-import java.util.*;
-import java.util.function.Consumer;
+import java.util.Iterator;
+import java.util.NoSuchElementException;
 
-public class AvlTraversal {
+/**
+ * Stackless tree traversal: a Morris-free parent-pointer iterator.
+ *
+ * <p>No chain, stack or other auxiliary data structure is used. The iterator only knows
+ * <ol>
+ *   <li>the {@link Order} of the traversal,</li>
+ *   <li>the node it currently visits and</li>
+ *   <li>the node it visited before (i.e. the direction it arrived from).</li>
+ * </ol>
+ * Together with {@code left}, {@code right} and {@link AvlTree.Node#getParent()} this is enough to
+ * decide which node is the next one. The tree is not modified during traversal (unlike Morris
+ * traversal, which temporarily rewires child pointers).
+ *
+ * <p>Assumptions: the tree is quiescent while iterating, the iterator is started at the root of
+ * the tree ({@code getParent()} of the root is {@code null}, which ends the traversal) and the
+ * parent pointers are consistent.
+ */
+public final class AvlTraversal {
 
-    private static final class EntryChainItem<K extends Comparable<K>, V> {
-
-        private final AvlTree.AbstractNode<K, V> entry;
-        private EntryChainItem<K, V> next;
-
-        private EntryChainItem(AvlTree.AbstractNode<K, V> entry) {
-            this.entry = entry;
-        }
-
-        private EntryChainItem(AvlTree.AbstractNode<K, V> entry, EntryChainItem<K, V> next) {
-            this.entry = entry;
-            this.next = next;
-        }
-
+    private AvlTraversal() {
     }
 
-    static abstract class AbstractNodeIterator<K extends Comparable<K>, V> {
+    /**
+     * Kind of traversal.
+     */
+    public enum Order {
+        /** left, node, right (ascending keys). */
+        IN_ORDER,
+        /** right, node, left (descending keys). */
+        REVERSE_ORDER,
+        /** node, left, right. */
+        PRE_ORDER,
+        /** left, right, node. */
+        POST_ORDER
+    }
 
-        EntryChainItem<K, V> stack;
+    /**
+     * Core iterator. State: order, current node ({@code node}) and the node visited before it
+     * ({@code previous}). {@code next} is the already computed node to be returned by the next call.
+     */
+    static class NodeIterator<K extends Comparable<K>, V> {
 
-        AbstractNodeIterator() {
+        private final Order order;
+        private AvlTree.Node<K, V> node;
+        private AvlTree.Node<K, V> previous;
+        private AvlTree.Node<K, V> next;
+
+        NodeIterator(Order order, AvlTree.Node<K, V> root) {
+            this.order = java.util.Objects.requireNonNull(order, "order");
+            this.node = root;
+            this.previous = null; // arrive at the root "from above"
+            this.next = this.advance();
         }
 
-        /**
-         * Returns {@code true} if the reverse-order iterator has more elements to yield.
-         *
-         * <p>This method inspects the iterator's internal stack to determine whether
-         * there are remaining nodes to traverse in reverse in-order sequence.
-         *
-         * <p>Note: the result reflects the iterator's current state and may change if
-         * the underlying tree is modified concurrently. The iterator's methods are not
-         * safe for concurrent modification without external synchronization.
-         *
-         * @return {@code true} if there is at least one more element available, {@code false} otherwise
-         */
         public final boolean hasNext() {
-            return this.stack != null;
-        }
-
-    }
-
-
-    // InOrder Node iterator (yields AbstractNode<K,V>) — no imports, full qualified types
-    private static class InOrderNodeIterator<K extends Comparable<K>, V> extends AbstractNodeIterator<K,V> {
-
-        InOrderNodeIterator(AvlTree.AbstractNode<K,V> root) {
-            pushLeft(root);
-        }
-
-        private void pushLeft(AvlTree.AbstractNode<K,V> node) {
-            while (node != null) {
-                super.stack = new EntryChainItem<>(node, super.stack);
-                node = node.left();
-            }
+            return this.next != null;
         }
 
         /**
-         * Returns the next node in in-order traversal and advances the iterator.
-         *
-         * <p>If the iterator has no more elements this method returns {@code null}
-         * (the implementation does not throw {@code NoSuchElementException}).
-         *
-         * <p>The returned object implements {@link AvlTree.Entry} and provides access
-         * to the node's key and entry. The iterator's internal stack is advanced so
-         * subsequent calls continue the traversal.
-         *
-         * <p>Note: the result reflects the iterator's state at the time of the call
-         * and may become invalid if the underlying tree is modified concurrently.
-         *
-         * @return the next {@code Entry<K,V>} in ascending (in-order) order, or {@code null} if none
+         * Returns the next node and advances the iterator, or {@code null} if there is none.
          */
-        public AvlTree.Entry<K,V> nextNode() {
-            if (hasNext()) {
-                AvlTree.AbstractNode<K,V> node = super.stack.entry;
-                super.stack = super.stack.next;
-                pushLeft(node.right());
-                return node;
+        final AvlTree.Node<K, V> nextNode() {
+            AvlTree.Node<K, V> result = this.next;
+            if (result != null) {
+                this.next = this.advance();
             }
-            //throw new NoSuchElementException();
+            return result;
+        }
+
+        final AvlTree.Node<K, V> nextNodeOrThrow() {
+            AvlTree.Node<K, V> result = this.nextNode();
+            if (result == null) {
+                throw new NoSuchElementException();
+            }
+            return result;
+        }
+
+        /**
+         * Moves until a node is to be emitted and returns it; returns {@code null} at the end.
+         * After each move {@code previous} is the node just left and {@code node} the target.
+         */
+        private AvlTree.Node<K, V> advance() {
+            boolean reverse = this.order == Order.REVERSE_ORDER;
+            boolean pre = this.order == Order.PRE_ORDER;
+            boolean post = this.order == Order.POST_ORDER;
+            while (this.node != null) {
+                AvlTree.Node<K, V> current = this.node;
+                AvlTree.Node<K, V> parent = current.getParent();
+                AvlTree.Node<K, V> first = reverse ? current.right : current.left;
+                AvlTree.Node<K, V> second = reverse ? current.left : current.right;
+                AvlTree.Node<K, V> afterFirst = second != null ? second : parent;
+                boolean emit;
+                AvlTree.Node<K, V> target;
+                if (this.previous == parent) {
+                    // arrived from above
+                    if (pre) {
+                        emit = true;
+                        target = first != null ? first : afterFirst;
+                    } else if (post) {
+                        emit = first == null && second == null;
+                        target = first != null ? first : afterFirst;
+                    } else if (first != null) {
+                        emit = false;
+                        target = first;
+                    } else {
+                        emit = true;
+                        target = afterFirst;
+                    }
+                } else if (this.previous == first) {
+                    // arrived from the first child
+                    emit = post ? second == null : !pre;
+                    target = afterFirst;
+                } else {
+                    // arrived from the second child
+                    emit = post;
+                    target = parent;
+                }
+                this.previous = current;
+                this.node = target;
+                if (emit) {
+                    return current;
+                }
+            }
             return null;
         }
-
     }
 
     /**
-     * Iterator over set elements in ascending order.
-     *
-     * @param <K> element type
+     * Iterator over set elements (keys).
      */
-    public static class InOrderSetIterator<K extends Comparable<K>> extends InOrderNodeIterator<K, K> implements Iterator<K> {
+    public static class SetIterator<K extends Comparable<K>> extends NodeIterator<K, K> implements Iterator<K> {
 
-        public InOrderSetIterator(AvlTree.AbstractNode<K, K> root) {
-            super(root);
+        protected SetIterator(Order order, AvlTree.Node<K, K> root) {
+            super(order, root);
         }
 
-        /**
-         * Returns the next key in ascending order.
-         *
-         * @return the next key
-         */
         @Override
         public K next() {
-            AvlTree.Entry<K,K> node = super.nextNode();
-            return node.key();
+            return super.nextNodeOrThrow().key;
         }
     }
 
     /**
-     * Iterator over map entries in ascending key order.
-     *
-     * @param <K> key type
-     * @param <V> entry type
+     * Iterator over map entries.
      */
-    static class InOrderMapIterator<K extends Comparable<K>, V> extends InOrderNodeIterator<K, V> implements Iterator<AvlTree.Entry<K,V>> {
+    public static class MapIterator<K extends Comparable<K>, V> extends NodeIterator<K, V>
+            implements Iterator<AvlTree.Entry<K, V>> {
 
-        InOrderMapIterator(AvlTree.Node<K, V> root) {
-            super(root);
+        protected MapIterator(Order order, AvlTree.Node<K, V> root) {
+            super(order, root);
         }
 
-        /**
-         * Returns the next map entry (key/entry pair) in ascending key order.
-         *
-         * @return the next entry
-         */
         @Override
         public AvlTree.Entry<K, V> next() {
-            return super.nextNode();
+            return super.nextNodeOrThrow();
         }
     }
 
-    static class ReverseNodeIterator<K extends Comparable<K>, V> extends AbstractNodeIterator<K, V> {
-
-        ReverseNodeIterator(AvlTree.AbstractNode<K, V> root) {
-            pushRight(root);
-        }
-
-        private void pushRight(AvlTree.AbstractNode<K, V> node) {
-            while (node != null) {
-                super.stack = new EntryChainItem<>(node, super.stack);
-                node = node.right();
-            }
-        }
-
-        /**
-         * Returns the next node in reverse in-order traversal and advances the iterator.
-         *
-         * <p>If the iterator has no more elements this method returns {@code null}
-         * (the implementation does not throw {@code NoSuchElementException}).
-         *
-         * <p>The returned entry is the internal {@code AbstractNode<K,V>} representing
-         * the next element; callers can use {@code key()} and {@code entry()} on the
-         * returned node. The iterator's internal stack is advanced so subsequent calls
-         * continue the reverse traversal.
-         *
-         * <p>Note: the result reflects the iterator's state at the time of the call
-         * and may become invalid if the underlying tree is modified concurrently.
-         *
-         * @return the next {@code AbstractNode<K,V>} in descending (reverse in-order) order, or {@code null} if none
-         */
-        public AvlTree.AbstractNode<K, V> nextNode() {
-            if (!hasNext()) {
-                //throw new NoSuchElementException();
-                return null;
-            }
-            AvlTree.AbstractNode<K, V> node = super.stack.entry;
-            super.stack = super.stack.next;
-            pushRight(node.left());
-            return node;
-        }
-
-    }
-
-    /**
-     * Iterator over set elements in descending order.
-     *
-     * @param <K> element type
-     */
-    static class ReverseSetIterator<K extends Comparable<K>> extends ReverseNodeIterator<K, K> implements Iterator<K> {
-
-        ReverseSetIterator(AvlTree.AbstractNode<K, K> root) {
-            super(root);
-        }
-
-        /**
-         * Returns the next key in descending order.
-         *
-         * @return the next key
-         */
-        @Override
-        public K next() {
-            AvlTree.AbstractNode<K, K> node = super.nextNode();
-            return node.key;
+    /** Keys in ascending order. */
+    public static class InOrderSetIterator<K extends Comparable<K>> extends SetIterator<K> {
+        public InOrderSetIterator(AvlTree.Node<K, K> root) {
+            super(Order.IN_ORDER, root);
         }
     }
 
-
-
-    /**
-     * Iterator over map entries in descending key order.
-     *
-     * @param <K> key type
-     * @param <V> entry type
-     */
-    static class ReverseMapIterator<K extends Comparable<K>, V> extends ReverseNodeIterator<K, V> implements Iterator<AvlTree.Entry<K,V>> {
-
-        ReverseMapIterator(AvlTree.AbstractNode<K, V> root) {
-            super(root);
-        }
-
-        /**
-         * Returns the next map entry (key/entry pair) in descending key order.
-         *
-         * @return the next entry
-         */
-        @Override
-        public AvlTree.Entry<K, V> next() {
-            return super.nextNode();
+    /** Keys in descending order. */
+    public static class ReverseSetIterator<K extends Comparable<K>> extends SetIterator<K> {
+        public ReverseSetIterator(AvlTree.Node<K, K> root) {
+            super(Order.REVERSE_ORDER, root);
         }
     }
 
-    static final class Snapshot<K extends Comparable<K>, V> implements Iterable<AvlTree.Entry<K, V>> {
-
-        private EntryChainItem<K, V> first;
-        private EntryChainItem<K, V> last;
-        private int size;
-
-        void add(AvlTree.AbstractNode<K, V> entry) {
-            EntryChainItem<K, V> newEntry = new EntryChainItem<>(entry);
-            if (this.first == null) {
-                this.first = newEntry;
-            } else {
-                this.last.next = newEntry;
-            }
-            this.last = newEntry;
-            this.size++;
+    /** Keys in pre-order. */
+    public static class PreOrderSetIterator<K extends Comparable<K>> extends SetIterator<K> {
+        public PreOrderSetIterator(AvlTree.Node<K, K> root) {
+            super(Order.PRE_ORDER, root);
         }
-
-        private int size() {
-            return this.size;
-        }
-
-        @Override
-        public Iterator<AvlTree.Entry<K, V>> iterator() {
-            return new Iterator<>() {
-
-                private EntryChainItem<K, V> next = Snapshot.this.first;
-
-                @Override
-                public boolean hasNext() {
-                    return this.next != null;
-                }
-
-                @Override
-                public AvlTree.Entry<K, V> next() {
-                    if (this.next == null) {
-                        return null;
-                    }
-                    AvlTree.Entry<K, V> result = this.next.entry;
-                    this.next = this.next.next;
-                    return result;
-                }
-
-            };
-        }
-
     }
 
-    public static class TreeSnapshotable<K extends Comparable<K>, V> extends AvlTree.AbstractTree<K, V> {
-
-        public TreeSnapshotable() {
+    /** Keys in post-order. */
+    public static class PostOrderSetIterator<K extends Comparable<K>> extends SetIterator<K> {
+        public PostOrderSetIterator(AvlTree.Node<K, K> root) {
+            super(Order.POST_ORDER, root);
         }
+    }
 
-        protected TreeSnapshotable(AvlTree.RootSentinel<K, V> rootSentinel) {
-            super(rootSentinel);
+    /** Entries in ascending key order. */
+    public static class InOrderMapIterator<K extends Comparable<K>, V> extends MapIterator<K, V> {
+        public InOrderMapIterator(AvlTree.Node<K, V> root) {
+            super(Order.IN_ORDER, root);
         }
+    }
 
-        public int size() {
-            return this.inOrderSnapshot().size();
+    /** Entries in descending key order. */
+    public static class ReverseMapIterator<K extends Comparable<K>, V> extends MapIterator<K, V> {
+        public ReverseMapIterator(AvlTree.Node<K, V> root) {
+            super(Order.REVERSE_ORDER, root);
         }
+    }
 
-        Snapshot<K, V> reverseOrderSnapshot() {
-            Snapshot<K, V> entries = new Snapshot<>();
-            reverseOrder(super.rootSentinel.right, entries);
-            return entries;
+    /** Entries in pre-order. */
+    public static class PreOrderMapIterator<K extends Comparable<K>, V> extends MapIterator<K, V> {
+        public PreOrderMapIterator(AvlTree.Node<K, V> root) {
+            super(Order.PRE_ORDER, root);
         }
+    }
 
-        void reverseOrder(AvlTree.AbstractNode<K,V> node, Snapshot<K, V> entries) {
-            if (node == null) {
-                return;
-            }
-            reverseOrder(node.right(), entries);
-            entries.add(node);
-            reverseOrder(node.left(), entries);
+    /** Entries in post-order. */
+    public static class PostOrderMapIterator<K extends Comparable<K>, V> extends MapIterator<K, V> {
+        public PostOrderMapIterator(AvlTree.Node<K, V> root) {
+            super(Order.POST_ORDER, root);
         }
-
-        Snapshot<K, V> inOrderSnapshot() {
-            Snapshot<K, V> entries = new Snapshot<>();
-            inOrder(super.rootSentinel.right, entries);
-            return entries;
-        }
-
-        private void inOrder(AvlTree.AbstractNode<K, V> node, Snapshot<K, V> entries) {
-            if (node == null) {
-                return;
-            }
-            inOrder(node.left(), entries);
-            entries.add(node);
-            inOrder(node.right(), entries);
-        }
-
-        public static <K extends Comparable<K>, V> AvlTree.AbstractNode<K, V> inOrder(AvlTree.AbstractNode<K, V> node, K stopAtKey, Consumer<AvlTree.AbstractNode<K, V>> consumer) {
-            if (node == null) {
-                return null;
-            }
-            if (node.key.equals(stopAtKey)) {
-                consumer.accept(node);
-                return node;
-            }
-            AvlTree.AbstractNode<K, V> re = inOrder(node.left(), stopAtKey, consumer);
-            if (re != null) {
-                return re;
-            }
-            return inOrder(node.right(), stopAtKey, consumer);
-        }
-
     }
 
 }
+

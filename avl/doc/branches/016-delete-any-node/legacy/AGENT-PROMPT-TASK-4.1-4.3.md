@@ -63,6 +63,7 @@ The existing same-key delete overlap is already covered. Add deterministic tests
   where they exercise distinct locking/validation behavior.
 
 For each schedule:
+
 - State the exact initial tree and target keys.
 - Identify the intended pause points and why they force the conflict (not merely simultaneous
   thread start).
@@ -105,18 +106,20 @@ Do not conflate it with legacy recursive `Node.find()` or live iterators, which 
 branch's scope unless FOLLOWUP explicitly says otherwise.
 
 Add deterministic lookup-vs-delete schedules for:
+
 - a lookup of the target key while the target is being retired/transplanted;
 - a lookup traversing the affected successor / old-right-subtree path while a deep successor
   transplant is in progress.
 
 Define accepted outcomes from the actual lookup contract before writing assertions. At minimum:
+
 - lookup must terminate within a bounded time and must not throw due to a transient broken topology;
 - it must not return a structurally impossible node/value or follow a cycle;
 - if the contract allows either pre-delete or post-delete observation, accept only those valid
   outcomes and explain their linearization interpretation;
 - after quiescence, a fresh lookup must reflect the final tree.
-Do not over-specify linearizability if the implementation contract does not promise it; surface any
-ambiguity as a design question rather than silently inventing semantics.
+  Do not over-specify linearizability if the implementation contract does not promise it; surface any
+  ambiguity as a design question rather than silently inventing semantics.
 
 ## Test quality requirements
 
@@ -151,6 +154,7 @@ After tests and any source changes are prepared:
 
 Update Phase 4.1–4.3 checkboxes in `../FOLLOWUP.md` only for schedules actually implemented and
 owner-approved tests actually passed. Distinguish:
+
 - test implemented;
 - test compiled;
 - test executed and passed;
@@ -161,6 +165,7 @@ Do not mark all of Phase 4 complete: 4.4 remains pending separate stress approva
 rewrite its existing historical content.
 
 At completion report:
+
 - exact starting and ending branch HEADs;
 - files changed and whether production code changed;
 - each deterministic schedule and its observed result;

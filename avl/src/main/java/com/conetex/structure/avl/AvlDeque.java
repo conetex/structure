@@ -1,14 +1,7 @@
 package com.conetex.structure.avl;
 
 import java.math.BigInteger;
-import java.util.AbstractCollection;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * Thread-safe double-ended queue backed by the project's concurrent AVL map.
@@ -190,14 +183,13 @@ public final class AvlDeque<E> extends AbstractCollection<E> implements Deque<E>
 
     @Override
     public synchronized boolean add(E element) {
-        this.insertAtLast(element);
+        this.addLast(element);
         return true;
     }
 
     @Override
     public synchronized boolean offer(E element) {
-        this.insertAtLast(element);
-        return true;
+        return this.add(element);
     }
 
     @Override

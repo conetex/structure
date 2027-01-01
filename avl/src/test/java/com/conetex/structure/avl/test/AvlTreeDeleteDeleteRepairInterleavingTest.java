@@ -12,11 +12,15 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Two arbitrary-key deletions with overlapping post-unlink repair phases. */
+/**
+ * Two arbitrary-key deletions with overlapping post-unlink repair phases.
+ */
 class AvlTreeDeleteDeleteRepairInterleavingTest {
     private static final long TIMEOUT_SECONDS = 10;
 
-    /** Pause before the first repair acquires locks, never inside a rotation. */
+    /**
+     * Pause before the first repair acquires locks, never inside a rotation.
+     */
     private static final class RepairGateNode extends InstrumentedAvlTreeSupport.TestNode<Integer, String> {
         final CountDownLatch firstRepairEntered = new CountDownLatch(1);
         final CountDownLatch releaseFirstRepair = new CountDownLatch(1);
@@ -71,12 +75,18 @@ class AvlTreeDeleteDeleteRepairInterleavingTest {
         AtomicReference<Throwable> firstFailure = new AtomicReference<>();
         AtomicReference<Throwable> secondFailure = new AtomicReference<>();
         Thread first = new Thread(() -> {
-            try { removedLeft.set(map.delete(10)); }
-            catch (Throwable t) { firstFailure.set(t); }
+            try {
+                removedLeft.set(map.delete(10));
+            } catch (Throwable t) {
+                firstFailure.set(t);
+            }
         }, "delete-key-10-before-repair");
         Thread second = new Thread(() -> {
-            try { removedRight.set(map.delete(30)); }
-            catch (Throwable t) { secondFailure.set(t); }
+            try {
+                removedRight.set(map.delete(30));
+            } catch (Throwable t) {
+                secondFailure.set(t);
+            }
         }, "delete-key-30-during-first-repair");
 
         try {

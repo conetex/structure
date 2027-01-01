@@ -26,8 +26,8 @@ public Node<K, V> delete(K keyToDelete)
 
 on `AbstractTree<K,V>`, using the existing `optimisticSearch()` as the find phase.
 
-This task must leave the feature branch with a working deletion operation for targets that have
-**zero or one child**. The two-child case is deliberately deferred to Phase 3.
+This task must leave the feature branch with a working deletion operation for targets that have **zero or one child**.
+The two-child case is deliberately deferred to Phase 3.
 
 ### Required externally observable behavior in this task
 

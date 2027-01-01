@@ -7,7 +7,10 @@ import org.junit.jupiter.api.Test;
 
 class AvlTreeRepairContinuationHookTest {
     private static class ExposedNode extends InstrumentedAvlTreeSupport.TestNode<Integer, String> {
-        ExposedNode() { super(null, null, 1, "v", null, 1); }
+        ExposedNode() {
+            super(null, null, 1, "v", null, 1);
+        }
+
         int select(AvlTree.Node<Integer, String> current,
                    AvlTree.Node<Integer, String> next, boolean descending, int incoming) {
             return selectRepairContinuationDirection(current, next, descending, incoming);
@@ -48,23 +51,23 @@ class AvlTreeRepairContinuationHookTest {
     void callbacksRunOutsideIterationMonitorsAndProductionTreesStayIsolated() {
         try {
 
-                int[] calls = {0};
-                InstrumentedAvlTreeSupport.setRepairContinuationSelectedTestHook((current, next, direction) -> {
-                    if (Thread.holdsLock(current) || (next != null && Thread.holdsLock(next))) {
-                        throw new AssertionError("iteration monitor retained");
-                    }
-                    if (direction < -1 || direction > 1) throw new AssertionError("invalid direction");
-                    calls[0]++;
-                });
-                var map = new InstrumentedAvlTreeSupport.TestMap<Integer, String>();
-                for (int i = 0; i < 200; i++) map.insertIntoTree(i, "v" + i);
-                AvlTreeValidator.validateTree(map);
-                if (calls[0] == 0) throw new AssertionError("no callbacks");
-                int before = calls[0];
-                var ordinary = new AvlMap<Integer, String>();
-                for (int i = 0; i < 200; i++) ordinary.insertIntoTree(i, "v" + i);
-                AvlTreeValidator.validateTree(ordinary);
-                if (calls[0] != before) throw new AssertionError("production callback");
+            int[] calls = {0};
+            InstrumentedAvlTreeSupport.setRepairContinuationSelectedTestHook((current, next, direction) -> {
+                if (Thread.holdsLock(current) || (next != null && Thread.holdsLock(next))) {
+                    throw new AssertionError("iteration monitor retained");
+                }
+                if (direction < -1 || direction > 1) throw new AssertionError("invalid direction");
+                calls[0]++;
+            });
+            var map = new InstrumentedAvlTreeSupport.TestMap<Integer, String>();
+            for (int i = 0; i < 200; i++) map.insertIntoTree(i, "v" + i);
+            AvlTreeValidator.validateTree(map);
+            if (calls[0] == 0) throw new AssertionError("no callbacks");
+            int before = calls[0];
+            var ordinary = new AvlMap<Integer, String>();
+            for (int i = 0; i < 200; i++) ordinary.insertIntoTree(i, "v" + i);
+            AvlTreeValidator.validateTree(ordinary);
+            if (calls[0] != before) throw new AssertionError("production callback");
 
         } finally {
             InstrumentedAvlTreeSupport.clearRepairContinuationSelectedTestHook();

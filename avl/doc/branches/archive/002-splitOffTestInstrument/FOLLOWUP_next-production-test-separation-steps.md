@@ -17,9 +17,12 @@ The current branch has already removed or relocated major test, analysis, and di
 - bounded repair tracing;
 - AVL validation.
 
-The remaining separation work is less about moving complete helper classes and more about classifying production diagnostics, removing obsolete analysis calculations, and recording visibility debt introduced by cross-module test instrumentation.
+The remaining separation work is less about moving complete helper classes and more about classifying production
+diagnostics, removing obsolete analysis calculations, and recording visibility debt introduced by cross-module test
+instrumentation.
 
-This plan intentionally ignores `AvlTree1`, `AvlTree3`, and historical/experimental variants because those classes are expected to be removed later.
+This plan intentionally ignores `AvlTree1`, `AvlTree3`, and historical/experimental variants because those classes are
+expected to be removed later.
 
 ## Decision summary
 
@@ -43,7 +46,8 @@ Hey did we not rotate?
 this never should be
 ```
 
-The associated variables and calculations should also be removed when they exist only to generate those messages, for example:
+The associated variables and calculations should also be removed when they exist only to generate those messages, for
+example:
 
 ```java
 before
@@ -53,7 +57,8 @@ rhBefore
 currentWasLeft
 ```
 
-This work should not change tree behavior. It should only remove retrospective analysis calculations and console output from production hot paths.
+This work should not change tree behavior. It should only remove retrospective analysis calculations and console output
+from production hot paths.
 
 ### Verification
 
@@ -135,7 +140,8 @@ This is production invariant enforcement, not test code.
 
 ### Category C: recoverable runtime warning
 
-If a condition is genuinely recoverable and expected under concurrency, do not convert it mechanically into an exception.
+If a condition is genuinely recoverable and expected under concurrency, do not convert it mechanically into an
+exception.
 
 Action:
 
@@ -153,7 +159,8 @@ Example pattern:
 heightOf(leftRight) > heightOf(leftLeft) && leftRight == null
 ```
 
-Because `heightOf(null)` is zero and valid node heights are non-negative, such a branch cannot be reached under the stated expression.
+Because `heightOf(null)` is zero and valid node heights are non-negative, such a branch cannot be reached under the
+stated expression.
 
 Action:
 
@@ -166,7 +173,8 @@ Action:
 Action:
 
 - delete obsolete commented `System.err` and `System.out` code;
-- retain comments only when they explain an algorithmic invariant or historical design decision still relevant to the current implementation.
+- retain comments only when they explain an algorithmic invariant or historical design decision still relevant to the
+  current implementation.
 
 ## 3. Lock-contract enforcement in rotation methods
 
@@ -218,7 +226,8 @@ refactor: enforce AVL rotation lock contracts
 
 ## 4. Visibility debt remains, but is postponed
 
-Several production methods currently have widened visibility to support cross-module test instrumentation, including repair entry and rotation operations.
+Several production methods currently have widened visibility to support cross-module test instrumentation, including
+repair entry and rotation operations.
 
 Examples include:
 
@@ -231,7 +240,8 @@ rotateLeftRightLocked(...)
 rotateRightLeftLocked(...)
 ```
 
-The current source already records that some methods are public only because test code resides in another package/module.
+The current source already records that some methods are public only because test code resides in another
+package/module.
 
 For the current coarse separation branch, this is accepted technical debt.
 
@@ -254,7 +264,8 @@ blockedByInsert
 blockedByBalance
 ```
 
-These fields may participate in actual coordination and therefore cannot simply move to test code. However, exposing mutable `AtomicInteger` instances publicly is an API leak.
+These fields may participate in actual coordination and therefore cannot simply move to test code. However, exposing
+mutable `AtomicInteger` instances publicly is an API leak.
 
 ### Future cleanup options
 
@@ -267,7 +278,8 @@ This is not part of the next commit.
 
 ## 6. `MapNode` and `MapLeafNode`
 
-`MapNode` and `MapLeafNode` remain in production, while active insertion primarily uses generic `Node` construction. Their active value appears to be manual analysis fixture construction rather than normal production insertion.
+`MapNode` and `MapLeafNode` remain in production, while active insertion primarily uses generic `Node` construction.
+Their active value appears to be manual analysis fixture construction rather than normal production insertion.
 
 They should not be removed immediately because analysis code may still instantiate them.
 
@@ -277,9 +289,9 @@ They should not be removed immediately because analysis code may still instantia
 2. Confirm no production path creates `MapNode` or `MapLeafNode`.
 3. Remove the production classes if they are unused.
 4. Revisit the intended future taxonomy separately:
-   - `MapNode<K,V>`;
-   - `SetNode<K>`;
-   - optional leaf forms only after deciding the stable-node-identity constraint.
+    - `MapNode<K,V>`;
+    - `SetNode<K>`;
+    - optional leaf forms only after deciding the stable-node-identity constraint.
 
 This work belongs after the diagnostic-output pass.
 

@@ -4,12 +4,12 @@ import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -73,40 +73,42 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
     /**
      * Query key may pause exactly once while comparing against the selected old-spine node.
      */
-        private record GateKey(int value, CompareGate gate) implements Comparable<GateKey> {
-            private GateKey(int value) {
-                this(value, null);
-            }
+    private record GateKey(int value, CompareGate gate) implements Comparable<GateKey> {
+        private GateKey(int value) {
+            this(value, null);
+        }
 
         @Override
-            public int compareTo(GateKey other) {
-                if (gate != null && value == 55) {
-                    gate.beforeCompare(other.value);
-                }
-                return Integer.compare(value, other.value);
+        public int compareTo(GateKey other) {
+            if (gate != null && value == 55) {
+                gate.beforeCompare(other.value);
             }
-
-            @Override
-            public boolean equals(Object other) {
-                return other instanceof GateKey && value == ((GateKey) other).value;
-            }
-
-            @Override
-            public int hashCode() {
-                return Integer.hashCode(value);
-            }
-
-            @Override
-            public String toString() {
-                return Integer.toString(value);
-            }
+            return Integer.compare(value, other.value);
         }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof GateKey && value == ((GateKey) other).value;
+        }
+
+        @Override
+        public int hashCode() {
+            return Integer.hashCode(value);
+        }
+
+        @Override
+        public String toString() {
+            return Integer.toString(value);
+        }
+    }
 
     private static int height(AvlTree.Node<GateKey, String> node) {
         return node == null ? 0 : node.height;
     }
 
-    /** Builds a perfectly height-balanced BST containing every integer in [low, high]. */
+    /**
+     * Builds a perfectly height-balanced BST containing every integer in [low, high].
+     */
     private static InstrumentedAvlTreeSupport.TestNode<GateKey, String> balancedRange(
             int low, int high) {
         if (low > high) {
@@ -240,7 +242,6 @@ class AvlTreeSuccessorRangeShrinkInterleavingTest {
         assertTrue(pausedAt >= 0, "the comparison gate must record node 61");
         assertTrue(pausedAt + 1 < comparisons.size(), "the resumed search must compare another node");
 
-        //assertEquals(60, comparisons.get(pausedAt + 1),"all retained anchors on the old successor spine are invalidated, so search restarts at new root 60");
 
         AvlTree.Node<GateKey, String> liveSuccessor = map.findNodeInTree(new GateKey(60));
         AvlTree.Node<GateKey, String> inserted = map.findNodeInTree(new GateKey(55));

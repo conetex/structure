@@ -1,14 +1,16 @@
 # Delayed Sequential Extraction-Spine Invalidation: Delete + Read
 
-Illustrative source-informed concurrency storyboard, not a captured execution trace. The shown BST slice omits some AVL nodes and the detached target after transplantation.
+Illustrative source-informed concurrency storyboard, not a captured execution trace. The shown BST slice omits some AVL
+nodes and the detached target after transplantation.
 
-**Efficiency point:** The path 80 → 65 → 60 is stabilized, but the disjoint branch 80 → 90 → 95 remains available for local work. A writer needing lock 80, or repair that reaches 80, may still wait.
+**Efficiency point:** The path 80 → 65 → 60 is stabilized, but the disjoint branch 80 → 90 → 95 remains available for
+local work. A writer needing lock 80, or repair that reaches 80, may still wait.
 
 Black = free, blue = stable-owned, red = structure-marked. Thread notes have transparent backgrounds.
 
 ## Frame 1: Initial search
 
-D begins delete(50). T starts lookup(60). U starts lookup(95) on the unaffected right branch.
+D begins delete (50). T starts lookup (60). U starts lookup (95) on the unaffected right branch.
 
 ```mermaid
 block-beta
@@ -47,7 +49,8 @@ block-beta
 
 ## Frame 2: Stable path ownership
 
-D owns the straight extraction spine, not the right subtree rooted at 90. An independent lookup traverses 80, 90 and 95 without taking structure locks.
+D owns the straight extraction spine, not the right subtree rooted at 90. An independent lookup traverses 80, 90 and 95
+without taking structure locks.
 
 ```mermaid
 block-beta
@@ -87,7 +90,8 @@ block-beta
 
 ## Frame 3: Transplant committed
 
-60 replaces 50; 62 replaces 60 under 65. The critical marked set also includes omitted sentinel G and detached target X. U remains in the unaffected right branch.
+60 replaces 50; 62 replaces 60 under 65. The critical marked set also includes omitted sentinel G and detached target X.
+U remains in the unaffected right branch.
 
 ```mermaid
 block-beta
@@ -126,7 +130,8 @@ block-beta
 
 ## Frame 4: Sequential RSG invalidation
 
-D briefly marks 80, increments its RSG and unmarks it. Critical markings remain until all intermediate nodes have been invalidated.
+D briefly marks 80, increments its RSG and unmarks it. Critical markings remain until all intermediate nodes have been
+invalidated.
 
 ```mermaid
 block-beta

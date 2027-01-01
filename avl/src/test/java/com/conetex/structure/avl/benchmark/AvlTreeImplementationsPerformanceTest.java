@@ -1,6 +1,6 @@
 package com.conetex.structure.avl.benchmark;
 
-import com.conetex.structure.avl.*;
+import com.conetex.structure.avl.AvlMap;
 import com.conetex.structure.avl.test.ExecutorTestSupport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+
 /**
  * Long-running comparison of {@code AvlMap} with other concurrent maps.
  *
@@ -32,7 +33,7 @@ public class AvlTreeImplementationsPerformanceTest {
 
     private static final int OPERATIONS_OVERALL = 4_000_000;
 
-    static final long baseSeed = 12345L;
+    static final long BASE_SEED = 12345L;
     private static final AtomicLong SORT_CHECKSUM = new AtomicLong();
 
     /**
@@ -47,25 +48,32 @@ public class AvlTreeImplementationsPerformanceTest {
      * following workload measures - check the flags whenever you touch this enum.</p>
      */
     enum Workload {
-//        READ_HEAVY("a) Heavy Read (90% Read, 8% Write, 2% Delete)", 90, 8),
+        //        READ_HEAVY("a) Heavy Read (90% Read, 8% Write, 2% Delete)", 90, 8),
         //TMPCHANGED_THIS_ORIGINAL: WRITE_HEAVY_NO_DELETE("b) Heavy Insert (10% Read, 90% Create/Update, 0% Delete)", 10, 90),
-        WRITE_HEAVY_NO_DELETE          ("Heavy create (0% Read, 100% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 100, true),
+        WRITE_HEAVY_NO_DELETE("Heavy create (0% Read, 100% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 100, true),
         WRITE_HEAVY_NO_DELETE_PREFILLED("Heavy update (0% Read, 100% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 100),
-        DELETE_INSERT_50_50            ("Balanced delete/insert (0% Read, 50% Create/Update, 50% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 50),
-        DELETE_100                      ("Heavy delete (0% Read, 0% Create/Update, 100% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 0),
+        DELETE_INSERT_50_50("Balanced delete/insert (0% Read, 50% Create/Update, 50% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 50),
+        DELETE_100("Heavy delete (0% Read, 0% Create/Update, 100% Delete of " + OPERATIONS_OVERALL + " operations)", 0, 0),
         // Read only runs on the map populated by the workloads above.
 //        READ_ONLY                      ("Read only (100% Read, 0% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 100, 0, true),
         // Must stay LAST: starts on fresh maps, so reads and inserts compete on a growing tree.
-        READ_INSERT_50_50              ("Read/Insert (50% Read, 50% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 50, 50),
+        READ_INSERT_50_50("Read/Insert (50% Read, 50% Create/Update, 0% Delete of " + OPERATIONS_OVERALL + " operations)", 50, 50),
 //        WRITE_HEAVY_WITH_DELETE_90("Heavy Delete (5% Read, 5% Create/Update, 90% Delete of " + OPERATIONS_OVERALL + " operations)", 5, 5),
 //        BALANCED_DELETE_50("Balanced (25% Read, 25% Create/Update, 50% Delete of " + OPERATIONS_OVERALL + " operations)", 25, 25)
         ;
-        final String name; final int readPct, writePct; final boolean sort;
+        final String name;
+        final int readPct, writePct;
+        final boolean sort;
+
         Workload(String name, int r, int w) {
             this(name, r, w, false);
         }
+
         Workload(String name, int r, int w, boolean sort) {
-            this.name = name; this.readPct = r; this.writePct = w; this.sort = sort;
+            this.name = name;
+            this.readPct = r;
+            this.writePct = w;
+            this.sort = sort;
         }
     }
 
@@ -76,10 +84,14 @@ public class AvlTreeImplementationsPerformanceTest {
         LOW("Normal Parallel (24 Threads)", 24),
         //LOWER("Low Parallel (16 Threads)", 16),
         //SUPER_LOW("Low Parallel (8 Threads)", 8),
-        NO("No Parallel (1 Thread)", 1)
-        ;
-        final String name; final int threads;
-        Parallelism(String name, int t) { this.name = name; this.threads = t; }
+        NO("No Parallel (1 Thread)", 1);
+        final String name;
+        final int threads;
+
+        Parallelism(String name, int t) {
+            this.name = name;
+            this.threads = t;
+        }
     }
 
     enum Contention {
@@ -89,12 +101,17 @@ public class AvlTreeImplementationsPerformanceTest {
         //LOW("Low Collision 70% create (ops2rangeFactor 1.3)", 1.3),
         SUPER_LOW("Low Collision", 6.0), // ops2rangeFactor 6 leads to heavy create: 90% create
         ;
-        final String name; final double keyRange2operationsFactor;
-        Contention(String name, double kr) { this.name = name; this.keyRange2operationsFactor = kr; }
+        final String name;
+        final double keyRange2operationsFactor;
+
+        Contention(String name, double kr) {
+            this.name = name;
+            this.keyRange2operationsFactor = kr;
+        }
     }
 
     @Test
-    public void runBenchmarkSuite() throws InterruptedException {
+    void runBenchmarkSuite() throws InterruptedException {
         System.out.println("====== BENCHMARK SUITE ======");
 
         for (Contention c : Contention.values()) {
@@ -163,8 +180,7 @@ public class AvlTreeImplementationsPerformanceTest {
                          Function<Integer, ?> read, BiConsumer<Integer, String> write, Consumer<Integer> delete) throws InterruptedException {
 
 
-
-        int operationsPerThread = OPERATIONS_OVERALL /  threads;
+        int operationsPerThread = OPERATIONS_OVERALL / threads;
 
         int keyRange = (int) (OPERATIONS_OVERALL * keyRange2operationsFactor);
 
@@ -188,7 +204,7 @@ public class AvlTreeImplementationsPerformanceTest {
         for (int i = 0; i < threads; i++) {
             final int threadIndex = i;
             ex.submit(() -> {
-                SplittableRandom rnd = new SplittableRandom(baseSeed + threadIndex);
+                SplittableRandom rnd = new SplittableRandom(BASE_SEED + threadIndex);
                 try {
                     for (int j = 0; j < operationsPerThread; j++) {
                         int key = rnd.nextInt(keyRange);
@@ -197,7 +213,9 @@ public class AvlTreeImplementationsPerformanceTest {
                         else if (op < w.readPct + w.writePct) write.accept(key, "v");
                         else delete.accept(key);
                     }
-                } finally { latch.countDown(); }
+                } finally {
+                    latch.countDown();
+                }
             });
         }
         boolean tasksCompleted = latch.await(10, TimeUnit.MINUTES);

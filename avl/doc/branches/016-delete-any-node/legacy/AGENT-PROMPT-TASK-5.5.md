@@ -40,6 +40,7 @@ behavior. Determine whether the branch is ready for owner review and the planned
 ### 2. Changed-file inventory
 
 Review every changed file, not just the latest commit. Group changes into:
+
 - production source;
 - test source;
 - architecture documentation;
@@ -48,11 +49,13 @@ Review every changed file, not just the latest commit. Group changes into:
 - starter-package, backup, or archive artifacts.
 
 The previously observed branch-vs-main inventory included these additional top-level artifacts:
+
 - `../../../../../readme.md`.
 
 ### 3. Historical-document integrity
 
 For every changed file matching `ADR*`, `KI*`, or `HANDOFF*`:
+
 - verify original content is preserved;
 - verify any new material is a clearly delimited 016 annotation;
 - distinguish permitted mechanical link updates from substantive edits;
@@ -61,6 +64,7 @@ For every changed file matching `ADR*`, `KI*`, or `HANDOFF*`:
 ### 4. Architecture and implementation consistency
 
 Confirm that current documentation agrees on:
+
 - `AbstractTree.delete(K)` return/detachment contract;
 - inclusive in-order successor selection;
 - direct and deep successor cases;
@@ -87,6 +91,7 @@ architecture/branch documents where practical.
 ### 6. Outcome
 
 Produce a concise audit report with:
+
 - actual branch, HEAD, merge base, clean/dirty status;
 - changed-file counts grouped by category;
 - historical-log integrity result;

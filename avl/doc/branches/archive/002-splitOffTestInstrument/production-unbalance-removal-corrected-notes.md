@@ -3,6 +3,7 @@
 Apply only after the corrected stress-node introduction patch is applied and verified.
 
 ## Removes from production
+
 - `LocalRebalanceStatus`
 - `unbalanceRepairWithWriteLocks(...)`
 - both `unbalanceAtLocked(...)` overloads
@@ -10,6 +11,7 @@ Apply only after the corrected stress-node introduction patch is applied and ver
 - `unbalanceRightHeavyLocked(...)`
 
 ## Apply and verify
+
 ```powershell
 git apply --check C:\Users\cb3fias\Downloads\production-unbalance-removal-corrected.patch
 git apply C:\Users\cb3fias\Downloads\production-unbalance-removal-corrected.patch
@@ -19,4 +21,6 @@ mvn '-Dtest=AvlTreeTestNodeConstructionTest,AvlTreeRotationHookMigrationTest,Avl
 mvn '-Dtest=AvlTreeConcurrencyInsertTest' test
 git grep -n 'unbalanceRepairWithWriteLocks\|unbalanceAtLocked\|unbalanceLeftHeavyLocked\|unbalanceRightHeavyLocked' -- src/main
 ```
-The final grep should return no matches. Patch B passed sequential applicability against Patch A in an isolated Git checkout.
+
+The final grep should return no matches. Patch B passed sequential applicability against Patch A in an isolated Git
+checkout.

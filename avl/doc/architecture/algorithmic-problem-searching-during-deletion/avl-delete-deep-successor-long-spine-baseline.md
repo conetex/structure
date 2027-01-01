@@ -1,13 +1,23 @@
 # AVL delete baseline: deep-successor transplant with a longer spine
 
-The same uncontended `delete(50)` path, with two extra spine nodes between `80` and `60`: `70` with right child `75`, and `65` with right child `67`. All other nodes and roles are unchanged. This is a source-derived illustration of the commit path, using a deliberately unbalanced BST, not an observed JVM execution. `D` is the only active thread.
+The same uncontended `delete(50)` path, with two extra spine nodes between `80` and `60`: `70` with right child `75`,
+and `65` with right child `67`. All other nodes and roles are unchanged. This is a source-derived illustration of the
+commit path, using a deliberately unbalanced BST, not an observed JVM execution. `D` is the only active thread.
 
 ## Starting tree and notation
 
-- Descent: `80.left = 70`, `70.left = 65`, `65.left = 60`, `60.left = 55`. The historical `spine` list is `[80, 70, 65, 60]`; the helper's `owned` list is `[70, 65, 60, 55]`.
-- `candidateParent = 100`, `target = 50`, `sideRoot = 80`, helper `parent = 60`, `extreme = 55`, `replacingChild = 57`. Stored heights are assumed to match the starting topology (`30.height = 3`, `80.height = 6`, `50.height = 7`). The sentinel and the unrelated right side of `100` are omitted.
-- Black means unlocked; blue means `D` holds the structure lock and the version is even; red means `D` holds it and the version is odd. These colors do not describe Java monitor state. All deltas are relative to each node's starting value; omitted entries are zero. Thread notes indicate the current event. A note below a deepest leaf needs one final row.
-- Solid edges show live child links. The far-right column is reserved for an off-tree node: temporarily unreachable `55` during extraction, then detached `50` after transplant. Only unlocked, detached `50` gets the gray tombstone. Historical references are described separately.
+- Descent: `80.left = 70`, `70.left = 65`, `65.left = 60`, `60.left = 55`. The historical `spine` list is
+  `[80, 70, 65, 60]`; the helper's `owned` list is `[70, 65, 60, 55]`.
+- `candidateParent = 100`, `target = 50`, `sideRoot = 80`, helper `parent = 60`, `extreme = 55`, `replacingChild = 57`.
+  Stored heights are assumed to match the starting topology (`30.height = 3`, `80.height = 6`, `50.height = 7`). The
+  sentinel and the unrelated right side of `100` are omitted.
+- Black means unlocked; blue means `D` holds the structure lock and the version is even; red means `D` holds it and the
+  version is odd. These colors do not describe Java monitor state. All deltas are relative to each node's starting
+  value; omitted entries are zero. Thread notes indicate the current event. A note below a deepest leaf needs one final
+  row.
+- Solid edges show live child links. The far-right column is reserved for an off-tree node: temporarily unreachable `55`
+  during extraction, then detached `50` after transplant. Only unlocked, detached `50` gets the gray tombstone.
+  Historical references are described separately.
 
 ## Event index
 
@@ -817,7 +827,8 @@ block-beta
 
 **Cut `55` out of its former position**
 
-Order: `60.removedLeft = 55`, `60.left = 57`, `57.parent = 60`. `55` temporarily has no incoming live child edge. `60.removedLeft` and `D` still reference it. `55.parent` still points to `60`, and `55.right` still points to `57`.
+Order: `60.removedLeft = 55`, `60.left = 57`, `57.parent = 60`. `55` temporarily has no incoming live child edge.
+`60.removedLeft` and `D` still reference it. `55.parent` still points to `60`, and `55.right` still points to `57`.
 
 `structureVersion` deltas: `50: +1`, `55: +1`, `57: +1`, `60: +1`, `100: +1`. `rangeShrinkGeneration` deltas: none.
 
@@ -974,7 +985,8 @@ block-beta
 
 ### Ordered writes between frames 17 and 18
 
-`60`, `55`, `100`, and `50` stay red. `targetAlreadyMarked` is true, so the helper does not mark the target or target parent again. The intermediate references are listed rather than rendered as a valid tree.
+`60`, `55`, `100`, and `50` stay red. `targetAlreadyMarked` is true, so the helper does not mark the target or target
+parent again. The intermediate references are listed rather than rendered as a valid tree.
 
 | Order | Write                                               |
 |-------|-----------------------------------------------------|
@@ -1049,9 +1061,11 @@ block-beta
 
 **`80.lockedMarkStructureOn()`**
 
-The top-down spine loop next calls `80.lockedIncrementRangeShrinkGeneration()` while this mark is active. No child or parent edge changes here.
+The top-down spine loop next calls `80.lockedIncrementRangeShrinkGeneration()` while this mark is active. No child or
+parent edge changes here.
 
-`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `80: +1`, `100: +1`. `rangeShrinkGeneration` deltas: `60: +1`.
+`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `80: +1`, `100: +1`. `rangeShrinkGeneration` deltas:
+`60: +1`.
 
 ```mermaid
 block-beta
@@ -1102,9 +1116,10 @@ block-beta
 
 **`80.lockedMarkStructureOff()`**
 
-The generation increment is now reflected below. `80` remains stable-locked. 
+The generation increment is now reflected below. `80` remains stable-locked.
 
-`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `80: +2`, `100: +1`. `rangeShrinkGeneration` deltas: `60: +1`, `80: +1`.
+`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `80: +2`, `100: +1`. `rangeShrinkGeneration` deltas:
+`60: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1155,9 +1170,11 @@ block-beta
 
 **`70.lockedMarkStructureOn()`**
 
-The top-down spine loop next calls `70.lockedIncrementRangeShrinkGeneration()` while this mark is active. No child or parent edge changes here.
+The top-down spine loop next calls `70.lockedIncrementRangeShrinkGeneration()` while this mark is active. No child or
+parent edge changes here.
 
-`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `70: +1`, `80: +2`, `100: +1`. `rangeShrinkGeneration` deltas: `60: +1`, `80: +1`.
+`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `70: +1`, `80: +2`, `100: +1`.
+`rangeShrinkGeneration` deltas: `60: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1208,9 +1225,10 @@ block-beta
 
 **`70.lockedMarkStructureOff()`**
 
-The generation increment is now reflected below. `70` remains stable-locked. 
+The generation increment is now reflected below. `70` remains stable-locked.
 
-`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `70: +2`, `80: +2`, `100: +1`. `rangeShrinkGeneration` deltas: `60: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `70: +2`, `80: +2`, `100: +1`.
+`rangeShrinkGeneration` deltas: `60: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1261,9 +1279,11 @@ block-beta
 
 **`65.lockedMarkStructureOn()`**
 
-The top-down spine loop next calls `65.lockedIncrementRangeShrinkGeneration()` while this mark is active. No child or parent edge changes here.
+The top-down spine loop next calls `65.lockedIncrementRangeShrinkGeneration()` while this mark is active. No child or
+parent edge changes here.
 
-`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `65: +1`, `70: +2`, `80: +2`, `100: +1`. `rangeShrinkGeneration` deltas: `60: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `65: +1`, `70: +2`, `80: +2`, `100: +1`.
+`rangeShrinkGeneration` deltas: `60: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1314,9 +1334,11 @@ block-beta
 
 **`65.lockedMarkStructureOff()`**
 
-The generation increment is now reflected below. `65` remains stable-locked. The loop skips `60`: extraction already incremented its generation.
+The generation increment is now reflected below. `65` remains stable-locked. The loop skips `60`: extraction already
+incremented its generation.
 
-`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `65: +2`, `70: +2`, `80: +2`, `100: +1`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +1`, `55: +1`, `57: +2`, `60: +1`, `65: +2`, `70: +2`, `80: +2`, `100: +1`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1367,7 +1389,8 @@ block-beta
 
 **`50.lockedMarkStructureOff()`**
 
-`structureVersion` deltas: `50: +2`, `55: +1`, `57: +2`, `60: +1`, `65: +2`, `70: +2`, `80: +2`, `100: +1`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +1`, `57: +2`, `60: +1`, `65: +2`, `70: +2`, `80: +2`, `100: +1`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1418,7 +1441,8 @@ block-beta
 
 **`100.lockedMarkStructureOff()`**
 
-`structureVersion` deltas: `50: +2`, `55: +1`, `57: +2`, `60: +1`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +1`, `57: +2`, `60: +1`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1469,7 +1493,8 @@ block-beta
 
 **`55.lockedMarkStructureOff()`**
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +1`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +1`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1520,7 +1545,8 @@ block-beta
 
 **`60.lockedMarkStructureOff()`**
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1570,7 +1596,8 @@ block-beta
 
 **`55.unlockStructure()`**
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1620,7 +1647,8 @@ block-beta
 
 **`60.unlockStructure()`**
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1670,7 +1698,8 @@ block-beta
 
 **`65.unlockStructure()`**
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1720,7 +1749,8 @@ block-beta
 
 **`70.unlockStructure()`**
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1770,7 +1800,8 @@ block-beta
 
 **`80.unlockStructure()`**
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1822,7 +1853,8 @@ block-beta
 
 The detached target is now unlocked; render its tombstone.
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1872,7 +1904,8 @@ block-beta
 
 **`100.unlockStructure()`**
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1921,9 +1954,11 @@ block-beta
 
 **Enter shared repair at `60`**
 
-The helper returns `ExtremeDeletionCommit(55, 60)`. The same `D` calls `60.rebalanceRepairWithWriteLocksImpl(60)` using `formerParent`, not the promoted successor. The baseline stops before the first repair lock.
+The helper returns `ExtremeDeletionCommit(55, 60)`. The same `D` calls `60.rebalanceRepairWithWriteLocksImpl(60)` using
+`formerParent`, not the promoted successor. The baseline stops before the first repair lock.
 
-`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`. `rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
+`structureVersion` deltas: `50: +2`, `55: +2`, `57: +2`, `60: +2`, `65: +2`, `70: +2`, `80: +2`, `100: +2`.
+`rangeShrinkGeneration` deltas: `60: +1`, `65: +1`, `70: +1`, `80: +1`.
 
 ```mermaid
 block-beta
@@ -1970,8 +2005,12 @@ block-beta
 
 ## What the extra spine nodes show
 
-1. Stable locks accumulate on the descent: `80`, `70`, `65`, `60`, then `55`. The descent itself does not increment `structureVersion`.
-2. `60` gets its `rangeShrinkGeneration` increment in extraction. After the transplant, the loop marks, increments, and unmarks `80`, then `70`, then `65`, one node at a time. `75` and `67` remain unlocked and unmarked throughout.
-3. All the spine locks remain held until the invalidation loop and outer mark clearing are finished. The helper releases `55`, `60`, `65`, `70`; the caller then releases `80`, `50`, `100`.
+1. Stable locks accumulate on the descent: `80`, `70`, `65`, `60`, then `55`. The descent itself does not increment
+   `structureVersion`.
+2. `60` gets its `rangeShrinkGeneration` increment in extraction. After the transplant, the loop marks, increments, and
+   unmarks `80`, then `70`, then `65`, one node at a time. `75` and `67` remain unlocked and unmarked throughout.
+3. All the spine locks remain held until the invalidation loop and outer mark clearing are finished. The helper releases
+   `55`, `60`, `65`, `70`; the caller then releases `80`, `50`, `100`.
 
-The transfer order and temporary gap in live child reachability of `55` are unchanged. Repair is outside the graphical scope; this example does not predict its rotations or claim that repair restores balance from an arbitrary starting BST.
+The transfer order and temporary gap in live child reachability of `55` are unchanged. Repair is outside the graphical
+scope; this example does not predict its rotations or claim that repair restores balance from an arbitrary starting BST.

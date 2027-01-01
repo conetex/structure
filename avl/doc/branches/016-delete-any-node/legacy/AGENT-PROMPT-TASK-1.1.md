@@ -17,6 +17,7 @@ The detached target retains its key, value, and stored height; `parent`, `left`,
 are null. Do not change production code in this task.
 
 Test at minimum:
+
 1. absent key is a no-op and returns null;
 2. deleting a leaf below the root;
 3. deleting the root leaf;

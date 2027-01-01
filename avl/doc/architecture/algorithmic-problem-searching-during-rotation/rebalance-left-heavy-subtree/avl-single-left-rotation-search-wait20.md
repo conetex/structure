@@ -1,12 +1,19 @@
 # Single left rotation: three concurrent searches
 
-This thought experiment adds three search threads to the [single-left-rotation baseline](avl-single-left-rotation.md). Thread `C` follows the baseline unchanged. `S10`, `S30`, and `S45` search for keys `10`, `30`, and `45`, respectively.
+This thought experiment adds three search threads to the [single-left-rotation baseline](avl-single-left-rotation.md).
+Thread `C` follows the baseline unchanged. `S10`, `S30`, and `S45` search for keys `10`, `30`, and `45`, respectively.
 
-**Search model for this experiment only:** A search waits at its current node while that node is structurally write-marked (red). Once the mark is cleared, the search resumes at the same node object and reads its current child links. There is no restart, parent-edge validation, or recovery. This does not describe the actual `optimisticSearch()` implementation. Thread annotations use ✓ for success and ✗ for failure in this experiment only.
+**Search model for this experiment only:** A search waits at its current node while that node is structurally
+write-marked (red). Once the mark is cleared, the search resumes at the same node object and reads its current child
+links. There is no restart, parent-edge validation, or recovery. This does not describe the actual `optimisticSearch()`
+implementation. Thread annotations use ✓ for success and ✗ for failure in this experiment only.
 
 ## Frame 08: All three searches wait at node 20
 
-At [baseline frame 06](avl-single-left-rotation.md#06-45lockstructurestable), the three searches are reading `60`. By [baseline frame 07](avl-single-left-rotation.md#07-60lockedmarkstructureon), they have followed `60.left` to `20`, and no search has descended beyond `20`. At [baseline frame 08](avl-single-left-rotation.md#08-20lockedmarkstructureon), `C` calls `20.lockedMarkStructureOn()`. All three searches observe the odd `structureVersion` at `20` and wait there.
+At [baseline frame 06](avl-single-left-rotation.md#06-45lockstructurestable), the three searches are reading `60`.
+By [baseline frame 07](avl-single-left-rotation.md#07-60lockedmarkstructureon), they have followed `60.left` to `20`,
+and no search has descended beyond `20`. At [baseline frame 08](avl-single-left-rotation.md#08-20lockedmarkstructureon),
+`C` calls `20.lockedMarkStructureOn()`. All three searches observe the odd `structureVersion` at `20` and wait there.
 
 ```mermaid
 block-beta
@@ -37,11 +44,17 @@ block-beta
     class G20 note
 ```
 
-The searches remain at `20` while `C` marks `40` ([baseline frame 09](avl-single-left-rotation.md#09-40lockedmarkstructureon)), rewires the tree ([baseline frame 10](avl-single-left-rotation.md#10-rotateleftlocked-returns)), and clears `40`'s mark ([baseline frame 11](avl-single-left-rotation.md#11-40lockedmarkstructureoff)). None of those steps clears `20`'s mark.
+The searches remain at `20` while `C` marks `40`
+([baseline frame 09](avl-single-left-rotation.md#09-40lockedmarkstructureon)), rewires the tree
+([baseline frame 10](avl-single-left-rotation.md#10-rotateleftlocked-returns)), and clears `40`'s mark
+([baseline frame 11](avl-single-left-rotation.md#11-40lockedmarkstructureoff)). None of those steps clears `20`'s mark.
 
 ## Frame 12: The searches resume at node 20
 
-At [baseline frame 12](avl-single-left-rotation.md#12-20lockedmarkstructureoff), `C` calls `20.lockedMarkStructureOff()`. Node `20` turns blue: `C` still holds the structure lock, but `structureVersion` is even. The searches wait only on red, so they can resume without waiting for `unlockStructure()`. They do not go back to `60`, which is still red.
+At [baseline frame 12](avl-single-left-rotation.md#12-20lockedmarkstructureoff), `C` calls
+`20.lockedMarkStructureOff()`. Node `20` turns blue: `C` still holds the structure lock, but `structureVersion` is even.
+The searches wait only on red, so they can resume without waiting for `unlockStructure()`. They do not go back to `60`,
+which is still red.
 
 ```mermaid
 block-beta
@@ -73,7 +86,10 @@ block-beta
 
 ## Frame 12a: Two successes and one false negative
 
-Frame 12a is an experiment-only frame between [baseline frame 12](avl-single-left-rotation.md#12-20lockedmarkstructureoff) and [baseline frame 13](avl-single-left-rotation.md#13-60lockedmarkstructureoff). In the schedule shown, the searches finish before `C` clears `60`'s mark. The tree and lock colors are still those of frame 12.
+Frame 12a is an experiment-only frame
+between [baseline frame 12](avl-single-left-rotation.md#12-20lockedmarkstructureoff)
+and [baseline frame 13](avl-single-left-rotation.md#13-60lockedmarkstructureoff). In the schedule shown, the searches
+finish before `C` clears `60`'s mark. The tree and lock colors are still those of frame 12.
 
 | Thread | Path after resuming at `20`             | Result                                           |
 |--------|-----------------------------------------|--------------------------------------------------|
@@ -111,4 +127,6 @@ block-beta
     class G10,G30 note
 ```
 
-**Waiting for `20` to become readable does not make `20` a valid place to continue every search.** After the rotation, `45` is still reachable via `60 → 40 → 45`, but is no longer reachable via child links from `20`. Letting `C` finish unlocking before the searches resume would not change these outcomes.
+**Waiting for `20` to become readable does not make `20` a valid place to continue every search.** After the rotation,
+`45` is still reachable via `60 → 40 → 45`, but is no longer reachable via child links from `20`. Letting `C` finish
+unlocking before the searches resume would not change these outcomes.

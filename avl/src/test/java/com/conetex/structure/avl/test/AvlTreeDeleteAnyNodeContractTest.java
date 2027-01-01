@@ -10,10 +10,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Contract tests for deletion of an arbitrary key from the AVL tree.
@@ -86,7 +83,7 @@ class AvlTreeDeleteAnyNodeContractTest {
     }
 
     @Test
-    void deletingLeafBelowRootDetachesOnlyTheTarget(){
+    void deletingLeafBelowRootDetachesOnlyTheTarget() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         InstrumentedAvlTreeSupport.TestNode<Integer, String> ten = leaf(10);
@@ -107,7 +104,7 @@ class AvlTreeDeleteAnyNodeContractTest {
     }
 
     @Test
-    void deletingRootLeafMakesTreeEmpty(){
+    void deletingRootLeafMakesTreeEmpty() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         InstrumentedAvlTreeSupport.TestNode<Integer, String> twenty =
@@ -123,7 +120,7 @@ class AvlTreeDeleteAnyNodeContractTest {
     }
 
     @Test
-    void deletingNodeWithOnlyLeftChildTransplantsThatChildSubtree(){
+    void deletingNodeWithOnlyLeftChildTransplantsThatChildSubtree() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         InstrumentedAvlTreeSupport.TestNode<Integer, String> ten = leaf(10);
@@ -156,7 +153,7 @@ class AvlTreeDeleteAnyNodeContractTest {
     }
 
     @Test
-    void deletingNodeWithOnlyRightChildTransplantsThatChild(){
+    void deletingNodeWithOnlyRightChildTransplantsThatChild() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         InstrumentedAvlTreeSupport.TestNode<Integer, String> thirty = leaf(30);
@@ -179,7 +176,7 @@ class AvlTreeDeleteAnyNodeContractTest {
     }
 
     @Test
-    void deletingRootWithOneChildPromotesTheExistingChildIdentity(){
+    void deletingRootWithOneChildPromotesTheExistingChildIdentity() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         InstrumentedAvlTreeSupport.TestNode<Integer, String> ten = leaf(10);
@@ -198,7 +195,7 @@ class AvlTreeDeleteAnyNodeContractTest {
     }
 
     @Test
-    void deletingTwoChildNodeWithDirectSuccessorPromotesSuccessorIdentity(){
+    void deletingTwoChildNodeWithDirectSuccessorPromotesSuccessorIdentity() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
                 new InstrumentedAvlTreeSupport.TestMap<>();
         InstrumentedAvlTreeSupport.TestNode<Integer, String> five = leaf(5);

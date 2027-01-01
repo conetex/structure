@@ -800,7 +800,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
     }
 
 
-
     @Test
     void staleDoubleRotationStillPropagatesRepairToUnbalancedAncestor()
             throws Exception {
@@ -1228,7 +1227,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
 
         AvlTreeValidator.validateTree(map);
     }
-
 
 
     private static AvlTree.Node<Integer, String> buildPerfectSubtree(
@@ -3034,7 +3032,6 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
         }
 
         printNode("after right-left rotation:", map.rootSentinel.right);
-        //assertEquals(20, map.rootSentinel.right.key(), "right-left rotation did not produce expected root");
         assertStoredHeightsMatchActualHeights(map.getInternalRootForTest());
         assertNoBalanceFactorTwo(map.getInternalRootForTest());
         assertEquals(4, map.size());
@@ -3845,7 +3842,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
 
         InstrumentedAvlTreeSupport.setLocalRebalanceCompletedTestHook(
                 (current, previousParent, nextToBalance, incomingDirection) -> {
-                    observer.record("thread=" + Thread.currentThread().getName()
+                    observer.recordObservation("thread=" + Thread.currentThread().getName()
                             + " isA=" + (Thread.currentThread() == repairAThread.get())
                             + " isB=" + (Thread.currentThread() == repairBThread.get())
                             + " current=" + current.key()
@@ -4003,7 +4000,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
 
         InstrumentedAvlTreeSupport.setLocalRebalanceCompletedTestHook(
                 (current, previousParent, nextToBalance, incomingDirection) -> {
-                    repairAObserver.record(
+                    repairAObserver.recordObservation(
                             "thread=" + Thread.currentThread().getName()
                                     + " isRepairA=" + (Thread.currentThread() == repairAThread.get())
                                     + " current=" + current.key()
@@ -4259,6 +4256,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
         assertParentLinks(map.getInternalRootForTest(), map.rootSentinel);
         AvlTreeValidator.validateTree(map);
     }
+
     @Test
     void rightLeftRotationReportsRotatedDownNodeAndActiveRepair() {
         InstrumentedAvlTreeSupport.TestMap<Integer, String> map =
@@ -4413,7 +4411,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
         ConcurrentHashMap<Long, AtomicInteger> rotationsPerRepair = new ConcurrentHashMap<>();
         InstrumentedAvlTreeSupport.setRotationCompletedTestHook(
                 (type, repairId, outerParent, originalRoot, heavyChild, innerGrandchild,
-                        newLocalRoot, rotatedDown) ->
+                 newLocalRoot, rotatedDown) ->
                         rotationsPerRepair.computeIfAbsent(repairId, id -> new AtomicInteger())
                                 .incrementAndGet());
 
@@ -4474,7 +4472,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
                 insertA.cancel(true);
             }
             assertTrue(ExecutorTestSupport.shutdownAndAwaitTermination(
-                    executor, COMPLETION_TIMEOUT_SECONDS, TimeUnit.SECONDS),
+                            executor, COMPLETION_TIMEOUT_SECONDS, TimeUnit.SECONDS),
                     "insert workers did not terminate");
         }
 
@@ -4581,7 +4579,7 @@ public class AvlTreeConcurrentInsertRotationInterleavingTest {
             this.expectation = expectation;
         }
 
-        private void record(String observation) {
+        private void recordObservation(String observation) {
             observations.add(observation);
         }
 

@@ -1,12 +1,17 @@
 package com.conetex.structure.avl.test;
 
-import java.util.concurrent.atomic.AtomicInteger;
+import com.conetex.structure.avl.AvlMap;
+import com.conetex.structure.avl.AvlSet;
+import com.conetex.structure.avl.AvlTree;
+import com.conetex.structure.avl.AvlTreePrinter;
 
-import com.conetex.structure.avl.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.conetex.structure.avl.AvlTreePrinter.printNodes;
 
-/** Test-source-only node construction scaffold. Rotation callbacks and their repair IDs live entirely in test sources. */
+/**
+ * Test-source-only node construction scaffold. Rotation callbacks and their repair IDs live entirely in test sources.
+ */
 public final class InstrumentedAvlTreeSupport {
     private static final AtomicInteger rotateLeftLockedCount = new AtomicInteger();
     private static final AtomicInteger rotateRightLockedCount = new AtomicInteger();
@@ -27,12 +32,24 @@ public final class InstrumentedAvlTreeSupport {
         rotateRightLeftLockedCount.set(0);
     }
 
-    public static int getRotateLeftLockedCount() { return rotateLeftLockedCount.get(); }
-    public static int getRotateRightLockedCount() { return rotateRightLockedCount.get(); }
-    public static int getRotateLeftRightLockedCount() { return rotateLeftRightLockedCount.get(); }
-    public static int getRotateRightLeftLockedCount() { return rotateRightLeftLockedCount.get(); }
+    public static int getRotateLeftLockedCount() {
+        return rotateLeftLockedCount.get();
+    }
 
-    private InstrumentedAvlTreeSupport() { }
+    public static int getRotateRightLockedCount() {
+        return rotateRightLockedCount.get();
+    }
+
+    public static int getRotateLeftRightLockedCount() {
+        return rotateLeftRightLockedCount.get();
+    }
+
+    public static int getRotateRightLeftLockedCount() {
+        return rotateRightLeftLockedCount.get();
+    }
+
+    private InstrumentedAvlTreeSupport() {
+    }
 
     // Test utilities for building unbalanced trees
     public static void setSkipRepair(boolean skip) {
@@ -99,9 +116,11 @@ public final class InstrumentedAvlTreeSupport {
     }
 
     private static volatile LocalRebalanceCompletedTestHook localRebalanceCompletedTestHook;
+
     public static void setLocalRebalanceCompletedTestHook(LocalRebalanceCompletedTestHook hook) {
         localRebalanceCompletedTestHook = hook;
     }
+
     public static void clearLocalRebalanceCompletedTestHook() {
         localRebalanceCompletedTestHook = null;
     }
@@ -111,15 +130,19 @@ public final class InstrumentedAvlTreeSupport {
         void afterContinuationSelected(AvlTree.Node<?, ?> previousCurrent,
                                        AvlTree.Node<?, ?> nextCurrent, int nextIncomingRepairDirection);
     }
+
     private static volatile RepairContinuationSelectedTestHook repairContinuationSelectedTestHook;
     private static final ThreadLocal<Integer> TEST_REPAIR_DIRECTION = ThreadLocal.withInitial(() -> 0);
+
     public static void setRepairContinuationSelectedTestHook(RepairContinuationSelectedTestHook hook) {
         repairContinuationSelectedTestHook = hook;
     }
+
     public static void clearRepairContinuationSelectedTestHook() {
         repairContinuationSelectedTestHook = null;
         TEST_REPAIR_DIRECTION.remove();
     }
+
     private static <K extends Comparable<K>, V> int testRepairDirection(
             AvlTree.Node<K, V> current, AvlTree.Node<K, V> next,
             boolean descending, int incoming) {
@@ -149,7 +172,7 @@ public final class InstrumentedAvlTreeSupport {
         }
 
         @Override
-        public void rebalanceRepairWithWriteLocks(AvlTree.Node<K, V> current){
+        public void rebalanceRepairWithWriteLocks(AvlTree.Node<K, V> current) {
             if (skipRepair) {
                 // Keeps the former skip-repair semantics: a second-child publication still
                 // updates the publication target's own height without propagating it.
@@ -196,7 +219,7 @@ public final class InstrumentedAvlTreeSupport {
             if (hook != null) hook.afterContinuationSelected(current, next, selected);
             return selected;
         }
-        
+
         @Override
         protected void repairContinuationSelected(
                 AvlTree.Node<K, V> previousCurrent, AvlTree.Node<K, V> nextCurrent) {
@@ -235,17 +258,19 @@ public final class InstrumentedAvlTreeSupport {
             }
         }
 
-        /** Helper method to print tree state during rotations in debug mode */
+        /**
+         * Helper method to print tree state during rotations in debug mode
+         */
         private static <K extends Comparable<K>, V> void debugPrintRotation(String rotationType, AvlTree.Node<K, V> parent, AvlTree.Node<K, V> current, AvlTreePrinter.KeyStringProvider<K, V> keyStringProvider) {
             if (!DEBUG_ROTATE) {
                 return;
             }
-            AvlTree.Node<K,V> root = parent;
-            while(root.parent instanceof AvlTree.Node<K,V> p && p != p.parent){
+            AvlTree.Node<K, V> root = parent;
+            while (root.parent instanceof AvlTree.Node<K, V> p && p != p.parent) {
                 root = p;
             }
             System.out.println("------------------- " + rotationType + " " + current.key);
-            System.out.println( printNodes(root, 9, "", "A", keyStringProvider) );
+            System.out.println(printNodes(root, 9, "", "A", keyStringProvider));
         }
 
 
@@ -335,7 +360,7 @@ public final class InstrumentedAvlTreeSupport {
             if (hook != null) hook.afterContinuationSelected(current, next, selected);
             return selected;
         }
-        
+
         @Override
         protected void repairContinuationSelected(
                 AvlTree.Node<K, V> previousCurrent, AvlTree.Node<K, V> nextCurrent) {
@@ -422,12 +447,12 @@ public final class InstrumentedAvlTreeSupport {
     }
 
 
-
     public static class TestMap<K extends Comparable<K>, V>
             extends AvlMap<K, V> {
         public TestMap() {
             this(new TestRootSentinel<>());
         }
+
         protected TestMap(AvlTree.RootSentinel<K, V> rootSentinel) {
             super(rootSentinel);
         }
@@ -455,14 +480,14 @@ public final class InstrumentedAvlTreeSupport {
                 }
 
                 throw new IllegalArgumentException(
-                            "Expected AvlTree.Node, got node.parent "
-                                    + n.parent.getClass().getName());
+                        "Expected AvlTree.Node, got node.parent "
+                                + n.parent.getClass().getName());
 
             }
 
             throw new IllegalArgumentException(
-                        "Expected AvlTree.Node, got "
-                                + node.getClass().getName());
+                    "Expected AvlTree.Node, got "
+                            + node.getClass().getName());
 
         }
     }

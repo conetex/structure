@@ -11,8 +11,9 @@ This is the central index. Full explanations live in one file per issue.
 | [KI005](solved/KI005-concurrent-deletion-is-incomplete.md)               | Open; general-key/two-child deletion incomplete. | extreme-descendant Node deletion is implemented; general deletion remains incomplete |
 | [KI006](KI006-early-exit-repair-does-not-heal-pre-broken-trees.md)       | Accepted constraint (011).                       | early-exit repair does not heal pre-broken trees                                     |
 | [KI007](KI007-value-factory-runs-under-structure-ownership.md)           | Open API contract.                               | value factory runs under structure ownership of the publication target               |
-| [KI008](KI008-iterator-strategies-are-mixed-and-confusing.md)            | Open design cleanup.                             | iterator implementation uses parallel strategies (snapshot vs stack traversal)       |
+| [KI008](solved/KI008-iterator-strategies-are-mixed-and-confusing.md)     | Solved in 019.                                   | map and set use a single stackless parent-pointer traversal                           |
 
 ## Adding an issue
 
-Create `KINNN-descriptive-kebab-name.md` and add one row above. Keep this index concise; the issue file owns the explanation, tests, and references. Move solved issues to `solved` and record the resolution in the issue file.
+Create `KINNN-descriptive-kebab-name.md` and add one row above. Keep this index concise; the issue file owns the
+explanation, tests, and references. Move solved issues to `solved` and record the resolution in the issue file.

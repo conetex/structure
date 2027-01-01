@@ -7,4 +7,5 @@ Additionally, for agents:
 
 - Run compile checks only after changes under `src/` (production or test sources).
 - Do not run all tests by default.
-- Before running tests, ask for the desired test scope first (for example: one test class, one package, a module, or full suite).
+- Before running tests, ask for the desired test scope first (for example: one test class, one package, a module, or
+  full suite).

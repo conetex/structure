@@ -1,10 +1,13 @@
 # How to calibrate a benchmark scenario
 
-This document describes the calibration procedure. For the statistical and experimental-design rationale, see [methodology.md](methodology.md).
+This document describes the calibration procedure. For the statistical and experimental-design rationale,
+see [methodology.md](methodology.md).
 
 ## Purpose
 
-Calibration determines whether a scenario produces repeatable and sufficiently sensitive comparisons on the target machine. It does **not** tune a scenario until one favorable run appears, and it does not prove that two implementations are equal.
+Calibration determines whether a scenario produces repeatable and sufficiently sensitive comparisons on the target
+machine. It does **not** tune a scenario until one favorable run appears, and it does not prove that two implementations
+are equal.
 
 A scenario is a complete calibrated benchmark profile containing:
 
@@ -15,7 +18,8 @@ A scenario is a complete calibrated benchmark profile containing:
 - sampling plan;
 - minimum relevant effect.
 
-Calibration uses the **same commit listed twice**. The expected implementation difference is zero. This control tests the measurement method and scenario, not application performance.
+Calibration uses the **same commit listed twice**. The expected implementation difference is zero. This control tests
+the measurement method and scenario, not application performance.
 
 ## Prerequisites
 
@@ -46,16 +50,22 @@ preconditioningRuns=1
 minimumRelevantEffectPercent=5
 ```
 
-The scenario filename identifies the complete profile. Changing any property creates a different scenario and should use a distinct, descriptive filename during calibration.
+The scenario filename identifies the complete profile. Changing any property creates a different scenario and should use
+a distinct, descriptive filename during calibration.
 
-`minimumRelevantEffectPercent=5` means that throughput changes smaller than 5% are treated as practically equivalent when the complete paired 95% confidence interval fits inside `[-5%, +5%]`.
+`minimumRelevantEffectPercent=5` means that throughput changes smaller than 5% are treated as practically equivalent
+when the complete paired 95% confidence interval fits inside `[-5%, +5%]`.
 
 ## Terminology
 
-- **Preconditioning run**: Separate JVM process executed and discarded before measured rounds. It may prepare operating-system caches and machine state, but cannot warm compiled code in later JVMs.
-- **JVM warmup iteration**: Preparation inside a JVM that subsequently produces a measurement. Every iteration uses a fresh tree and executor; JVM state such as compiled code survives into measurement.
-- **Measurement iteration**: Timed workload producing one result. The runner performs one measurement iteration per measured JVM.
-- **Round**: One balanced traversal of all commit entries for one scenario. Baseline and candidate measurements with the same round form a pair.
+- **Preconditioning run**: Separate JVM process executed and discarded before measured rounds. It may prepare
+  operating-system caches and machine state, but cannot warm compiled code in later JVMs.
+- **JVM warmup iteration**: Preparation inside a JVM that subsequently produces a measurement. Every iteration uses a
+  fresh tree and executor; JVM state such as compiled code survives into measurement.
+- **Measurement iteration**: Timed workload producing one result. The runner performs one measurement iteration per
+  measured JVM.
+- **Round**: One balanced traversal of all commit entries for one scenario. Baseline and candidate measurements with the
+  same round form a pair.
 - **MRE**: Minimum relevant effect configured by `minimumRelevantEffectPercent`.
 
 ## Start with a control run
@@ -68,7 +78,8 @@ Use the same fixed commit twice:
     -Scenarios .\benchmark-commits\scenarios\parallel-existing-keys-16threads-200k-32m.properties
 ```
 
-The runner rotates execution order. The commit-list index remains stable while `position` shows execution order within a round.
+The runner rotates execution order. The commit-list index remains stable while `position` shows execution order within a
+round.
 
 ## Read the result
 
@@ -90,7 +101,8 @@ Effect comes from the paired 95% confidence interval relative to the scenario's 
 - **`inconclusive`**: None of the previous conditions is met.
 - **`insufficient-data`**: Fewer than two complete pairs.
 
-For identical revisions, the target is `equivalent`. An interval that merely includes zero can still be too wide and is then `inconclusive`.
+For identical revisions, the target is `equivalent`. An interval that merely includes zero can still be too wide and is
+then `inconclusive`.
 
 #### Repeatability
 
@@ -101,14 +113,17 @@ Repeatability is a local interpretation of the corresponding row's CV:
 - **`noisy`**: `CV > 3%`
 - **`insufficient-data`**: Fewer than two successful measurements
 
-These bands are descriptive project conventions, not external standards. CV is diagnostic and is not by itself the calibration gate.
+These bands are descriptive project conventions, not external standards. CV is diagnostic and is not by itself the
+calibration gate.
 
 Typical control results:
 
 - **`equivalent/usable`** or **`equivalent/very-stable`**: desired.
 - **`inconclusive/usable`**: the measurement may be repeatable, but sensitivity is insufficient for the configured MRE.
-- **`equivalent/noisy`**: practical equivalence is demonstrated for this session, but row-level variation deserves attention.
-- **`relevant-improvement/*`** or **`relevant-regression/*`** for identical revisions: false-positive control result that must be investigated.
+- **`equivalent/noisy`**: practical equivalence is demonstrated for this session, but row-level variation deserves
+  attention.
+- **`relevant-improvement/*`** or **`relevant-regression/*`** for identical revisions: false-positive control result
+  that must be investigated.
 
 ### Paired analysis
 
@@ -126,13 +141,16 @@ Inspect:
 - positive, negative, and zero pair counts;
 - whether unusual runs cluster by round or execution position.
 
-For identical revisions, paired signs should not show a persistent one-sided pattern across repeated sessions. The complete paired interval must fit inside `[-MRE, +MRE]` to classify the effect as `equivalent`.
+For identical revisions, paired signs should not show a persistent one-sided pattern across repeated sessions. The
+complete paired interval must fit inside `[-MRE, +MRE]` to classify the effect as `equivalent`.
 
 ### Per-entry repeatability
 
-Inspect CV for **both** commit entries. A candidate's repeatability label does not make the whole control stable when the baseline is noisy.
+Inspect CV for **both** commit entries. A candidate's repeatability label does not make the whole control stable when
+the baseline is noisy.
 
-Do not remove individual measurements merely because they look unusual. First examine execution order, session drift, garbage collection, compilation, external load, CPU saturation, and thermal effects.
+Do not remove individual measurements merely because they look unusual. First examine execution order, session drift,
+garbage collection, compilation, external load, CPU saturation, and thermal effects.
 
 ## Calibration loop
 
@@ -151,7 +169,8 @@ Do not optimize solely for low CV if the resulting workload no longer represents
 
 ### 2. Run the initial control
 
-Start with at least `rounds=8` for calibration. Three rounds are suitable for installation smoke tests, not for judging benchmark quality.
+Start with at least `rounds=8` for calibration. Three rounds are suitable for installation smoke tests, not for judging
+benchmark quality.
 
 ### 3. Change one property at a time
 
@@ -217,7 +236,8 @@ Action:
 
 ### 4. Repeat promising configurations unchanged
 
-A profile is not calibrated because one session looks good. After reaching an `equivalent` paired effect, repeat the exact profile in fresh sessions. Do not tune between confirmation sessions.
+A profile is not calibrated because one session looks good. After reaching an `equivalent` paired effect, repeat the
+exact profile in fresh sessions. Do not tune between confirmation sessions.
 
 ### 5. Freeze the profile
 
@@ -255,13 +275,16 @@ Compare in JDK Mission Control:
 - safepoints;
 - JVM, process, and machine CPU load.
 
-Look for a pattern appearing in both fast/slow pairs. One anomalous recording is weak evidence. JFR timings are diagnostic and must not be used as final benchmark evidence.
+Look for a pattern appearing in both fast/slow pairs. One anomalous recording is weak evidence. JFR timings are
+diagnostic and must not be used as final benchmark evidence.
 
 ## Smoke profiles versus calibrated profiles
 
-A smoke profile verifies installation, parsing, cloning, scheduling, measurement collection, MRE propagation, summary generation, and cleanup. It may use only three rounds and tens of milliseconds of measured work.
+A smoke profile verifies installation, parsing, cloning, scheduling, measurement collection, MRE propagation, summary
+generation, and cleanup. It may use only three rounds and tens of milliseconds of measured work.
 
-High CV and an `inconclusive` effect are acceptable for a smoke profile. Do not use a smoke profile for implementation-performance conclusions.
+High CV and an `inconclusive` effect are acceptable for a smoke profile. Do not use a smoke profile for
+implementation-performance conclusions.
 
 ## Multiple scenarios
 
@@ -278,7 +301,8 @@ Calibrate every scenario separately before combining scenarios in a normal compa
 
 ## What calibration establishes
 
-Calibration establishes that a scenario is useful for comparative measurements on the target environment with the current harness and protocol.
+Calibration establishes that a scenario is useful for comparative measurements on the target environment with the
+current harness and protocol.
 
 Calibration does not establish:
 

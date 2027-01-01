@@ -1,16 +1,16 @@
 package com.conetex.structure.avl.test;
 
-import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.AvlMap;
+import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
-import java.util.SplittableRandom;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -54,7 +54,7 @@ public class AvlTreeMixedOperationsStressTest {
                         int key = owner * KEYS_PER_WRITER + offset;
                         if (((round / KEYS_PER_WRITER) & 1) == 0) {
                             AvlTree.Node<Integer, String> removed = map.delete(key);
-                            if(removed == null){
+                            if (removed == null) {
                                 System.out.println("hi! i am node '" + map.get(key) + "'. why am i not deleted?");
                             }
                             assertNotNull(removed, "writer must remove its own present key " + key);
@@ -125,7 +125,6 @@ public class AvlTreeMixedOperationsStressTest {
     }
 
 
-
     /**
      * Reproduces the parallel-create-delete benchmark workload outside run.ps1:
      * same half-prefill, disjoint congruence-class partitions, per-worker seeded
@@ -134,6 +133,7 @@ public class AvlTreeMixedOperationsStressTest {
      * Override -Davl.mixedRepro.operations=100000 for a short diagnostic run.
      */
     @Test
+    @SuppressWarnings("java:S5786") // Invoked from other packages, so it must stay public.
     public void benchmarkEquivalentInsertDeleteReportsFirstFalseNegative() throws Exception {
         final int threads = 16;
         final int keyRange = 200_000;
@@ -220,7 +220,9 @@ public class AvlTreeMixedOperationsStressTest {
         assertEquals(expectedKeys.size(), AvlTreeValidator.validateStrict(map, expectedKeys));
     }
 
-    /** Same random key-plan construction as the benchmark's insert-delete worker. */
+    /**
+     * Same random key-plan construction as the benchmark's insert-delete worker.
+     */
     private static int[] benchmarkPlan(int workerIndex,
                                        long workerOps, boolean[] expected) {
         assertTrue(workerOps <= Integer.MAX_VALUE);

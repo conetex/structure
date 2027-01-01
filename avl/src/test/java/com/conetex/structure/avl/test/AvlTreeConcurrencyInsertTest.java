@@ -1,6 +1,7 @@
 package com.conetex.structure.avl.test;
 
-import com.conetex.structure.avl.*;
+import com.conetex.structure.avl.AvlMap;
+import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -50,8 +51,7 @@ public class AvlTreeConcurrencyInsertTest {
                                     return existing + 1;
                                 });
                     }
-                }
-                catch (Throwable failure) {
+                } catch (Throwable failure) {
                     failures.add(failure);
                 }
             });
@@ -98,8 +98,7 @@ public class AvlTreeConcurrencyInsertTest {
                             return replacementIds.getAndIncrement();
                         });
                     }
-                }
-                catch (Throwable failure) {
+                } catch (Throwable failure) {
                     failures.add(failure);
                 }
             });
@@ -136,9 +135,7 @@ public class AvlTreeConcurrencyInsertTest {
             int startKey = threadId * keysPerThread;
             int endKey = startKey + keysPerThread;
             for (int k = startKey; k < endKey; k++) {
-                //if (k % 2 != 0) {
-                    benchmark.add(k);
-                //}
+                benchmark.add(k);
             }
         }
 
@@ -158,7 +155,6 @@ public class AvlTreeConcurrencyInsertTest {
                     doneThreads.add(threadId);
                 } catch (Throwable e) {
                     System.err.println("Thread " + threadId + " crashed: " + e);
-                 //   e.printStackTrace();
                 }
             });
         }
@@ -168,7 +164,7 @@ public class AvlTreeConcurrencyInsertTest {
         System.out.println("concurrentMapSizeInvariants insert done");
         assertTrue(finished, "The AvlMap concurrency test timed out!");
 
-        if(doneThreads.size() != numThreads){
+        if (doneThreads.size() != numThreads) {
             System.err.println("missing threads done");
         }
         assertEquals(numThreads, doneThreads.size(), "threads missing in doneThreads set");
@@ -180,30 +176,30 @@ public class AvlTreeConcurrencyInsertTest {
         int avlMapSize = map.size();
         Set<Integer> aSet = new TreeSet<>();
         int i = 0;
-        for(AvlTree.Entry<Integer, String> entry : map){
+        for (AvlTree.Entry<Integer, String> entry : map) {
             aSet.add(entry.key());
             i++;
         }
-        if(i != avlMapSize){
+        if (i != avlMapSize) {
             System.err.println(i + " != " + avlMapSize);
         }
-        if(aSet.size() != avlMapSize){
+        if (aSet.size() != avlMapSize) {
             System.err.println(aSet.size() + " != " + avlMapSize + " we have duplicates");
         }
 
-        if(benchmark.size() != avlMapSize){
+        if (benchmark.size() != avlMapSize) {
             System.err.println(benchmark.size() + " != " + avlMapSize + " we are not like benchmark");
         }
 
-        for(Integer key : benchmark){
-            if(map.findInTree(key) == null){
+        for (Integer key : benchmark) {
+            if (map.findInTree(key) == null) {
                 System.err.print("missing " + key);
 
-                if(aSet.contains(key)){
+                if (aSet.contains(key)) {
                     System.err.print(" ... is present here: " + key + " ");
 
                     for (AvlTree.Entry<Integer, String> current : map) {
-                        if(current.key().equals(key)){
+                        if (current.key().equals(key)) {
                             System.err.print("... look " + current.key() + " ");
                             break;
                         }
@@ -220,9 +216,6 @@ public class AvlTreeConcurrencyInsertTest {
         int height = AvlTreeValidator.validateTree(map);
 
 
-//        assertEquals(expectedSize,avlMapSize, "The number of surviving nodes in the AvlMap is incorrect!");
-//48000 != 95998 we are not like benchmark
-//96000 != 190749 we are not like benchmark
         System.out.println("=== AvlMap concurrency test passed ===");
         System.out.println("Surviving nodes: " + map.size());
         System.out.println("Final tree height:   " + height);
@@ -241,13 +234,10 @@ public class AvlTreeConcurrencyInsertTest {
         for (int offset = 0; offset < keysPerThread; offset++) {
             for (int threadId = 0; threadId < numThreads; threadId++) {
                 int key = threadId * keysPerThread + offset;
-                //map.insertIntoTree(key, threadId + "-value-" + key);
-
                 map.insertIntoTree(
                         key,
                         () -> {
                             java.util.concurrent.locks.LockSupport.parkNanos(l);
-                            //return id + "(" + keyToInsert + "):" + lr;
                             return Integer.toBinaryString(key);
                         },
                         existing -> {
@@ -288,7 +278,6 @@ public class AvlTreeConcurrencyInsertTest {
                     } catch (Exception e) {
                         System.err.println("caught Exception e " + e.getMessage());
                     }
-                    //System.out.println("inserted " + id + " " + key);
                 }
                 doneThreads.add(id);
             });
@@ -341,8 +330,7 @@ public class AvlTreeConcurrencyInsertTest {
                         );
                     }
                     doneThreads.add(id);
-                }
-                catch (Throwable failure) {
+                } catch (Throwable failure) {
                     System.err.println("error: " + failure.getMessage());
                     failures.add(failure);
                 }
@@ -367,7 +355,7 @@ public class AvlTreeConcurrencyInsertTest {
     }
 
 
-    public static void concurrentMapInsertPerf(int numThreads,  int keysPerThread, long parkNanos) throws InterruptedException {
+    public static void concurrentMapInsertPerf(int numThreads, int keysPerThread, long parkNanos) throws InterruptedException {
         final Set<Integer> doneThreads = Collections.synchronizedSet(new TreeSet<>());
         final List<Throwable> failures = Collections.synchronizedList(new ArrayList<>());
         final AvlMap<Integer, String> map = new InstrumentedAvlTreeSupport.TestMap<>();
@@ -384,7 +372,7 @@ public class AvlTreeConcurrencyInsertTest {
                         map.insertIntoTree(
                                 keyToInsert,
                                 () -> {
-                                    if(parkNanos > 0L) {
+                                    if (parkNanos > 0L) {
                                         java.util.concurrent.locks.LockSupport.parkNanos(parkNanos);
                                     }
                                     return id + "-value-" + keyToInsert;
@@ -395,8 +383,7 @@ public class AvlTreeConcurrencyInsertTest {
                         );
                     }
                     doneThreads.add(id);
-                }
-                catch (Throwable failure) {
+                } catch (Throwable failure) {
                     System.err.println("failure-Message: " + failure.getMessage());
                     failures.add(failure);
                 }
@@ -416,11 +403,11 @@ public class AvlTreeConcurrencyInsertTest {
 
         System.err.println();
         for (int key = 0; key < expectedSize; key++) {
-            if (map.findInTree(key) == null){
+            if (map.findInTree(key) == null) {
                 System.err.print("mfr missing " + key);
                 for (AvlTree.Entry<Integer, String> current : map) {
-                    if(current.key().equals(key)){
-                        System.err.print("... present here - see 1 " + current.key() + " " + ((AvlTree.Node<?,?>)current).height() + " ");
+                    if (current.key().equals(key)) {
+                        System.err.print("... present here - see 1 " + current.key() + " " + ((AvlTree.Node<?, ?>) current).height() + " ");
                         break;
                     }
                 }
@@ -446,14 +433,17 @@ public class AvlTreeConcurrencyInsertTest {
     void concurrentMapInsertPerfHighParallelSpeed4() throws InterruptedException {
         concurrentMapInsertPerf(128, 200, 2_500_000L);
     }
+
     @Test
     void concurrentMapInsertPerfHighParallelSpeed3() throws InterruptedException {
         concurrentMapInsertPerf(128, 200, 250_000L);
     }
+
     @Test
     void concurrentMapInsertPerfHighParallelSpeed2() throws InterruptedException {
         concurrentMapInsertPerf(128, 200, 25_000L);
     }
+
     @Test
     void b_concurrentMapInsertPerfHighParallelSpeed1() throws InterruptedException {
         concurrentMapInsertPerf(128, 200, 0L);
@@ -461,7 +451,7 @@ public class AvlTreeConcurrencyInsertTest {
 
     @Test
     void b_concurrentMapInsertPerfMediumParallelSpeed1() throws InterruptedException {
-        concurrentMapInsertPerf(16,  1600, 0L);
+        concurrentMapInsertPerf(16, 1600, 0L);
     }
 
     @Test
@@ -489,7 +479,7 @@ public class AvlTreeConcurrencyInsertTest {
                         map.insertIntoTree(
                                 keyToInsert,
                                 () -> {
-                                    if(parkNanos > 0L) {
+                                    if (parkNanos > 0L) {
                                         java.util.concurrent.locks.LockSupport.parkNanos(parkNanos);
                                     }
                                     return id + "-value-" + keyToInsert;
@@ -500,8 +490,7 @@ public class AvlTreeConcurrencyInsertTest {
                         );
                     }
                     doneThreads.add(id);
-                }
-                catch (Throwable failure) {
+                } catch (Throwable failure) {
                     System.err.println("failure-Message: " + failure.getMessage());
                     failures.add(failure);
                 }
@@ -521,11 +510,11 @@ public class AvlTreeConcurrencyInsertTest {
 
         System.err.println();
         for (int key = 0; key < expectedSize; key++) {
-            if (map.findInTree(key) == null){
+            if (map.findInTree(key) == null) {
                 System.err.print("alternating missing " + key);
                 for (AvlTree.Entry<Integer, String> current : map) {
-                    if(current.key().equals(key)){
-                        System.err.print("... but there—look 2 " + current.key() + " " + ((AvlTree.Node<?,?>)current).height() + " ");
+                    if (current.key().equals(key)) {
+                        System.err.print("... but there—look 2 " + current.key() + " " + ((AvlTree.Node<?, ?>) current).height() + " ");
                         break;
                     }
                 }
@@ -567,7 +556,7 @@ public class AvlTreeConcurrencyInsertTest {
         for (int i = 0; i < totalKeys; i++) {
             keyQueue.offer(i);
         }
-        
+
         ExecutorService executor = Executors.newFixedThreadPool(numThreads);
         for (int threadId = 0; threadId < numThreads; threadId++) {
             final int id = threadId;
@@ -577,12 +566,11 @@ public class AvlTreeConcurrencyInsertTest {
                     while ((keyToInsert = keyQueue.poll()) != null) {
                         final int key = keyToInsert;
                         // Alternate between a long and short wait for each key
-                        //final long parkNanos = ((keyToInsert % 2) == 0) ? longParkNanos : shortParkNanos;
                         map.insertIntoTree(
                                 key,
                                 () -> {
                                     long parkNanos = ((key % 2) == 0) ? longParkNanos : shortParkNanos;
-                                    if(parkNanos > 0L) {
+                                    if (parkNanos > 0L) {
                                         java.util.concurrent.locks.LockSupport.parkNanos(parkNanos);
                                     }
                                     return id + "-value-" + key;
@@ -593,8 +581,7 @@ public class AvlTreeConcurrencyInsertTest {
                         );
                     }
                     doneThreads.add(id);
-                }
-                catch (Throwable failure) {
+                } catch (Throwable failure) {
                     System.err.println("failure-Message: " + failure.getMessage());
                     failures.add(failure);
                 }
@@ -613,10 +600,10 @@ public class AvlTreeConcurrencyInsertTest {
 
         System.err.println();
         for (int key = 0; key < totalKeys; key++) {
-            if (map.findInTree(key) == null){
+            if (map.findInTree(key) == null) {
                 System.err.print("sharedQueue missing " + key);
                 for (AvlTree.Entry<Integer, String> current : map) {
-                    if(current.key().equals(key)){
+                    if (current.key().equals(key)) {
                         System.err.print("... present here - see 3 " + current.key() + " " + " ");
                         break;
                     }

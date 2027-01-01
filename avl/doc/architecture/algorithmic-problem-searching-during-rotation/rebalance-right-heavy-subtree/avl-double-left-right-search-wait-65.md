@@ -1,12 +1,21 @@
 # Left-right double rotation: searches waiting at 65
 
-See the [left-right baseline](avl-double-left-right-rotation.md). This case starts at [frame 12](avl-double-left-right-rotation.md#frame-12), just after `65.lockedMarkStructureOn()`. One `S<key>` thread per strict descendant of `65` in the pre-rotation tree. This covers the original branch below the wait node, including intermediate targets, while excluding a trivial search for the wait node itself. The threads already hold a reference to `65` before it is marked, without reading a child edge from it. They have passed any ancestor that was marked earlier. This is a separate schedule from the other wait-node cases.
+See the [left-right baseline](avl-double-left-right-rotation.md). This case starts
+at [frame 12](avl-double-left-right-rotation.md#frame-12), just after `65.lockedMarkStructureOn()`. One `S<key>` thread
+per strict descendant of `65` in the pre-rotation tree. This covers the original branch below the wait node, including
+intermediate targets, while excluding a trivial search for the wait node itself. The threads already hold a reference to
+`65` before it is marked, without reading a child edge from it. They have passed any ancestor that was marked earlier.
+This is a separate schedule from the other wait-node cases.
 
-**Experiment only:** wait at a red current node, then resume at that same node object and read the current child links. No restart, edge validation, or recovery. Blue does not block a search. `✓` means success; `✗` means the search reached `null`; it is attached to the last node inspected. This is not the behavior claimed for `optimisticSearch()`.
+**Experiment only:** wait at a red current node, then resume at that same node object and read the current child links.
+No restart, edge validation, or recovery. Blue does not block a search. `✓` means success; `✗` means the search reached
+`null`; it is attached to the last node inspected. This is not the behavior claimed for `optimisticSearch()`.
 
 ## Initial wait
 
-Thread `C` continues along the baseline. The searches stay at `65` through the topology writes in [frame 13](avl-double-left-right-rotation.md#frame-13). No thread follows a pre-rotation child link out of the wait node.
+Thread `C` continues along the baseline. The searches stay at `65` through the topology writes
+in [frame 13](avl-double-left-right-rotation.md#frame-13). No thread follows a pre-rotation child link out of the wait
+node.
 
 ```mermaid
 block-beta
@@ -42,7 +51,9 @@ block-beta
 
 ## After baseline frame 14
 
-One schedule: after [frame 14](avl-double-left-right-rotation.md#frame-14), run each search until it finishes or meets a red node, before `C` advances to [frame 15](avl-double-left-right-rotation.md#frame-15). `S60` ⏳ at `50`; `S70` ⏳ at `80`.
+One schedule: after [frame 14](avl-double-left-right-rotation.md#frame-14), run each search until it finishes or meets a
+red node, before `C` advances to [frame 15](avl-double-left-right-rotation.md#frame-15). `S60` ⏳ at `50`; `S70` ⏳ at
+`80`.
 
 ```mermaid
 block-beta
@@ -79,7 +90,9 @@ block-beta
 
 ## After baseline frame 15
 
-One schedule: after [frame 15](avl-double-left-right-rotation.md#frame-15), run each search until it finishes or meets a red node, before `C` advances to [frame 16](avl-double-left-right-rotation.md#frame-16). `S60` ✓ at `60`; `S70` ⏳ at `80`.
+One schedule: after [frame 15](avl-double-left-right-rotation.md#frame-15), run each search until it finishes or meets a
+red node, before `C` advances to [frame 16](avl-double-left-right-rotation.md#frame-16). `S60` ✓ at `60`; `S70` ⏳ at
+`80`.
 
 ```mermaid
 block-beta
@@ -117,7 +130,9 @@ block-beta
 
 ## After baseline frame 16
 
-One schedule: after [frame 16](avl-double-left-right-rotation.md#frame-16), run each search until it finishes or meets a red node, before `C` advances to [frame 17](avl-double-left-right-rotation.md#frame-17). `S60` ✓ at `60`; `S70` ✓ at `70`.
+One schedule: after [frame 16](avl-double-left-right-rotation.md#frame-16), run each search until it finishes or meets a
+red node, before `C` advances to [frame 17](avl-double-left-right-rotation.md#frame-17). `S60` ✓ at `60`; `S70` ✓ at
+`70`.
 
 ```mermaid
 block-beta
@@ -160,4 +175,5 @@ block-beta
 | `S60`  | `65 → 50 → 60`      | ✓ Success; can wait again at `50` |
 | `S70`  | `65 → 80 → 70`      | ✓ Success; can wait again at `80` |
 
-Later scheduling can remove a second wait, but it does not change the result in this double-rotation experiment with no further mutations.
+Later scheduling can remove a second wait, but it does not change the result in this double-rotation experiment with no
+further mutations.

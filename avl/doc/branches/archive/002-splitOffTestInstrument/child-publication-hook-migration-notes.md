@@ -6,7 +6,7 @@ No repository/SharePoint edits, commit or push were performed by the assistant.
 ## Design
 
 Remove ChildPublishedTestHook, its static field, registration methods and notifier
-from production. Introduce protected publishChildLocked(inserted, leftSide), which
+from production. Introduce protected publishChildLocked (inserted, leftSide), which
 performs the actual child-edge assignment and retains the existing CHILD_PUBLISHED
 trace event. It neither constructs nodes nor acquires/releases locks or propagates
 heights. Caller validates the empty edge and holds the parent write lock.

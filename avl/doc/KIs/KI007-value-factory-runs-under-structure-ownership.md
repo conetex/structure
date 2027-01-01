@@ -1,19 +1,22 @@
 # KI007: the value factory runs under structure ownership of the publication target
 
-
 **Status:** Open API-contract issue. Pre-existing; identified during the 011 review; improved by V1 (`ba6896d`).
 
 **Behavior:**
 
-- For a new key, `ValueFactory.create()` runs exactly once, while the inserting thread owns the publication target (stable ownership, even version).
+- For a new key, `ValueFactory.create()` runs exactly once, while the inserting thread owns the publication target
+  (stable ownership, even version).
 - Since V1, optimistic traversals through the target are no longer blocked.
 - Repair iterations and publications that need the target still wait.
 - A waiting repair keeps holding its own parent's ownership, so a slow factory can stall repairs along the path.
 
 **Re-entrancy** (code analysis, not covered by tests): A factory that inserts into the same tree is unsupported.
 
-- If the nested insert publishes at the owned target, the non-reentrant acquisition throws `IllegalMonitorStateException`.
-- If the nested insert's repair needs the owned target as the repair parent, `repairLocalIterationWithParentMonitor` skips acquisition, because the thread already owns it. Its `finally` then releases the outer insert's ownership. The outer insert fails at `lockedMarkStructureOn()` without publishing.
+- If the nested insert publishes at the owned target, the non-reentrant acquisition throws
+  `IllegalMonitorStateException`.
+- If the nested insert's repair needs the owned target as the repair parent, `repairLocalIterationWithParentMonitor`
+  skips acquisition, because the thread already owns it. Its `finally` then releases the outer insert's ownership. The
+  outer insert fails at `lockedMarkStructureOn()` without publishing.
 
 **Rule:**
 

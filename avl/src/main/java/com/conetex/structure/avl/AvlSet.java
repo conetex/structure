@@ -1,18 +1,15 @@
 package com.conetex.structure.avl;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Concurrent AVL-backed set. Single-element removal is supported; bulk deletion remains unsupported.
  *
- * <p>Iteration, {@code size()} and {@code toArray} operate on a non-atomic traversal and
- * reflect the tree at the time of traversal.</p>
+ * <p>Iterators traverse the live tree, not a snapshot. The tree must not be structurally
+ * modified while an iterator is in use or while {@code size()} or {@code toArray()} is running;
+ * callers must provide external synchronization.</p>
  */
-public class AvlSet<K extends Comparable<K>> extends AvlTraversal.TreeSnapshotable<K, K>
+public class AvlSet<K extends Comparable<K>> extends AvlTree.AbstractTree<K, K>
         implements Iterable<K>,
         Set<K> {
 
@@ -27,7 +24,6 @@ public class AvlSet<K extends Comparable<K>> extends AvlTraversal.TreeSnapshotab
         if (keyToInsert == null) {
             return;
         }
-        //super.insertNEW(keyToInsert, (lr) -> keyToInsert, existing -> existing);
         super.insertOrReplace(keyToInsert, () -> keyToInsert);
     }
 
@@ -41,12 +37,23 @@ public class AvlSet<K extends Comparable<K>> extends AvlTraversal.TreeSnapshotab
     }
 
     public Iterable<K> reverseIterable() {
-        return () -> new AvlTraversal.ReverseSetIterator<>(this.getRoot());
+        return this::reverseIterator;
     }
 
     @Override
     public boolean isEmpty() {
         return this.getRoot() == null;
+    }
+
+    @Override
+    public int size() {
+        int count = 0;
+        Iterator<K> iterator = this.iterator();
+        while (count < Integer.MAX_VALUE && iterator.hasNext()) {
+            iterator.next();
+            count++;
+        }
+        return count;
     }
 
     @Override
@@ -64,28 +71,13 @@ public class AvlSet<K extends Comparable<K>> extends AvlTraversal.TreeSnapshotab
 
     @Override
     public Iterator<K> iterator() {
-        Iterator<AvlTree.Entry<K, K>> entries = super.inOrderSnapshot().iterator();
-        return new Iterator<>() {
-
-            @Override
-            public boolean hasNext() {
-                return entries.hasNext();
-            }
-
-            @Override
-            public K next() {
-                AvlTree.Entry<K, K> entry = entries.next();
-                if (entry == null) {
-                    return null;
-                }
-                return entry.key();
-            }
-
-        };
+        return new AvlTraversal.InOrderSetIterator<>(this.getRoot());
     }
 
     private List<K> toList() {
-        return new ArrayList<>(this);
+        List<K> result = new ArrayList<>();
+        this.iterator().forEachRemaining(result::add);
+        return result;
     }
 
     @Override
@@ -106,9 +98,7 @@ public class AvlSet<K extends Comparable<K>> extends AvlTraversal.TreeSnapshotab
      */
     @Override
     public boolean add(K k) {
-        if (k == null) {
-            throw new NullPointerException();
-        }
+        Objects.requireNonNull(k, "key must not be null");
         if (this.findNodeInTree(k) != null) {
             return false;
         }

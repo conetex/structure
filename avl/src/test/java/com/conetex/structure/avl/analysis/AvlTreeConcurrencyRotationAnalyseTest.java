@@ -1,16 +1,12 @@
 package com.conetex.structure.avl.analysis;
 
-import com.conetex.structure.avl.*;
+import com.conetex.structure.avl.AvlMap;
+import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import com.conetex.structure.avl.test.ExecutorTestSupport;
 import com.conetex.structure.avl.test.InstrumentedAvlTreeSupport;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
-
-import org.junit.jupiter.api.TestMethodOrder;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.AfterEach;
 
 import java.lang.reflect.Field;
 import java.util.*;
@@ -69,6 +65,8 @@ by rotating, do I possibly skip balance needs of others?
 @EnabledIfSystemProperty(named = "analysis.rotation", matches = "true")
 @TestMethodOrder(MethodOrderer.MethodName.class)
 public class AvlTreeConcurrencyRotationAnalyseTest {
+
+    private static final System.Logger LOGGER = System.getLogger(AvlTreeConcurrencyRotationAnalyseTest.class.getName());
 
     public static final int NUM_OF_INSERTS = 20000;
     public static final int NUM_OF_THREADS = 124;
@@ -355,7 +353,7 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
                         }
                         threadsCompleted.incrementAndGet();
                     } catch (Exception e) {
-                        System.err.println("  Thread " + threadId + " error: " + e.getMessage());
+                        LOGGER.log(System.Logger.Level.ERROR, "  Thread " + threadId + " error: " + e.getMessage());
                     }
                 }));
             }
@@ -368,20 +366,20 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
                     f.get(120, TimeUnit.SECONDS);
                 } catch (java.util.concurrent.TimeoutException te) {
                     hadTimeout = true;
-                    System.err.println("A worker future timed out - possible deadlock. Dumping thread stacks and cancelling remaining tasks.");
+                    LOGGER.log(System.Logger.Level.ERROR, "A worker future timed out - possible deadlock. Dumping thread stacks and cancelling remaining tasks.");
                     // Dump all thread stacks for debugging
                     Map<Thread, StackTraceElement[]> stacks = Thread.getAllStackTraces();
                     for (Map.Entry<Thread, StackTraceElement[]> entry : stacks.entrySet()) {
                         Thread th = entry.getKey();
-                        System.err.println("--- Thread: " + th.getName() + " (id=" + th.getId() + ") state=" + th.getState());
+                        LOGGER.log(System.Logger.Level.ERROR, "--- Thread: " + th.getName() + " (id=" + th.getId() + ") state=" + th.getState());
                         for (StackTraceElement ste : entry.getValue()) {
-                            System.err.println("    at " + ste.toString());
+                            LOGGER.log(System.Logger.Level.ERROR, "    at " + ste);
                         }
                     }
                     executor.shutdownNow();
                     break;
                 } catch (Exception e) {
-                    System.err.println("Worker future failed: " + e.getMessage());
+                    LOGGER.log(System.Logger.Level.ERROR, "Worker future failed: " + e.getMessage());
                 }
             }
             boolean finished = ExecutorTestSupport.shutdownAndAwaitTermination(
@@ -389,15 +387,15 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
             assertTrue(finished, "Repair workers remain active after cancellation; tree will not be validated");
             assertFalse(hadTimeout, "Test timed out - possible deadlock!");
 
-            System.out.printf("  Threads completed: %s/%s%n" , threadsCompleted.get() , numThreadsForRepair);
-            System.out.printf("  Total repair calls: %s" , totalRepairCalls.get());
+            System.out.printf("  Threads completed: %s/%s%n", threadsCompleted.get(), numThreadsForRepair);
+            System.out.printf("  Total repair calls: %s", totalRepairCalls.get());
 
             // Log rotation statistics from Phase 2
             System.out.printf("  Rotation statistics:%n");
-            System.out.printf("    rotateLeftLocked: %s%n" , InstrumentedAvlTreeSupport.getRotateLeftLockedCount());
-            System.out.printf("    rotateRightLocked: %s%n" , InstrumentedAvlTreeSupport.getRotateRightLockedCount());
-            System.out.printf("    rotateLeftRightLocked: %s%n" , InstrumentedAvlTreeSupport.getRotateLeftRightLockedCount());
-            System.out.printf("    rotateRightLeftLocked: %s%n" , InstrumentedAvlTreeSupport.getRotateRightLeftLockedCount());
+            System.out.printf("    rotateLeftLocked: %s%n", InstrumentedAvlTreeSupport.getRotateLeftLockedCount());
+            System.out.printf("    rotateRightLocked: %s%n", InstrumentedAvlTreeSupport.getRotateRightLockedCount());
+            System.out.printf("    rotateLeftRightLocked: %s%n", InstrumentedAvlTreeSupport.getRotateLeftRightLockedCount());
+            System.out.printf("    rotateRightLeftLocked: %s%n", InstrumentedAvlTreeSupport.getRotateRightLeftLockedCount());
 
             // Phase 3: Verify BST properties after all repairs
             validateBSTProperties(tree);
@@ -408,7 +406,7 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
             balanceErrorCountInt = balanceErrorCount.get();
             System.out.println("iteration " + (iteration + 1) + "/" + maxNumOfIterations + ":  Balance errors found: " + balanceErrorCountInt);
             if (balanceErrorCountBeforeInt < balanceErrorCountInt && balanceErrorCountBeforeInt >= 0) {
-                System.err.println("iteration " + (iteration + 1) + "/" + maxNumOfIterations + ":  Balance errors found: " + balanceErrorCountInt + ". that is more than before " + balanceErrorCountBeforeInt);
+                LOGGER.log(System.Logger.Level.ERROR, "iteration " + (iteration + 1) + "/" + maxNumOfIterations + ":  Balance errors found: " + balanceErrorCountInt + ". that is more than before " + balanceErrorCountBeforeInt);
             }
 
             // Collect iteration statistics
@@ -560,10 +558,9 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
     void repairOnOnlyChildLeafsMaxParallel() throws InterruptedException {
         runSystematicRepairTest(
                 (node, tree) -> {
-                    if (node.left == null && node.right == null) {
-                        if (node.parent.left() == null || node.parent.right() == null) {
+                    if (node.left == null && node.right == null
+                            && (node.parent.left() == null || node.parent.right() == null)) {
                             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(node);
-                        }
                     }
                 }
                 , NUM_OF_INSERTS, NUM_OF_THREADS, 1, true);
@@ -573,10 +570,9 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
     void repairOnOnlyChildLeafsParallelInMultiTranches() throws InterruptedException {
         runSystematicRepairTest(
                 (node, tree) -> {
-                    if (node.left == null && node.right == null) {
-                        if (node.parent.left() == null || node.parent.right() == null) {
+                    if (node.left == null && node.right == null
+                            && (node.parent.left() == null || node.parent.right() == null)) {
                             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(node);
-                        }
                     }
                 }
                 , NUM_OF_INSERTS, NUM_OF_THREADS, NUM_OF_TRANCHES_MULTI, true);
@@ -586,10 +582,9 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
     void repairOnOnlyChildLeafs1by1() throws InterruptedException {
         runSystematicRepairTest(
                 (node, tree) -> {
-                    if (node.left == null && node.right == null) {
-                        if (node.parent.left() == null || node.parent.right() == null) {
+                    if (node.left == null && node.right == null
+                            && (node.parent.left() == null || node.parent.right() == null)) {
                             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(node);
-                        }
                     }
                 }
                 , NUM_OF_INSERTS, NUM_OF_THREADS, NUM_OF_THREADS, true);
@@ -599,10 +594,9 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
     void repairOnOnlyChildLeafsMaxParallelInvalidHeights() throws InterruptedException {
         runSystematicRepairTest(
                 (node, tree) -> {
-                    if (node.left == null && node.right == null) {
-                        if (node.parent.left() == null || node.parent.right() == null) {
+                    if (node.left == null && node.right == null
+                            && (node.parent.left() == null || node.parent.right() == null)) {
                             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(node);
-                        }
                     }
                 }
                 , NUM_OF_INSERTS, NUM_OF_THREADS, 1, false);
@@ -612,10 +606,9 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
     void repairOnOnlyChildLeafsParallelInMultiTranchesInvalidHeights() throws InterruptedException {
         runSystematicRepairTest(
                 (node, tree) -> {
-                    if (node.left == null && node.right == null) {
-                        if (node.parent.left() == null || node.parent.right() == null) {
+                    if (node.left == null && node.right == null
+                            && (node.parent.left() == null || node.parent.right() == null)) {
                             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(node);
-                        }
                     }
                 }
                 , NUM_OF_INSERTS, NUM_OF_THREADS, NUM_OF_TRANCHES_MULTI, false);
@@ -625,10 +618,9 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
     void repairOnOnlyChildLeafs1by1InvalidHeights() throws InterruptedException {
         runSystematicRepairTest(
                 (node, tree) -> {
-                    if (node.left == null && node.right == null) {
-                        if (node.parent.left() == null || node.parent.right() == null) {
+                    if (node.left == null && node.right == null
+                            && (node.parent.left() == null || node.parent.right() == null)) {
                             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(node);
-                        }
                     }
                 }
                 , NUM_OF_INSERTS, NUM_OF_THREADS, NUM_OF_THREADS, false);
@@ -637,9 +629,9 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
     /**
      * Generic systematic repair test that can be configured with different repair strategies.
      *
-     * @param strategy     The repair strategy to apply to nodes
-     * @param numInserts   Number of items to insert into the tree
-     * @param numThreads   Number of threads to use for repairs
+     * @param strategy   The repair strategy to apply to nodes
+     * @param numInserts Number of items to insert into the tree
+     * @param numThreads Number of threads to use for repairs
      * @throws InterruptedException if thread operations fail
      */
     private void runSystematicRepairTest(NodeRepairStrategy strategy, int numInserts,
@@ -679,7 +671,7 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
             if (node != null) {
                 nodeListsPerThread.get(threadIndex).add(node);
             } else {
-                System.err.println("  key " + key + " not found");
+                LOGGER.log(System.Logger.Level.ERROR, "  key " + key + " not found");
             }
         }
 
@@ -692,7 +684,6 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
         assertEquals(numInserts, totalNodesDistributed, "All nodes should be distributed");
 
         // Count initial balance errors BEFORE repairs
-        //System.out.println("\nCounting initial balance errors (before repairs)...");
 
 
         AtomicInteger balanceAfter = countBalanceErrors(tree);
@@ -728,7 +719,6 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
             ExecutorService trancheExecutor = Executors.newFixedThreadPool(Math.max(1, end - start));
             List<java.util.concurrent.Future<?>> trancheFutures = new ArrayList<>();
 
-            //for (int t = end - 1; t >= start; t--) {
             for (int t = start; t < end; t++) {
                 final int threadId = t;
                 final List<AvlTree.Node<Integer, String>> nodesToRepair = nodeListsPerThread.get(t);
@@ -738,7 +728,7 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
                             strategy.repairNode(node, tree);
                         }
                     } catch (Exception e) {
-                        System.err.println("  Thread " + threadId + " error: " + e.getMessage());
+                        LOGGER.log(System.Logger.Level.ERROR, "  Thread " + threadId + " error: " + e.getMessage());
                     }
                 }));
             }
@@ -750,11 +740,11 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
                     f.get(120, TimeUnit.SECONDS);
                 } catch (java.util.concurrent.TimeoutException te) {
                     trancheHadTimeout = true;
-                    System.err.println("A worker future in tranche timed out - possible deadlock.");
+                    LOGGER.log(System.Logger.Level.ERROR, "A worker future in tranche timed out - possible deadlock.");
                     trancheExecutor.shutdownNow();
                     break;
                 } catch (Exception e) {
-                    System.err.println("Worker future failed: " + e.getMessage());
+                    LOGGER.log(System.Logger.Level.ERROR, "Worker future failed: " + e.getMessage());
                 }
             }
             boolean trancheFinished = ExecutorTestSupport.shutdownAndAwaitTermination(
@@ -771,7 +761,7 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
             System.out.print("BST properties validated.");
             System.out.println(" after tranche " + trancheIndex + ": Balance errors found: " + balanceAfterCount);
             if (balanceErrorCountBeforeInt < balanceAfterCount && balanceErrorCountBeforeInt >= 0) {
-                System.err.println("  after tranche " + trancheIndex + ": Balance errors found: " + balanceAfterCount + ". that is more than before " + balanceErrorCountBeforeInt);
+                LOGGER.log(System.Logger.Level.ERROR, "  after tranche " + trancheIndex + ": Balance errors found: " + balanceAfterCount + ". that is more than before " + balanceErrorCountBeforeInt);
             }
 
             // Read rotation counters (cumulative)
@@ -789,7 +779,6 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
         // Print unified statistics table (includes Delta column)
         printStatisticsTable(iterationStats);
 
-        //System.out.println("=== Test PASSED ===\n");
     }
 
     private static List<Integer> phase1(int numInserts, InstrumentedAvlTreeSupport.TestMap<Integer, String> tree, boolean doCalculateHeights) {
@@ -911,7 +900,7 @@ public class AvlTreeConcurrencyRotationAnalyseTest {
             return;
         }
 
-        System.out.printf("\n___________________________________________________ STATISTICS ___________________________________________________%n");
+        System.out.printf("%n___________________________________________________ STATISTICS ___________________________________________________%n");
         System.out.printf("%-7s | %-12s | %-12s | %-12s | %-12s | %-12s | %-12s | %-12s%n",
                 "Iter/Tr", "RotL", "RotR", "RotLR", "RotRL", "RotSum", "BalErr", "BalErrDelta");
         System.out.printf("--------|--------------|--------------|--------------|--------------|--------------|--------------|---------------%n");
@@ -1156,13 +1145,10 @@ key	tranche	at
             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n17);
             System.out.println("=========================================== repair n18 " + n18.value());
             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n18);
-            //System.out.println("=========================================== repair n19 " + n19.value());
             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n19);
 
-            //System.out.println("=========================================== end ");
             System.out.println(printNodes(rootSentinel.right, maxDepth, nullNodeRepresentationToUse, hiddenSubtreeRepresentationToUse, n -> (n.key) + "|" + n.height));
 
-            //System.out.println("=========================================== ");
             AvlTreeValidator.validateNode(map.getRoot(), null, null, false);
 
         } finally {
@@ -1193,27 +1179,27 @@ key	tranche	at
             rootSentinel.right.right.right = new AvlTree.MapNode<>(rootSentinel.right.right, null, 59, "59", null, 3);
             rootSentinel.right.right.right.right = new AvlTree.MapNode<>(rootSentinel.right.right.right, null, 61, "61", null, 2);
             rootSentinel.right.right.right.right.right = new AvlTree.MapNode<>(rootSentinel.right.right.right.right, null, 62, "62", null, 1);
-            AvlTree.Node<Integer, String> n16_62 = rootSentinel.right.right.right.right.right;
+            AvlTree.Node<Integer, String> n1662 = rootSentinel.right.right.right.right.right;
             rootSentinel.right.right.right.right.left = new AvlTree.MapNode<>(rootSentinel.right.right.right.right, null, 60, "60", null, 1);
-            AvlTree.Node<Integer, String> n09_60 = rootSentinel.right.right.right.right.left;
+            AvlTree.Node<Integer, String> n0960 = rootSentinel.right.right.right.right.left;
 
             rootSentinel.right.left = new AvlTree.MapNode<>(rootSentinel.right, null, 51, "51", null, 6);
             rootSentinel.right.left.right = new AvlTree.MapNode<>(rootSentinel.right.left, null, 52, "52", null, 4);
             rootSentinel.right.left.right.right = new AvlTree.MapNode<>(rootSentinel.right.left.right, null, 53, "53", null, 3);
             rootSentinel.right.left.right.right.right = new AvlTree.MapNode<>(rootSentinel.right.left.right.right, null, 55, "55", null, 2);
             rootSentinel.right.left.right.right.right.right = new AvlTree.MapNode<>(rootSentinel.right.left.right.right.right, null, 56, "56", null, 1);
-            AvlTree.Node<Integer, String> n12_56 = rootSentinel.right.left.right.right.right.right;
+            AvlTree.Node<Integer, String> n1256 = rootSentinel.right.left.right.right.right.right;
             rootSentinel.right.left.right.right.right.left = new AvlTree.MapNode<>(rootSentinel.right.left.right.right.right, null, 54, "54", null, 1);
-            AvlTree.Node<Integer, String> n15_54 = rootSentinel.right.left.right.right.right.left;
+            AvlTree.Node<Integer, String> n1554 = rootSentinel.right.left.right.right.right.left;
 
             rootSentinel.right.left.left = new AvlTree.MapNode<>(rootSentinel.right.left, null, 50, "50", null, 5);
             rootSentinel.right.left.left.left = new AvlTree.MapNode<>(rootSentinel.right.left.left, null, 48, "48", null, 4);
             rootSentinel.right.left.left.left.left = new AvlTree.MapNode<>(rootSentinel.right.left.left.left, null, 47, "47", null, 3);
             rootSentinel.right.left.left.left.right = new AvlTree.MapNode<>(rootSentinel.right.left.left.left, null, 49, "49", null, 1);
-            AvlTree.Node<Integer, String> n02_49 = rootSentinel.right.left.left.left.right;
+            AvlTree.Node<Integer, String> n0249 = rootSentinel.right.left.left.left.right;
             rootSentinel.right.left.left.left.left.left = new AvlTree.MapNode<>(rootSentinel.right.left.left.left.left, null, 46, "46", null, 2);
             rootSentinel.right.left.left.left.left.left.left = new AvlTree.MapNode<>(rootSentinel.right.left.left.left.left.left, null, 45, "45", null, 1);
-            AvlTree.Node<Integer, String> n07_45 = rootSentinel.right.left.left.left.left.left.left;
+            AvlTree.Node<Integer, String> n0745 = rootSentinel.right.left.left.left.left.left.left;
 
 
             String compactNullNodeRepresentation = "";
@@ -1235,20 +1221,20 @@ key	tranche	at
             System.out.println("=========================================== initial ");
             System.out.println(printNodes(rootSentinel.right, maxDepth, nullNodeRepresentationToUse, hiddenSubtreeRepresentationToUse, n -> (n.key) + "|" + n.height));
 
-            System.out.println("=========================================== leaf repair n2 " + n02_49.value());
-            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n02_49);
+            System.out.println("=========================================== leaf repair n2 " + n0249.value());
+            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n0249);
 
-            System.out.println("=========================================== onlyChild repair n7 " + n07_45.value());
-            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n07_45);
+            System.out.println("=========================================== onlyChild repair n7 " + n0745.value());
+            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n0745);
 
-            System.out.println("=========================================== leaf repair n9 " + n09_60.value());
-            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n09_60);
+            System.out.println("=========================================== leaf repair n9 " + n0960.value());
+            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n0960);
 
-            System.out.println("=========================================== leaf repair n12 " + n12_56.value());
-            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n12_56);
+            System.out.println("=========================================== leaf repair n12 " + n1256.value());
+            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n1256);
 
-            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n15_54);
-            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n16_62);
+            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n1554);
+            InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n1662);
 
 
             System.out.println(printNodes(rootSentinel.right, maxDepth, nullNodeRepresentationToUse, hiddenSubtreeRepresentationToUse, n -> n.key + "|" + n.height));
@@ -1321,9 +1307,7 @@ key	tranche	at
 
 
             System.out.println("=========================================== initial ");
-            //System.out.println("=========================================== repair n0 " + n00.value());
             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n00);
-            //System.out.println("=========================================== repair n1 " + n01.value());
             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n01);
             System.out.println("=========================================== repair n2 " + n02.value());
             InstrumentedAvlTreeSupport.TestMap.repairNodeForTest(n02);

@@ -1,12 +1,25 @@
 # Right-left double rotation: baseline
 
-One successful local repair iteration, inferred from `AvlTree.java`. `C` denotes insert-origin repair; the incoming height snapshot is illustrative, not a claim that a lone insert into a quiescent tree produced it. No contention or retries are assumed. Ancestors and unrelated branches are omitted. The implementation calls **one** `rotateRightLeftLocked()` with all four marks held, not two separately exposed single rotations.
+One successful local repair iteration, inferred from `AvlTree.java`. `C` denotes insert-origin repair; the incoming
+height snapshot is illustrative, not a claim that a lone insert into a quiescent tree produced it. No contention or
+retries are assumed. Ancestors and unrelated branches are omitted. The implementation calls **one**
+`rotateRightLeftLocked()` with all four marks held, not two separately exposed single rotations.
 
-**Code anchors:** `repairLocalIterationWithParentMonitor`, `repairLocalIterationWithParentAndCurrentMonitors`, `lockChildrenAndRebalance`, `rebalanceRightHeavyLocked`, `rebalanceRightHeavyLockedImp1`, `rebalanceRightHeavyLockedImp2`, `rotateRightLeftLocked()`, and `replaceChildLocked`.
+**Code anchors:** `repairLocalIterationWithParentMonitor`, `repairLocalIterationWithParentAndCurrentMonitors`,
+`lockChildrenAndRebalance`, `rebalanceRightHeavyLocked`, `rebalanceRightHeavyLockedImp1`,
+`rebalanceRightHeavyLockedImp2`, `rotateRightLeftLocked()`, and `replaceChildLocked`.
 
-`parent=60`, `current=20`, heavy child `50`, inner grandchild/pivot `35`. The outer child of `current` is `10`, the outer child of the heavy child is `55`, and the transfer roots are `30` and `40`. At rotation selection, the heavy and outer subtrees at `current` have stored heights 3 and 1; the heavy child's inner and outer subtrees have heights 2 and 1. The pivot's children both have height 1 and its stored height is 2. These satisfy the double-rotation selection and input checks. For the ledger assume `current.height` is still 3 before the repair and that the other shown subtree heights are correct. No height change at `parent` is claimed in this rotation call.
+`parent=60`, `current=20`, heavy child `50`, inner grandchild/pivot `35`. The outer child of `current` is `10`, the
+outer child of the heavy child is `55`, and the transfer roots are `30` and `40`. At rotation selection, the heavy and
+outer subtrees at `current` have stored heights 3 and 1; the heavy child's inner and outer subtrees have heights 2 and
+1. The pivot's children both have height 1 and its stored height is 2. These satisfy the double-rotation selection and
+input checks. For the ledger assume `current.height` is still 3 before the repair and that the other shown subtree
+heights are correct. No height change at `parent` is claimed in this rotation call.
 
-Black: free. Blue: `C` holds the structure lock and the version is even. Red: `C` holds the structure lock and the version is odd. Version deltas are relative to each node's starting even value; monitor state is not encoded. A `C` note points to the event target, not the whole lock set. The final row, when present, puts notes below the deepest leaves. Solid edges show child references only.
+Black: free. Blue: `C` holds the structure lock and the version is even. Red: `C` holds the structure lock and the
+version is odd. Version deltas are relative to each node's starting even value; monitor state is not encoded. A `C` note
+points to the event target, not the whole lock set. The final row, when present, puts notes below the deepest leaves.
+Solid edges show child references only.
 
 | Node | `.parent` before → after            | `lockedMarkStructureOn()`? | Search wait case?                              |
 |------|-------------------------------------|----------------------------|------------------------------------------------|
@@ -56,7 +69,7 @@ block-beta
 
 ## Frame 01
 
-**60.lockStructureStable()**
+**60.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -94,7 +107,7 @@ block-beta
 
 ## Frame 02
 
-**20.lockStructureStable()**
+**20.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -132,7 +145,7 @@ block-beta
 
 ## Frame 03
 
-**10.lockStructureStable()**
+**10.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -170,7 +183,7 @@ block-beta
 
 ## Frame 04
 
-**50.lockStructureStable()**
+**50.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -208,7 +221,7 @@ block-beta
 
 ## Frame 05
 
-**35.lockStructureStable()**
+**35.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -246,7 +259,7 @@ block-beta
 
 ## Frame 06
 
-**55.lockStructureStable()**
+**55.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -284,7 +297,7 @@ block-beta
 
 ## Frame 07
 
-**30.lockStructureStable()**
+**30.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -323,7 +336,7 @@ block-beta
 
 ## Frame 08
 
-**40.lockStructureStable()**
+**40.lockStructureStable ()**
 
 Version deltas (nonzero only): none.
 
@@ -361,7 +374,7 @@ block-beta
 
 ## Frame 09
 
-**60.lockedMarkStructureOn()**
+**60.lockedMarkStructureOn ()**
 
 Version deltas (nonzero only): `60: +1`.
 
@@ -399,7 +412,7 @@ block-beta
 
 ## Frame 10
 
-**20.lockedMarkStructureOn()**
+**20.lockedMarkStructureOn ()**
 
 Version deltas (nonzero only): `20: +1`, `60: +1`.
 
@@ -437,7 +450,7 @@ block-beta
 
 ## Frame 11
 
-**50.lockedMarkStructureOn()**
+**50.lockedMarkStructureOn ()**
 
 Version deltas (nonzero only): `20: +1`, `50: +1`, `60: +1`.
 
@@ -475,7 +488,7 @@ block-beta
 
 ## Frame 12
 
-**35.lockedMarkStructureOn()**
+**35.lockedMarkStructureOn ()**
 
 Version deltas (nonzero only): `20: +1`, `35: +1`, `50: +1`, `60: +1`.
 
@@ -513,7 +526,9 @@ block-beta
 
 ## Ordered writes between frames 12 and 13
 
-All four nodes stay red throughout this ledger. Intermediate child references need not form a tree, so they are recorded as writes instead of rendered as valid tree snapshots. Both transfer roots stay blue even when their `.parent` changes. `replaceChildLocked` expands into the write to the attachment edge followed by the pivot parent write.
+All four nodes stay red throughout this ledger. Intermediate child references need not form a tree, so they are recorded
+as writes instead of rendered as valid tree snapshots. Both transfer roots stay blue even when their `.parent` changes.
+`replaceChildLocked` expands into the write to the attachment edge followed by the pivot parent write.
 
 | Step | Write                        |
 |------|------------------------------|
@@ -535,7 +550,7 @@ All four nodes stay red throughout this ledger. Intermediate child references ne
 
 ## Frame 13
 
-**rotateRightLeftLocked() returned**
+**rotateRightLeftLocked () returned**
 
 Version deltas (nonzero only): `20: +1`, `35: +1`, `50: +1`, `60: +1`.
 
@@ -572,7 +587,7 @@ block-beta
 
 ## Frame 14
 
-**35.lockedMarkStructureOff()**
+**35.lockedMarkStructureOff ()**
 
 Version deltas (nonzero only): `20: +1`, `35: +2`, `50: +1`, `60: +1`.
 
@@ -609,7 +624,7 @@ block-beta
 
 ## Frame 15
 
-**50.lockedMarkStructureOff()**
+**50.lockedMarkStructureOff ()**
 
 Version deltas (nonzero only): `20: +1`, `35: +2`, `50: +2`, `60: +1`.
 
@@ -646,7 +661,7 @@ block-beta
 
 ## Frame 16
 
-**20.lockedMarkStructureOff()**
+**20.lockedMarkStructureOff ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +1`.
 
@@ -683,7 +698,7 @@ block-beta
 
 ## Frame 17
 
-**60.lockedMarkStructureOff()**
+**60.lockedMarkStructureOff ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 
@@ -719,7 +734,7 @@ block-beta
 
 ## Frame 18
 
-**40.unlockStructure()**
+**40.unlockStructure ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 
@@ -757,7 +772,7 @@ block-beta
 
 ## Frame 19
 
-**30.unlockStructure()**
+**30.unlockStructure ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 
@@ -795,7 +810,7 @@ block-beta
 
 ## Frame 20
 
-**55.unlockStructure()**
+**55.unlockStructure ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 
@@ -833,7 +848,7 @@ block-beta
 
 ## Frame 21
 
-**35.unlockStructure()**
+**35.unlockStructure ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 
@@ -870,7 +885,7 @@ block-beta
 
 ## Frame 22
 
-**50.unlockStructure()**
+**50.unlockStructure ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 
@@ -907,7 +922,7 @@ block-beta
 
 ## Frame 23
 
-**10.unlockStructure()**
+**10.unlockStructure ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 
@@ -945,7 +960,7 @@ block-beta
 
 ## Frame 24
 
-**20.unlockStructure()**
+**20.unlockStructure ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 
@@ -982,7 +997,7 @@ block-beta
 
 ## Frame 25
 
-**60.unlockStructure()**
+**60.unlockStructure ()**
 
 Version deltas (nonzero only): `20: +2`, `35: +2`, `50: +2`, `60: +2`.
 

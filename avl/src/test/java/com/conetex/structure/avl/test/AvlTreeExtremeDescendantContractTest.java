@@ -5,10 +5,7 @@ import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
 
 import static com.conetex.structure.avl.AvlTreePrinter.printNodes;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Contract tests for the node-level extreme-descendant deletion operations.
@@ -94,11 +91,11 @@ class AvlTreeExtremeDescendantContractTest {
         InstrumentedAvlTreeSupport.TestNode<Integer, String> toDelete =
                 root(map, null, 20, onlyChild, 2);
 
-        System.out.println( "----------------------------------" );
-        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height) );
-        System.out.println( "----------------------------------" );
+        System.out.println("----------------------------------");
+        System.out.println(printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height));
+        System.out.println("----------------------------------");
         AvlTree.Node<Integer, String> removed = map.rootSentinel.deleteSmallestDescendant();
-        System.out.println( printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height) );
+        System.out.println(printNodes(map.rootSentinel.right, 7, "", "A", n -> n.key + "|" + n.height));
 
         assertSame(toDelete, removed);
         assertDetached(toDelete, 20);

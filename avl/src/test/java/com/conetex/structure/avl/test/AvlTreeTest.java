@@ -1,6 +1,8 @@
 package com.conetex.structure.avl.test;
 
-import com.conetex.structure.avl.*;
+import com.conetex.structure.avl.AvlMap;
+import com.conetex.structure.avl.AvlSet;
+import com.conetex.structure.avl.AvlTree;
 import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +35,6 @@ class AvlTreeTest {
     }
 
 
-
     public static <K extends Comparable<K>, V> void printReverseOrder(AvlTree.AbstractNode<K, V> node) {
         if (node != null) {
             printReverseOrder(node.right());
@@ -53,7 +54,7 @@ class AvlTreeTest {
 
     // Helper method: recursively collects in-order via reflection (independent of package methods)
     private <D extends Comparable<D>> List<D> collectInOrderReflectively(AvlSet<D> tree) {
-        AvlTree.AbstractNode<D,D> root = tree.getRoot();
+        AvlTree.AbstractNode<D, D> root = tree.getRoot();
         List<D> out = new ArrayList<>();
         if (root == null) return out;
 
@@ -61,10 +62,10 @@ class AvlTreeTest {
         return out;
     }
 
-    private <D extends Comparable<D>> void collectInOrderNode(AvlTree.AbstractNode<D,D> nodeObj, List<D> out) {
+    private <D extends Comparable<D>> void collectInOrderNode(AvlTree.AbstractNode<D, D> nodeObj, List<D> out) {
         if (nodeObj == null) return;
-        AvlTree.AbstractNode<D,D> left = nodeObj.left();
-        AvlTree.AbstractNode<D,D> right = nodeObj.right();
+        AvlTree.AbstractNode<D, D> left = nodeObj.left();
+        AvlTree.AbstractNode<D, D> right = nodeObj.right();
         D data = nodeObj.key;
 
 
@@ -81,14 +82,15 @@ class AvlTreeTest {
         printPreOrder(tree.getRoot());
         System.out.println(" - preOrder");
 
-        printInOrder(tree.getRoot());        System.out.println(" - inOrder");
+        printInOrder(tree.getRoot());
+        System.out.println(" - inOrder");
 
         for (X value : tree) {
             System.out.print(value + "; ");
         }
         System.out.println(" - inOrderIterator A");
-        for( X x : tree ){
-            System.out.print( x + "; ");
+        for (X x : tree) {
+            System.out.print(x + "; ");
         }
         System.out.println(" - inOrderIterator B");
 
@@ -96,11 +98,11 @@ class AvlTreeTest {
         System.out.println(" - reverseOrder");
 
         for (Iterator<X> ir = tree.reverseIterator(); ir.hasNext(); ) {
-            System.out.print( ir.next() + "; ");
+            System.out.print(ir.next() + "; ");
         }
         System.out.println(" - reverseOrderIterator A");
         for (X x : tree.reverseIterable()) {
-            System.out.print( x + "; ");
+            System.out.print(x + "; ");
         }
         System.out.println(" - reverseOrderIterator B");
 
@@ -117,7 +119,7 @@ class AvlTreeTest {
         tree.insertIntoTree(2);
         tree.insertIntoTree(1);
 
-        List<Integer> expected = Arrays.asList(1,2,3);
+        List<Integer> expected = Arrays.asList(1, 2, 3);
         List<Integer> actual = collectInOrderReflectively(tree);
         assertEquals(expected, actual);
 
@@ -134,7 +136,7 @@ class AvlTreeTest {
         tree.insertIntoTree(2);
         tree.insertIntoTree(3);
 
-        List<Integer> expected = Arrays.asList(1,2,3);
+        List<Integer> expected = Arrays.asList(1, 2, 3);
         assertEquals(expected, collectInOrderReflectively(tree));
 
         invokeTraversals(tree);
@@ -149,7 +151,7 @@ class AvlTreeTest {
         tree.insertIntoTree(1);
         tree.insertIntoTree(2);
 
-        List<Integer> expected = Arrays.asList(1,2,3);
+        List<Integer> expected = Arrays.asList(1, 2, 3);
         assertEquals(expected, collectInOrderReflectively(tree));
 
         invokeTraversals(tree);
@@ -164,7 +166,7 @@ class AvlTreeTest {
         tree.insertIntoTree(3);
         tree.insertIntoTree(2);
 
-        List<Integer> expected = Arrays.asList(1,2,3);
+        List<Integer> expected = Arrays.asList(1, 2, 3);
         assertEquals(expected, collectInOrderReflectively(tree));
 
         invokeTraversals(tree);
@@ -180,14 +182,14 @@ class AvlTreeTest {
         // replace "b" with "b" (same value) -> code path that sets data on equal
         tree.insertIntoTree("b");
 
-        List<String> expected = Arrays.asList("a","b","c");
+        List<String> expected = Arrays.asList("a", "b", "c");
         assertEquals(expected, collectInOrderReflectively(tree));
         AvlTreeValidator.validateTree(tree);
     }
 
     @Test
     void rotationCasesRemainSortedAndBalanced() {
-        int[][] cases = new int[][]{
+        int[][] cases = {
                 {1, 2, 3}, // RR
                 {3, 2, 1}, // LL
                 {3, 1, 2}, // LR
@@ -265,7 +267,6 @@ class AvlTreeTest {
     @Test
     void testInsertNullThrows() {
         AvlSet<Integer> tree = new AvlSet<>();
-        //assertThrows(NullPointerException.class, () -> tree.insertIntoTree(null));
         assertDoesNotThrow(() -> tree.insertIntoTree(null));
         AvlTreeValidator.validateTree(tree);
     }
@@ -283,7 +284,7 @@ class AvlTreeTest {
         tree.deleteFromTree(25);
 
         // In-order traversal must remain sorted
-        List<Integer> expected = Arrays.asList(2,5,10,15,20,30);
+        List<Integer> expected = Arrays.asList(2, 5, 10, 15, 20, 30);
         assertEquals(expected, collectInOrderReflectively(tree));
 
         // Invoke traversals so the synchronized rotation paths are also exercised
@@ -311,7 +312,7 @@ class AvlTreeTest {
         tree.deleteFromTree(20);
         AvlTreeValidator.validateTree(tree);
 
-        List<Integer> expected = Arrays.asList(10,25,30,35,40,45);
+        List<Integer> expected = Arrays.asList(10, 25, 30, 35, 40, 45);
         assertEquals(expected, collectInOrderReflectively(tree));
         invokeTraversals(tree);
         AvlTreeValidator.validateTree(tree);
@@ -333,7 +334,7 @@ class AvlTreeTest {
         AvlTreeValidator.validateTree(tree);
 
 
-        List<Integer> expected = Arrays.asList(5,10,15,17,20,25);
+        List<Integer> expected = Arrays.asList(5, 10, 15, 17, 20, 25);
         assertEquals(expected, collectInOrderReflectively(tree));
 
         invokeTraversals(tree);
@@ -363,24 +364,24 @@ class AvlTreeTest {
         AvlSet<Integer> tree = new AvlSet<>();
 
         // Build the tree similarly to the example in main
-        int[] inserts = {3,2,1,4,5,6,7,16,25,19,20,5};
+        int[] inserts = {3, 2, 1, 4, 5, 6, 7, 16, 25, 19, 20, 5};
         for (int v : inserts) tree.insertIntoTree(v);
 
         // initial check
         List<Integer> initial = collectInOrderReflectively(tree);
-        List<Integer> expectedInitial = Arrays.asList(1,2,3,4,5,6,7,16,19,20,25);
+        List<Integer> expectedInitial = Arrays.asList(1, 2, 3, 4, 5, 6, 7, 16, 19, 20, 25);
         assertEquals(expectedInitial, initial);
 
         // delete leaf (25)
         tree.deleteFromTree(25);
         List<Integer> after1 = collectInOrderReflectively(tree);
-        List<Integer> expectedAfter1 = Arrays.asList(1,2,3,4,5,6,7,16,19,20);
+        List<Integer> expectedAfter1 = Arrays.asList(1, 2, 3, 4, 5, 6, 7, 16, 19, 20);
         assertEquals(expectedAfter1, after1);
 
         // delete node with two children (16 has children 6 and 20 in this tree)
         tree.deleteFromTree(16);
         List<Integer> after2 = collectInOrderReflectively(tree);
-        List<Integer> expectedAfter2 = Arrays.asList(1,2,3,4,5,6,7,19,20);
+        List<Integer> expectedAfter2 = Arrays.asList(1, 2, 3, 4, 5, 6, 7, 19, 20);
         assertEquals(expectedAfter2, after2);
 
         tree.deleteFromTree(5);
@@ -388,7 +389,7 @@ class AvlTreeTest {
         tree.deleteFromTree(6);
         List<Integer> after3 = collectInOrderReflectively(tree);
         // expected: 1,2,4,6,7,16,19,20  (5 removed)
-        List<Integer> expectedAfter3 = Arrays.asList(1,2,3,4,7,19,20);
+        List<Integer> expectedAfter3 = Arrays.asList(1, 2, 3, 4, 7, 19, 20);
         assertEquals(expectedAfter3, after3);
 
         // delete non-existent -> no change
@@ -396,7 +397,6 @@ class AvlTreeTest {
         assertEquals(expectedAfter3, collectInOrderReflectively(tree));
 
         // delete null -> no-op
-        //assertThrows(Exception.class, () -> tree.deleteFromTree(null));
         assertDoesNotThrow(() -> tree.deleteFromTree(null));
         assertEquals(expectedAfter3, collectInOrderReflectively(tree));
 
@@ -410,18 +410,18 @@ class AvlTreeTest {
     void testDeleteRootAndComplexCase() {
         AvlSet<Integer> tree = new AvlSet<>();
         // Build a tree where root will be deleted and successor logic used
-        int[] inserts = {20,10,30,5,15,12,17};
+        int[] inserts = {20, 10, 30, 5, 15, 12, 17};
         for (int v : inserts) tree.insertIntoTree(v);
 
         // current inorder
         List<Integer> before = collectInOrderReflectively(tree);
-        assertEquals(Arrays.asList(5,10,12,15,17,20,30), before);
+        assertEquals(Arrays.asList(5, 10, 12, 15, 17, 20, 30), before);
 
         // delete root (20) which has two children -> successor is 30's leftmost (30)
         tree.deleteFromTree(20);
         List<Integer> after = collectInOrderReflectively(tree);
         // expected: 5,10,12,15,17,30
-        assertEquals(Arrays.asList(5,10,12,15,17,30), after);
+        assertEquals(Arrays.asList(5, 10, 12, 15, 17, 30), after);
 
         invokeTraversals(tree);
         AvlTreeValidator.validateTree(tree);
@@ -567,7 +567,6 @@ class AvlTreeTest {
         assertEquals("90", root.find(90).value());
 
         // Optional: apply your AVL invariant check to 'root' here
-        // validateAvlInvariants(root);
 
         AvlMap<Integer, String> map = new AvlMap<>();
         Field rootField = AvlTree.AbstractTree.class.getDeclaredField("rootSentinel");
@@ -596,8 +595,6 @@ class AvlTreeTest {
         assertEquals("90", newRoot.find(90).value());
 
         AvlTreeValidator.checkNode(newRoot, null, null);
-        // Optional: apply your AVL invariant check to newRoot again
-        // validateAvlInvariants(newRoot);
     }
 
     /**
@@ -624,9 +621,9 @@ class AvlTreeTest {
      */
     @Test
     void deletionShapeObserverCanBeSetAndTriggered() {
-        java.util.function.Consumer<AvlTree.DeletionShape> previousObserver = AvlTree.deletionShapeObserver;
+        java.util.function.Consumer<AvlTree.DeletionShape> previousObserver = AvlTree.deletionShapeObserver.get();
         java.util.List<AvlTree.DeletionShape> observedShapes = new ArrayList<>();
-        AvlTree.deletionShapeObserver = observedShapes::add;
+        AvlTree.deletionShapeObserver.set(observedShapes::add);
         try {
             AvlMap<Integer, String> map = new AvlMap<>();
             for (int i = 0; i < 20; i++) {
@@ -636,7 +633,7 @@ class AvlTreeTest {
                 map.remove(i);
             }
         } finally {
-            AvlTree.deletionShapeObserver = previousObserver;
+            AvlTree.deletionShapeObserver.set(previousObserver);
         }
         // expected result: reaching this point without an exception
     }

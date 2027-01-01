@@ -11,7 +11,8 @@ The cleanup is implemented, tested, and committed.
 
 ## Change
 
-The per-node boolean `writeLockMarksStructure` was removed. `structureVersion` parity is now the single source of truth for whether structure ownership is currently marked as a topology mutation:
+The per-node boolean `writeLockMarksStructure` was removed. `structureVersion` parity is now the single source of truth
+for whether structure ownership is currently marked as a topology mutation:
 
 ```text
 even structureVersion = stable or unowned
@@ -28,7 +29,8 @@ lockedMarkStructureOff()     STRUCTURAL_MUTATION → STABLE_EXCLUSIVE, odd → e
 unlockStructure()            owner → UNOWNED; odd is restored to even if necessary
 ```
 
-The patch also simplified acquisition code made unreachable by the earlier move to non-reentrant structure ownership and retained fail-fast validation for invalid mark-on/off transitions.
+The patch also simplified acquisition code made unreachable by the earlier move to non-reentrant structure ownership and
+retained fail-fast validation for invalid mark-on/off transitions.
 
 ## Preserved behavior
 
@@ -45,9 +47,12 @@ The change does not alter:
 
 ## Why the simplification is safe
 
-The removed boolean duplicated information already encoded by parity. Maintaining both representations allowed a theoretical divergent state such as odd version plus false flag. Using only parity removes that possibility.
+The removed boolean duplicated information already encoded by parity. Maintaining both representations allowed a
+theoretical divergent state such as odd version plus false flag. Using only parity removes that possibility.
 
-`lockedMarkStructureOff()` remains necessary. Repair deliberately ends the odd mutation window while retaining stable exclusive ownership for post-rebalance continuation analysis. Removing mark-off would either lengthen optimistic-insert invalidation or require a new optimistic protocol inside repair.
+`lockedMarkStructureOff()` remains necessary. Repair deliberately ends the odd mutation window while retaining stable
+exclusive ownership for post-rebalance continuation analysis. Removing mark-off would either lengthen optimistic-insert
+invalidation or require a new optimistic protocol inside repair.
 
 ## Cleanup conclusions
 
@@ -69,8 +74,11 @@ The following documents are aligned with the committed parity-based model:
 - `../../../locking-at-insert-path.md`
 - `locking-interleaving.puml`
 
-`../../../locking-protocol.md` explicitly records parity as the only marking state. The insert-path and PlantUML documents already represented the even/odd transitions correctly and required no semantic rewrite.
+`../../../locking-protocol.md` explicitly records parity as the only marking state. The insert-path and PlantUML
+documents already represented the even/odd transitions correctly and required no semantic rewrite.
 
 ## Next work
 
-Resume the optimization track in `FOLLOWUP.md`. The leading candidate is to preserve independent value/structure synchronization while replacing the eager per-node `nodeValueLock` object with a representation that recovers create throughput, initially a tree-owned striped value-lock array.
+Resume the optimization track in `FOLLOWUP.md`. The leading candidate is to preserve independent value/structure
+synchronization while replacing the eager per-node `nodeValueLock` object with a representation that recovers create
+throughput, initially a tree-owned striped value-lock array.

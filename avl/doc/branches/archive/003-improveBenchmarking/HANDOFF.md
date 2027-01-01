@@ -2,9 +2,14 @@
 
 ## Purpose
 
-The `benchmark-commits` subproject compares throughput across two or more Git revisions of `AvlTree` under committed scenario profiles. The runner checks out every requested revision into an isolated temporary clone, overlays the current benchmark harness bundle, executes balanced paired measurements in separate JVM processes, validates correctness, and publishes raw and summarized results.
+The `benchmark-commits` subproject compares throughput across two or more Git revisions of `AvlTree` under committed
+scenario profiles. The runner checks out every requested revision into an isolated temporary clone, overlays the current
+benchmark harness bundle, executes balanced paired measurements in separate JVM processes, validates correctness, and
+publishes raw and summarized results.
 
-This document records the current project state so work can resume without reconstructing the development history. Operational instructions belong in `../../../../benchmark-commits`; calibration, JFR, and methodological background belong in the corresponding dedicated documents.
+This document records the current project state so work can resume without reconstructing the development history.
+Operational instructions belong in `../../../../benchmark-commits`; calibration, JFR, and methodological background
+belong in the corresponding dedicated documents.
 
 ## Current architecture
 
@@ -27,11 +32,13 @@ It:
 - writes `measurements.csv`, then calls `summarize.ps1`;
 - removes temporary clones in `finally`.
 
-The current command reconstruction is passed to the summarizer as `InvocationInfo`, so `summary.md` records a canonical, copyable invocation.
+The current command reconstruction is passed to the summarizer as `InvocationInfo`, so `summary.md` records a canonical,
+copyable invocation.
 
 ### Common harness bundle
 
-Historical revisions do not need to contain the benchmark implementation. The runner overlays these current files into every temporary clone:
+Historical revisions do not need to contain the benchmark implementation. The runner overlays these current files into
+every temporary clone:
 
 ```text
 src/test/java/org/conetex/runtime/instrument/collection/benchmark/
@@ -39,13 +46,18 @@ src/test/java/org/conetex/runtime/instrument/collection/benchmark/
     AvlTreeValidator.java
 ```
 
-`AvlTreeScenario.java` is self-contained with respect to executor shutdown and no longer depends on the package-private historical `ExecutorTestSupport`.
+`AvlTreeScenario.java` is self-contained with respect to executor shutdown and no longer depends on the package-private
+historical `ExecutorTestSupport`.
 
-For JPMS-based historical revisions, the runner normalizes the temporary clone's `../../../../src/test/java/module-info.java`: it removes existing qualified or unqualified `opens` directives for the benchmark package and inserts exactly one canonical directive for JUnit reflection. This modification exists only in the temporary clone.
+For JPMS-based historical revisions, the runner normalizes the temporary clone's
+`../../../../src/test/java/module-info.java`: it removes existing qualified or unqualified `opens` directives for the
+benchmark package and inserts exactly one canonical directive for JUnit reflection. This modification exists only in the
+temporary clone.
 
 ### Scenario-profile validation
 
-`AvlTreeCommitPerformanceComparatorTest` validates profile loading and rejects missing, unknown, duplicate, and out-of-range properties.
+`AvlTreeCommitPerformanceComparatorTest` validates profile loading and rejects missing, unknown, duplicate, and
+out-of-range properties.
 
 A scenario contains exactly these ten properties:
 
@@ -62,7 +74,8 @@ preconditioningRuns=
 minimumRelevantEffectPercent=
 ```
 
-A scenario is the complete benchmark profile: measured workload, deterministic input, in-JVM preparation, process preconditioning, sampling plan, and minimum relevant effect.
+A scenario is the complete benchmark profile: measured workload, deterministic input, in-JVM preparation, process
+preconditioning, sampling plan, and minimum relevant effect.
 
 ### Measurement protocol
 
@@ -72,10 +85,12 @@ For each measured JVM:
 2. execute the configured JVM warmup iterations, each using a fresh tree and executor;
 3. create another fresh tree and executor for the measurement iteration;
 4. time only the configured benchmark operations;
-5. validate operation count, final-size bounds, tree invariants, timeout state, exception state, and worker shutdown outside the timed interval;
+5. validate operation count, final-size bounds, tree invariants, timeout state, exception state, and worker shutdown
+   outside the timed interval;
 6. emit one `BENCHMARK_CONFIG` record and one `BENCHMARK_BENCH` record.
 
-A preconditioning run is a complete separate JVM that is executed and discarded before measured rounds. It is deliberately distinguished from JVM warmup.
+A preconditioning run is a complete separate JVM that is executed and discarded before measured rounds. It is
+deliberately distinguished from JVM warmup.
 
 ### Statistical analysis
 
@@ -143,25 +158,31 @@ The summary includes:
 
 ### Experimental / not calibrated
 
-- `not-calibrated_parallel-create-update.properties`: starts empty and targets an aggregate create/update mixture. Workload semantics are useful, but identical-revision controls were not consistently stable.
-- `not-calibrated_single-update.properties`: single-threaded updates against a prefilled map. Repeated controls showed unresolved whole-JVM performance regimes.
+- `not-calibrated_parallel-create-update.properties`: starts empty and targets an aggregate create/update mixture.
+  Workload semantics are useful, but identical-revision controls were not consistently stable.
+- `not-calibrated_single-update.properties`: single-threaded updates against a prefilled map. Repeated controls showed
+  unresolved whole-JVM performance regimes.
 
 ### Installation only
 
 - `smoke.properties`: short end-to-end integration check. Its performance statistics are not benchmark evidence.
 
-Keep filenames as stable scenario identities. Parameter values belong inside the property files and are versioned by Git, not encoded into filenames.
+Keep filenames as stable scenario identities. Parameter values belong inside the property files and are versioned by
+Git, not encoded into filenames.
 
 ## Current historical-commit compatibility
 
-The runner can benchmark commits that predate the harness by overlaying the common bundle. The tested compatibility path includes:
+The runner can benchmark commits that predate the harness by overlaying the common bundle. The tested compatibility path
+includes:
 
 - old commits with no benchmark package;
 - current commits that already contain the benchmark package;
 - old test module descriptors without the required `opens` directive;
 - current test module descriptors with an existing qualified or unqualified directive.
 
-The runner normalizes only benchmark infrastructure in temporary clones. It must not patch measured production algorithms merely to make a revision compile. If a future historical revision exposes an incompatible `AvlTree` API, treat that as a new compatibility boundary and document any adapter explicitly.
+The runner normalizes only benchmark infrastructure in temporary clones. It must not patch measured production
+algorithms merely to make a revision compile. If a future historical revision exposes an incompatible `AvlTree` API,
+treat that as a new compatibility boundary and document any adapter explicitly.
 
 ## Documentation map
 
@@ -179,6 +200,7 @@ The runner normalizes only benchmark infrastructure in temporary clones. It must
 3. Verify that `run.ps1` and `summarize.ps1` are the tracked current scripts.
 4. Run `AvlTreeCommitPerformanceComparatorTest`.
 5. Run the identical-revision smoke command.
-6. If historical revisions are involved, test the oldest and newest revisions with `smoke.properties` before launching a long suite.
+6. If historical revisions are involved, test the oldest and newest revisions with `smoke.properties` before launching a
+   long suite.
 7. Use only calibrated scenarios for performance conclusions.
 8. Keep JFR runs diagnostic; repeat ordinary runs before accepting a performance result.

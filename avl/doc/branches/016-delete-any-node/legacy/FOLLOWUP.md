@@ -27,8 +27,8 @@ Documentation folder: ``
    Do not use the global minimum among all target descendants.
 5. **Zero/one-child cases:** leaf and single-child targets are directly unlinked/transplanted;
    they do not need an extreme search.
-6. **Lock order:** acquire from the target's observed parent to the target, then target child roots
-   (left before right, matching repair), then descend the successor's left path top-down, then
+6. **Lock order:** acquire from the target's observed parent to the target, then target child roots (left before right,
+   matching repair), then descend the successor's left path top-down, then
    acquire the successor's optional right child. Do not acquire the successor neighborhood first
    and then move upward to the target.
 7. **Combined commit:** do not call the public strict-descendant deletion operation as a completed
@@ -75,8 +75,8 @@ Documentation folder: ``
 At that point, the supplied `AvlTree.java` contained the
 `replaceNodeToDeleteByExtremeDescendant(boolean, Node)` draft stub but no implementation.
 
-The existing `deleteSmallestDescendant()` / `deleteLargestDescendant()` methods removed a
-**strict descendant** and selected the global minimum / maximum among the receiver's descendants.
+The existing `deleteSmallestDescendant()` / `deleteLargestDescendant()` methods removed a **strict descendant** and
+selected the global minimum / maximum among the receiver's descendants.
 They could not be called unchanged to select the replacement of an arbitrary target. The
 two-child replacement had to be the minimum of the target's right subtree, inclusive of that
 subtree root. The direct-right-child case was therefore a first-class case: the successor could
@@ -97,7 +97,8 @@ combined transplant implementation and is covered by the deterministic successor
 
 ### Phase 0 — Design and contract
 
-- [x] 0.1 Read `../../../../../AGENTS.md`, `../../../../../CONTRIBUTING.md`, current `AvlTree.java`, existing extreme-delete
+- [x] 0.1 Read `../../../../../AGENTS.md`, `../../../../../CONTRIBUTING.md`, current `AvlTree.java`, existing
+  extreme-delete
   implementation, repair entry/continuation, optimistic search, and test fixtures.
 - [x] 0.2 Validate leaf, one-child, direct-successor, and deeper-successor transplant cases.
 - [x] 0.3 Correct lock order and define the staged parent-first commit at pointer-write level.
@@ -108,9 +109,9 @@ combined transplant implementation and is covered by the deterministic successor
 
 - [x] 1.1 Draft contract tests for absent key, leaf deletion, one-child deletion, and root deletion.
 - [x] 1.2 Draft two-child tests for direct successor (including its right child) and deeper
-      successor with its own right child.
+  successor with its own right child.
 - [x] 1.3 Include identity, detached-node state, key ordering, parent/child, stored-height, and
-      AVL-balance assertions in the contract tests.
+  AVL-balance assertions in the contract tests.
 - [x] 1.4 Compile/build and execute the owner-approved focused JUnit scope: 12 tests passed.
 
 ### Phase 2 — Delete target with at most one child
@@ -125,21 +126,21 @@ combined transplant implementation and is covered by the deterministic successor
 - [x] 3.1 Successor is selected inclusively as the minimum of `target.right`.
 - [x] 3.2 Locks the target neighborhood top-down, including the successor's optional right child.
 - [x] 3.3 Added a deterministic stale-insert test for key `55` in `(50, 60)`, paused at old-spine
-      node `61` while target `50` is replaced by successor `60`. The test asserts that the first
-      comparison after resumption is against the new root `60`.
+  node `61` while target `50` is replaced by successor `60`. The test asserts that the first
+  comparison after resumption is against the new root `60`.
 - [x] 3.4 Selected the range-invalidation design: generalize/rename `downRotationGeneration` to
-      `rangeShrinkGeneration`; increment all nodes on the old left spine from `target.right` through
-      the successor's former parent, inclusive, excluding the successor.
+  `rangeShrinkGeneration`; increment all nodes on the old left spine from `target.right` through
+  the successor's former parent, inclusive, excluding the successor.
 - [x] 3.5 Refactored the private generation metadata to `rangeShrinkGeneration` and preserved
-      existing rotation invalidation behavior. Successor-spine increments are implemented by the
-      combined transplant implementation.
+  existing rotation invalidation behavior. Successor-spine increments are implemented by the
+  combined transplant implementation.
 - [x] 3.6 Shared extreme-descendant replacement operation performs the two-child transplant;
-      successor subtrees are installed first, then the successor is pasted at the target position,
-      then cut from its old parent. The entire commit is I2-marked; captured deep-spine nodes receive
-      range-shrink increments in the commit window.
+  successor subtrees are installed first, then the successor is pasted at the target position,
+  then cut from its old parent. The entire commit is I2-marked; captured deep-spine nodes receive
+  range-shrink increments in the commit window.
 - [x] 3.7 Repair starts at `P` for a deep successor and at `S` for a direct successor.
 - [x] 3.8 Sequential contract tests cover direct/deeper successor identities and optional right
-      children.
+  children.
 
 A concurrent same-key delete case in `AvlTreeDeleteAnyNodeContractTest` uses explicit latches and
 bounded joins. It is included in the 12 focused tests and passed in Task 2.3.
@@ -153,8 +154,8 @@ and the dated implementation/validation update below.
 - [x] 4.1 Same-key, ancestor/descendant, and deep successor-path delete overlaps are implemented
   and passed by the owner-approved `AvlTreePhase4ConcurrencyInterleavingTest` class.
 - [x] 4.2 Implemented and passed outside-boundary insert/delete overlap (key 100 paused at 75)
-      and RIGHT-rotation/delete overlap (target 30) in
-      `AvlTreePhase4ConcurrencyInterleavingTest`.
+  and RIGHT-rotation/delete overlap (target 30) in
+  `AvlTreePhase4ConcurrencyInterleavingTest`.
 - [x] 4.3 Implemented and passed lookup overlap for retiring target 20 and surviving deep-path
   key 65 in `AvlTreePhase4ConcurrencyInterleavingTest`.
 - [x] 4.4 `AvlTreeConcurrencyDeleteStressTest` executed by the owner: 127 tests, 0 failures, 0 errors,
@@ -163,12 +164,14 @@ and the dated implementation/validation update below.
 ### Phase 5 — Documentation and handoff
 
 - [x] 5.1 Updated tree structure, locking protocol, repair convergence, and optimistic traversal
-      architecture documentation to include arbitrary-key deletion and its current validation limits.
+  architecture documentation to include arbitrary-key deletion and its current validation limits.
 - [x] 5.2 Added a dated 016 annotation to KI005; historical content and the 015 annotation were preserved.
 - [x] 5.3 Added accepted ADR-005 for the inclusive successor transplant, staged I2 commit,
-      range-shrink invalidation, and shared repair handoff; indexed it in the ADR catalog.
-- [x] 5.4 Created `HANDOFF.md` with delivered scope, reported build/focused-test evidence, explicit validation limits, and merge-readiness caveats.
-- [x] 5.5 Final local diff/merge-readiness audit completed on 2026-12-06. The branch is suitable for owner merge review, but merge tagging is not recommended until the explicitly open concurrency scopes receive separate approval/evidence.
+  range-shrink invalidation, and shared repair handoff; indexed it in the ADR catalog.
+- [x] 5.4 Created `HANDOFF.md` with delivered scope, reported build/focused-test evidence, explicit validation limits,
+  and merge-readiness caveats.
+- [x] 5.5 Final local diff/merge-readiness audit completed on 2026-12-06. The branch is suitable for owner merge review,
+  but merge tagging is not recommended until the explicitly open concurrency scopes receive separate approval/evidence.
 
 ## Latest execution notes — Phase 4.1–4.3 deterministic test execution
 
@@ -182,7 +185,6 @@ and the dated implementation/validation update below.
 - No production source changed. `mvn -DskipTests package` and `git diff --check` passed.
 - Task 4.4 was subsequently executed as part of the owner-reported `AvlTreeConcurrencyDeleteStressTest`
   run (127 tests, all passing); see the current validation update below.
-
 
 
 - Added `AvlTreePhase4ConcurrencyInterleavingTest` with explicit latches, bounded joins, worker
@@ -257,8 +259,8 @@ and the dated implementation/validation update below.
 - Compared the current branch tree with `main` through the GitHub Git Trees API. The branch
   contains no deleted paths relative to `main`; the full changed-file inventory still requires a
   local `git diff` audit before merge.
-- The branch-vs-main inventory includes starter/backup/archive artifacts
-  (`../../../../readme.md`, `module-info.java`). Their intended merge disposition has not been
+- The branch-vs-main inventory includes starter/backup/archive artifacts (`../../../../readme.md`, `module-info.java`).
+  Their intended merge disposition has not been
   confirmed.
 - Existing historical ADR/HANDOFF references in the 015 documents show mechanical ADR-004 link
   updates; KI005 retains its historical content and now has a delimited 016 annotation. A complete

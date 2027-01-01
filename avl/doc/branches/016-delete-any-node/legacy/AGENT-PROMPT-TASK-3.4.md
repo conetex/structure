@@ -27,10 +27,11 @@ consequence of moving downward in a rotation must still have its range-shrink ge
 incremented under an I2 structural-marking window.
 
 Introduce one small helper for incrementing the generation, with defensive checks that:
+
 - the current thread owns the node's structure lock; and
 - the node is currently structurally marked (`structureVersion` is odd).
-Refactor the existing rotation increment sites to use this helper. The helper is private/internal;
-do not expose a new public API.
+  Refactor the existing rotation increment sites to use this helper. The helper is private/internal;
+  do not expose a new public API.
 
 Do **not** implement arbitrary-node deletion in this task, and do not yet add successor-spine
 increments. Those are part of the combined successor-transplant commit in the following task.

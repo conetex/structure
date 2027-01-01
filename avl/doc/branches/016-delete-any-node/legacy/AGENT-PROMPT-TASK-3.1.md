@@ -13,6 +13,7 @@ Use the in-order successor: the **minimum node in `target.right`, inclusive of `
 The successor has no left child and may have one right child.
 
 Acquire locks in this order:
+
 1. target's observed parent;
 2. target;
 3. target.left, then target.right;
@@ -41,6 +42,7 @@ Do not add a tree-wide lock.
 
 The project owner prefers a staged parent-first sequence. With every participant locked and all
 required marks/generations active:
+
 1. replace the target edge in its former parent with the successor and set successor.parent to
    that parent; do not yet install target.left or target.right under successor;
 2. cut successor from its former position, replacing its former parent's left edge with the

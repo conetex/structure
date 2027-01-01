@@ -22,9 +22,9 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 public class MixedOperationsStressTest {
 
     @Test
-    void benchmarkEquivalentInsertDeleteReportsFirstFalseNegative10times() throws Exception{
+    void benchmarkEquivalentInsertDeleteReportsFirstFalseNegative10times() throws Exception {
         AvlTreeMixedOperationsStressTest test = new AvlTreeMixedOperationsStressTest();
-        for(int i = 0; i < 10; i++){
+        for (int i = 0; i < 10; i++) {
             test.benchmarkEquivalentInsertDeleteReportsFirstFalseNegative();
         }
     }

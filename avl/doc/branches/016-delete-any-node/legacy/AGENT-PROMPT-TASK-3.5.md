@@ -29,11 +29,11 @@ combined structural commit in a later task.
 
 1. In `src/main/java/com/conetex/structure/avl/AvlTree.java`, rename the private field and every
    code identifier derived from it consistently:
-   - `downRotationGeneration` -> `rangeShrinkGeneration`;
-   - `currentDownRotationGeneration` -> `currentRangeShrinkGeneration`;
-   - `expectedCurrentDownRotationGeneration` -> `expectedCurrentRangeShrinkGeneration`;
-   - corresponding expected parent/grandparent/great-grandparent fields;
-   - anchor fields, constructor parameters, local variables, and helper parameters.
+    - `downRotationGeneration` -> `rangeShrinkGeneration`;
+    - `currentDownRotationGeneration` -> `currentRangeShrinkGeneration`;
+    - `expectedCurrentDownRotationGeneration` -> `expectedCurrentRangeShrinkGeneration`;
+    - corresponding expected parent/grandparent/great-grandparent fields;
+    - anchor fields, constructor parameters, local variables, and helper parameters.
 2. Preserve every existing increment site and its exact target node for rotations. Do not add or remove
    increments. Do not change rotation shape selection, lock order, recovery ordering, retry policy,
    or repair behavior.
@@ -45,11 +45,11 @@ combined structural commit in a later task.
    that rotations currently shrink ranges; a deeper in-order successor transplant will also shrink
    ranges along the old left spine, and its generation increments will be implemented together with
    the transplant commit in a later task:
-   - `../../../architecture/architecture.md`
-   - `../../../architecture/optimistic-traversal.md`
-   - `../../../architecture/locking-protocol.md`
-   - `../../../architecture/locking-at-insert-path.md`
-   - `../../../architecture/locking-interleaving.puml`
+    - `../../../architecture/architecture.md`
+    - `../../../architecture/optimistic-traversal.md`
+    - `../../../architecture/locking-protocol.md`
+    - `../../../architecture/locking-at-insert-path.md`
+    - `../../../architecture/locking-interleaving.puml`
 6. Update `DESIGN-REVIEW.md` and `FOLLOWUP.md` to reflect the
    completed metadata refactoring only after the code/documentation changes are made.
 
@@ -98,6 +98,7 @@ Do not use `-DskipTests` alone if it still compiles test sources in this project
 ## Report back
 
 Provide:
+
 - every modified file;
 - a before/after list of each rotation generation increment site and target node;
 - confirmation that mark-on / increment / mark-off ordering is unchanged;

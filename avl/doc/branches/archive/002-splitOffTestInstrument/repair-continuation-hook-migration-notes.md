@@ -5,7 +5,7 @@ Baseline: all prior patches through the committed local-rebalance migration.
 ## Implementation
 
 Remove RepairContinuationSelectedTestHook, its field, registration methods and
-notifier from production. Extract selectRepairContinuationDirection(current,
+notifier from production. Extract selectRepairContinuationDirection (current,
 nextToBalance, descending, incomingDirection), which performs the existing live
 relation-based direction selection and returns an int. No new result object.
 

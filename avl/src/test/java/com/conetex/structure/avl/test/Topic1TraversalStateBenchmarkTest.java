@@ -5,13 +5,7 @@ import com.conetex.structure.avl.benchmark.AvlTreeValidator;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.*;
 
 /**
  * Temporary Topic-1 A/B harness for AvlTree comparison.
@@ -68,70 +62,70 @@ public class Topic1TraversalStateBenchmarkTest {
                                    int measurementIterations, long baseSeed, List<Scenario> scenarios) {
 
         static BenchmarkConfig fromSystemProperties() {
-                long operations = readPositiveLongProperty(
-                        PROP_OPERATIONS, DEFAULT_OPERATIONS, MAX_OPERATIONS);
-                long warmupOperations = readPositiveLongProperty(
-                        PROP_WARMUP_OPERATIONS, DEFAULT_WARMUP_OPERATIONS, MAX_OPERATIONS);
-                int warmupIterations = readPositiveIntProperty(
-                        PROP_WARMUP_ITERATIONS, DEFAULT_WARMUP_ITERATIONS);
-                int measurementIterations = readPositiveIntProperty(
-                        PROP_MEASUREMENT_ITERATIONS, DEFAULT_MEASUREMENT_ITERATIONS);
-                long baseSeed = readPositiveLongProperty(
-                        PROP_BASE_SEED, DEFAULT_BASE_SEED, MAX_BASE_SEED);
-                List<Scenario> scenarios = readScenariosProperty();
+            long operations = readPositiveLongProperty(
+                    PROP_OPERATIONS, DEFAULT_OPERATIONS, MAX_OPERATIONS);
+            long warmupOperations = readPositiveLongProperty(
+                    PROP_WARMUP_OPERATIONS, DEFAULT_WARMUP_OPERATIONS, MAX_OPERATIONS);
+            int warmupIterations = readPositiveIntProperty(
+                    PROP_WARMUP_ITERATIONS, DEFAULT_WARMUP_ITERATIONS);
+            int measurementIterations = readPositiveIntProperty(
+                    PROP_MEASUREMENT_ITERATIONS, DEFAULT_MEASUREMENT_ITERATIONS);
+            long baseSeed = readPositiveLongProperty(
+                    PROP_BASE_SEED, DEFAULT_BASE_SEED, MAX_BASE_SEED);
+            List<Scenario> scenarios = readScenariosProperty();
 
-                return new BenchmarkConfig(
-                        operations,
-                        warmupOperations,
-                        warmupIterations,
-                        measurementIterations,
-                        baseSeed,
-                        scenarios);
-            }
-
-            private static List<Scenario> readScenariosProperty() {
-                String rawValue = System.getProperty(PROP_SCENARIOS);
-
-                if (rawValue == null || rawValue.trim().isEmpty()) {
-                    List<Scenario> allScenarios = new ArrayList<>();
-                    Collections.addAll(allScenarios, Scenario.values());
-                    return allScenarios;
-                }
-
-                List<Scenario> selectedScenarios = new ArrayList<>();
-
-                for (String token : rawValue.split(",", -1)) {
-                    String scenarioName = token.trim();
-
-                    if (scenarioName.isEmpty()) {
-                        throw new IllegalArgumentException(
-                                "Property " + PROP_SCENARIOS
-                                        + " contains an empty scenario name: "
-                                        + rawValue);
-                    }
-
-                    final Scenario scenario;
-                    try {
-                        scenario = Scenario.valueOf(scenarioName);
-                    } catch (IllegalArgumentException invalidScenario) {
-                        throw new IllegalArgumentException(
-                                "Unknown scenario in property " + PROP_SCENARIOS
-                                        + ": " + scenarioName,
-                                invalidScenario);
-                    }
-
-                    if (selectedScenarios.contains(scenario)) {
-                        throw new IllegalArgumentException(
-                                "Duplicate scenario in property " + PROP_SCENARIOS
-                                        + ": " + scenarioName);
-                    }
-
-                    selectedScenarios.add(scenario);
-                }
-
-                return selectedScenarios;
-            }
+            return new BenchmarkConfig(
+                    operations,
+                    warmupOperations,
+                    warmupIterations,
+                    measurementIterations,
+                    baseSeed,
+                    scenarios);
         }
+
+        private static List<Scenario> readScenariosProperty() {
+            String rawValue = System.getProperty(PROP_SCENARIOS);
+
+            if (rawValue == null || rawValue.trim().isEmpty()) {
+                List<Scenario> allScenarios = new ArrayList<>();
+                Collections.addAll(allScenarios, Scenario.values());
+                return allScenarios;
+            }
+
+            List<Scenario> selectedScenarios = new ArrayList<>();
+
+            for (String token : rawValue.split(",", -1)) {
+                String scenarioName = token.trim();
+
+                if (scenarioName.isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Property " + PROP_SCENARIOS
+                                    + " contains an empty scenario name: "
+                                    + rawValue);
+                }
+
+                final Scenario scenario;
+                try {
+                    scenario = Scenario.valueOf(scenarioName);
+                } catch (IllegalArgumentException invalidScenario) {
+                    throw new IllegalArgumentException(
+                            "Unknown scenario in property " + PROP_SCENARIOS
+                                    + ": " + scenarioName,
+                            invalidScenario);
+                }
+
+                if (selectedScenarios.contains(scenario)) {
+                    throw new IllegalArgumentException(
+                            "Duplicate scenario in property " + PROP_SCENARIOS
+                                    + ": " + scenarioName);
+                }
+
+                selectedScenarios.add(scenario);
+            }
+
+            return selectedScenarios;
+        }
+    }
 
     private record TimedRun(long executedOps, long elapsedNanos) {
     }

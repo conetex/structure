@@ -5,23 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.charset.StandardCharsets;
-import java.util.Properties;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.SplittableRandom;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.*;
+import java.util.concurrent.*;
 
 /**
  * Multi-commit performance harness for AvlTree comparison.
@@ -64,15 +52,25 @@ public class AvlTreeCommitsPerformanceComparatorTest {
     public enum Operation {
         INSERT_OR_REPLACE("insert-or-replace"),
         INSERT_OR_UPDATE("insert-or-update"),
-        /** Pure lookups via findInTree; requires a prefilled map, every lookup must hit. */
+        /**
+         * Pure lookups via findInTree; requires a prefilled map, every lookup must hit.
+         */
         FIND("find"),
-        /** Fixed mix: 50% findInTree, 50% insert-or-replace, chosen per operation. */
+        /**
+         * Fixed mix: 50% findInTree, 50% insert-or-replace, chosen per operation.
+         */
         READ_INSERT("read-insert"),
-        /** Fixed random mix: 50% insert-or-replace, 50% delete. */
+        /**
+         * Fixed random mix: 50% insert-or-replace, 50% delete.
+         */
         INSERT_DELETE("insert-delete");
 
         private final String profileValue;
-        Operation(String profileValue) { this.profileValue = profileValue; }
+
+        Operation(String profileValue) {
+            this.profileValue = profileValue;
+        }
+
         public static Operation parse(String raw, Path path) {
             for (Operation operation : values()) {
                 if (operation.profileValue.equals(raw)) return operation;
@@ -80,8 +78,13 @@ public class AvlTreeCommitsPerformanceComparatorTest {
             throw new IllegalArgumentException(
                     "operation must be insert-or-replace, insert-or-update, find, read-insert or insert-delete in " + path);
         }
-        @Override public String toString() { return this.profileValue; }
+
+        @Override
+        public String toString() {
+            return this.profileValue;
+        }
     }
+
     public static final class Scenario {
         public final String id;
         public final Operation operation;
@@ -118,10 +121,13 @@ public class AvlTreeCommitsPerformanceComparatorTest {
             String name = path.getFileName().toString();
             if (!name.endsWith(".properties")) throw new IllegalArgumentException("Expected .properties: " + path);
             String id = name.substring(0, name.length() - 11);
-            if (!id.matches("[A-Za-z0-9][A-Za-z0-9_-]*")) throw new IllegalArgumentException("Invalid scenario filename: " + name);
+            if (!id.matches("[A-Za-z0-9][A-Za-z0-9_-]*"))
+                throw new IllegalArgumentException("Invalid scenario filename: " + name);
             Properties props = new Properties() {
-                @Override public synchronized Object put(Object key, Object value) {
-                    if (containsKey(key)) throw new IllegalArgumentException("Duplicate property " + key + " in " + path);
+                @Override
+                public synchronized Object put(Object key, Object value) {
+                    if (containsKey(key))
+                        throw new IllegalArgumentException("Duplicate property " + key + " in " + path);
                     return super.put(key, value);
                 }
             };
@@ -152,7 +158,8 @@ public class AvlTreeCommitsPerformanceComparatorTest {
             long warmupOps = positiveLong(props, "operationsPerJvmWarmupIteration", MAX_OPERATIONS, path);
             int warmupIterations = positiveInt(props, "jvmWarmupIterations", MAX_ITERATIONS, path);
             int rounds = positiveInt(props, "rounds", MAX_ITERATIONS, path);
-            if (rounds < 2) throw new IllegalArgumentException("rounds must be in [2," + MAX_ITERATIONS + "] in " + path);
+            if (rounds < 2)
+                throw new IllegalArgumentException("rounds must be in [2," + MAX_ITERATIONS + "] in " + path);
             int preconditioningRuns = nonNegativeInt(props, path);
             double minimumRelevantEffectPercent = positiveDouble(props, path);
             return new Scenario(id, operation, threads, keyRange, Boolean.parseBoolean(rawPrefilled), operations,
@@ -168,6 +175,7 @@ public class AvlTreeCommitsPerformanceComparatorTest {
                 throw new IllegalArgumentException(key + " must be in [1," + max + "] in " + path, ex);
             }
         }
+
         private static long positiveLong(Properties props, String key, long max, Path path) {
             try {
                 long value = Long.parseLong(props.getProperty(key).trim());
@@ -177,6 +185,7 @@ public class AvlTreeCommitsPerformanceComparatorTest {
                 throw new IllegalArgumentException(key + " must be in [1," + max + "] in " + path, ex);
             }
         }
+
         private static double positiveDouble(Properties props, Path path) {
             try {
                 double value = Double.parseDouble(props.getProperty("minimumRelevantEffectPercent").trim());
@@ -186,6 +195,7 @@ public class AvlTreeCommitsPerformanceComparatorTest {
                 throw new IllegalArgumentException("minimumRelevantEffectPercent" + " must be in (0," + 100.0 + "] in " + path, ex);
             }
         }
+
         private static int nonNegativeInt(Properties props, Path path) {
             try {
                 int value = Integer.parseInt(props.getProperty("preconditioningRuns").trim());
@@ -200,44 +210,44 @@ public class AvlTreeCommitsPerformanceComparatorTest {
     private record BenchmarkConfig(int measurementIterations, List<Scenario> scenarios) {
 
         static BenchmarkConfig fromSystemProperties(boolean allowDefaultScenario) {
-                int measurementIterations = readPositiveIntProperty(
-                );
-                if (System.getProperty("benchmark.operations") != null
-                        || System.getProperty("benchmark.warmupOperations") != null
-                        || System.getProperty("benchmark.operationsPerWarmupIteration") != null
-                        || System.getProperty("benchmark.warmupIterations") != null
-                        || System.getProperty("benchmark.baseSeed") != null) {
-                    throw new IllegalArgumentException("Workload, JVM preparation, sampling and seed belong in scenario profiles");
-                }
-                return new BenchmarkConfig(measurementIterations, readScenariosProperty(allowDefaultScenario));
+            int measurementIterations = readPositiveIntProperty(
+            );
+            if (System.getProperty("benchmark.operations") != null
+                    || System.getProperty("benchmark.warmupOperations") != null
+                    || System.getProperty("benchmark.operationsPerWarmupIteration") != null
+                    || System.getProperty("benchmark.warmupIterations") != null
+                    || System.getProperty("benchmark.baseSeed") != null) {
+                throw new IllegalArgumentException("Workload, JVM preparation, sampling and seed belong in scenario profiles");
             }
-
-            private static List<Scenario> readScenariosProperty(boolean allowDefaultScenario) {
-                String raw = System.getProperty(PROP_SCENARIOS);
-                if (raw == null || raw.isBlank()) {
-                    if (allowDefaultScenario) {
-                        return List.of(new Scenario("built-in-debug", Operation.INSERT_OR_REPLACE, 2, 400, false, 1_600,
-                                12_345, 10, 1, 4, 1, 5.0d));
-                    }
-                    throw new IllegalArgumentException("benchmark.scenarios requires .properties paths");
-                }
-                List<Scenario> scenarios = new ArrayList<>();
-                Set<String> names = new HashSet<>();
-                for (String filename : raw.split(",", -1)) {
-                    if (filename.isBlank()) throw new IllegalArgumentException("Empty scenario path");
-                    Scenario scenario = Scenario.load(filename.trim());
-                    if (!names.add(scenario.id.toLowerCase(Locale.ROOT)))
-                        throw new IllegalArgumentException("Duplicate scenario name: " + scenario.id);
-                    scenarios.add(scenario);
-                }
-                return scenarios;
-            }
+            return new BenchmarkConfig(measurementIterations, readScenariosProperty(allowDefaultScenario));
         }
+
+        private static List<Scenario> readScenariosProperty(boolean allowDefaultScenario) {
+            String raw = System.getProperty(PROP_SCENARIOS);
+            if (raw == null || raw.isBlank()) {
+                if (allowDefaultScenario) {
+                    return List.of(new Scenario("built-in-debug", Operation.INSERT_OR_REPLACE, 2, 400, false, 1_600,
+                            12_345, 10, 1, 4, 1, 5.0d));
+                }
+                throw new IllegalArgumentException("benchmark.scenarios requires .properties paths");
+            }
+            List<Scenario> scenarios = new ArrayList<>();
+            Set<String> names = new HashSet<>();
+            for (String filename : raw.split(",", -1)) {
+                if (filename.isBlank()) throw new IllegalArgumentException("Empty scenario path");
+                Scenario scenario = Scenario.load(filename.trim());
+                if (!names.add(scenario.id.toLowerCase(Locale.ROOT)))
+                    throw new IllegalArgumentException("Duplicate scenario name: " + scenario.id);
+                scenarios.add(scenario);
+            }
+            return scenarios;
+        }
+    }
 
     /**
      * Worker-local counters; no shared counter writes in the timed hot path.
      */
-        private record WorkerResult(long executedOps, long insertAttempts, long deleteAttempts, long successfulDeletes) {
+    private record WorkerResult(long executedOps, long insertAttempts, long deleteAttempts, long successfulDeletes) {
     }
 
     private record TimedRun(long executedOps, long elapsedNanos, long insertAttempts, long deleteAttempts,
@@ -245,17 +255,18 @@ public class AvlTreeCommitsPerformanceComparatorTest {
     }
 
     public static void main(String[] args) {
-        BenchmarkConfig config=BenchmarkConfig.fromSystemProperties(false);
-        for (Scenario scenario:config.scenarios) {
+        BenchmarkConfig config = BenchmarkConfig.fromSystemProperties(false);
+        for (Scenario scenario : config.scenarios) {
             System.out.printf(Locale.ROOT,
                     "BENCHMARK_CONFIG scenario=%s operation=%s threads=%d keyRange=%d prefilled=%s operations=%d baseSeed=%d operationsPerJvmWarmupIteration=%d jvmWarmupIterations=%d rounds=%d preconditioningRuns=%d minimumRelevantEffectPercent=%.6f measurementIterations=%d%n",
-                    scenario.id,scenario.operation,scenario.threads,scenario.keyRange,scenario.prefilled,
-                    scenario.operations,scenario.baseSeed,scenario.operationsPerJvmWarmupIteration,scenario.jvmWarmupIterations,scenario.rounds,scenario.preconditioningRuns,scenario.minimumRelevantEffectPercent,config.measurementIterations);
+                    scenario.id, scenario.operation, scenario.threads, scenario.keyRange, scenario.prefilled,
+                    scenario.operations, scenario.baseSeed, scenario.operationsPerJvmWarmupIteration, scenario.jvmWarmupIterations, scenario.rounds, scenario.preconditioningRuns, scenario.minimumRelevantEffectPercent, config.measurementIterations);
         }
     }
 
     @Test
     @EnabledIfSystemProperty(named = PROP_SCENARIOS, matches = ".*\\S.*")
+    @SuppressWarnings("java:S5786") // Invoked from other packages, so it must stay public.
     public void runTraversalStateBenchmark() throws Exception {
         BenchmarkConfig config = BenchmarkConfig.fromSystemProperties(true);
 
@@ -332,7 +343,9 @@ public class AvlTreeCommitsPerformanceComparatorTest {
             finalSize = map.size();
             validateFinalSizeBounds(scenario, executedOps, keyRange, finalSize);
             if (scenario.operation == Operation.INSERT_DELETE) {
-                if (insertAttempts + deleteAttempts != executedOps) { throw new IllegalStateException("Insert/delete workload counters inconsistent"); }
+                if (insertAttempts + deleteAttempts != executedOps) {
+                    throw new IllegalStateException("Insert/delete workload counters inconsistent");
+                }
                 long expectedFinal = (long) prefillSize + insertAttempts - deleteAttempts;
                 if (successfulDeletes == deleteAttempts && finalSize != expectedFinal) {
                     throw new IllegalStateException("Final membership mismatch: expected " + expectedFinal + " but was " + finalSize);
@@ -595,7 +608,9 @@ public class AvlTreeCommitsPerformanceComparatorTest {
                         deleteAttempts++;
                         // Negative bitwise-complement encoding denotes a planned delete.
                         int deleteKey = ~key;
-                        if (map.remove(deleteKey) != null) { successfulDeletes++; }
+                        if (map.remove(deleteKey) != null) {
+                            successfulDeletes++;
+                        }
                     }
                 }
             }
@@ -618,12 +633,13 @@ public class AvlTreeCommitsPerformanceComparatorTest {
         return total;
     }
 
-    /** A deterministic random sequence of successful inserts/deletes for a disjoint worker partition.
+    /**
+     * A deterministic random sequence of successful inserts/deletes for a disjoint worker partition.
      * Each worker starts with alternating local slots present and absent. No per-key shared locks
      * or map membership probes occur inside the measured operation loop.
      */
     private static int[] plannedInsertDeleteKeys(int keyRange, int workerIndex, int workerCount,
-                                                  long workerOps, long seed) {
+                                                 long workerOps, long seed) {
         if (workerOps > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("insert-delete worker operation count exceeds array limit");
         }
